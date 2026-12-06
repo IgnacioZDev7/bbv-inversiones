@@ -1,0 +1,4 @@
+# Snapshots y artefactos de ML: se guardan byte a byte para que su hash sea reproducible
+backend/data/proyeccion/*.csv -text
+backend/ml_models/**/*.csv -text
+backend/ml_models/**/*.json -text
