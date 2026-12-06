@@ -21,6 +21,7 @@ EjecucionTarea; solo puede haber un reentrenamiento en curso.
 import importlib.util
 import json
 import logging
+import math
 import tempfile
 import threading
 from datetime import timedelta
@@ -39,10 +40,10 @@ logger = logging.getLogger(__name__)
 
 Estado = VersionModeloProyeccion.Estado
 
-AVISO_BANDAS = (
-    "Las bandas son orientativas: se calibraron para cubrir el 80 % de los valores reales, pero en el "
-    "backtesting la cobertura real fue del 75,8 % global y del 63 % en 2026. La proyección llega como "
-    "máximo a 4 trimestres."
+HORIZONTE_MAXIMO = 4
+AVISO_HORIZONTE = f"La proyección llega como máximo a {HORIZONTE_MAXIMO} trimestres."
+AVISO_BANDAS_GENERICO = (
+    "Las bandas son orientativas: no garantizan que el valor real quede dentro de ellas. " + AVISO_HORIZONTE
 )
 VARIABLES = ("activo", "pasivo", "patrimonio")
 PREFIJO_ETIQUETA = "v1"
@@ -61,6 +62,10 @@ MENSAJE_SIN_TORCH = "Faltan dependencias de ML (torch). Instalar con: pip instal
 
 class ReentrenamientoEnCurso(Exception):
     """Ya hay un reentrenamiento corriendo."""
+
+
+class ReentrenamientoNoIniciado(Exception):
+    """No se pudo lanzar el hilo del reentrenamiento; la ejecución quedó en ERROR."""
 
 
 # ---------------------------------------------------------------------------
@@ -119,15 +124,33 @@ def _motivo_completo(motivo, evaluacion):
     return motivo + detalle + "."
 
 
-def registrar_retadora(datos, evaluacion, usuario):
-    """Registra la retadora y aplica la regla de activación (MAE retadora <=
-    MAE campeona). Todo en una transacción: nunca quedan dos ACTIVAS."""
-    from ml.proyeccion.produccion import decidir
+def _decision(campeona, id_campeona_evaluada, evaluacion):
+    """Regla de activación sobre la ACTIVA leída bajo bloqueo. Sin comparación
+    válida contra esa misma versión no se activa nada; solo cuando no hay
+    ninguna ACTIVA la retadora puede activarse sin comparar."""
+    from ml.proyeccion.produccion import _finito, decidir
 
+    puntaje_retadora = evaluacion.get("puntaje_retadora")
+    if campeona is None:
+        return decidir(puntaje_retadora, None)
+    if campeona.pk != id_campeona_evaluada:
+        return False, (f"Rechazada: la versión activa cambió durante el entrenamiento (ahora es "
+                       f"{campeona.etiqueta}); la retadora no se comparó contra ella.")
+    puntaje_campeona = evaluacion.get("puntaje_campeona")
+    if not _finito(puntaje_campeona):
+        return False, (f"Rechazada: no se obtuvo el MAE de la versión activa {campeona.etiqueta} en la "
+                       "ventana; no se activa sin comparación.")
+    return decidir(puntaje_retadora, puntaje_campeona)
+
+
+def registrar_retadora(datos, evaluacion, usuario, id_campeona_evaluada):
+    """Registra la retadora y aplica la regla de activación (MAE retadora <=
+    MAE campeona). `id_campeona_evaluada`: pk de la ACTIVA contra la que se
+    calculó `evaluacion` (None si no había). Todo en una transacción: nunca
+    quedan dos ACTIVAS."""
     with transaction.atomic():
         campeona = VersionModeloProyeccion.objects.select_for_update().filter(estado=Estado.ACTIVA).first()
-        puntaje_campeona = evaluacion.get("puntaje_campeona") if campeona else None
-        activar, motivo = decidir(evaluacion.get("puntaje_retadora"), puntaje_campeona)
+        activar, motivo = _decision(campeona, id_campeona_evaluada, evaluacion)
         datos = {**datos, "metricas": {
             **datos["metricas"],
             "campeon_retador": {
@@ -197,9 +220,24 @@ def _lanzar_en_hilo(id_ejecucion, id_usuario):
     hilo.start()
 
 
+def _cerrar_ejecucion(id_ejecucion, estado, resultado):
+    """Cierra la ejecución solo si sigue EN_PROCESO: un hilo tardío no pisa
+    una ejecución que ya se marcó ERROR (p. ej. por abandonada). Devuelve si
+    la actualizó."""
+    return EjecucionTarea.objects.filter(pk=id_ejecucion, estado=ESTADO_EN_PROCESO).update(
+        estado=estado, fecha_fin=timezone.now(), resultado=json.dumps(resultado, ensure_ascii=False),
+    ) > 0
+
+
 def iniciar_reentrenamiento(usuario):
     ejecucion = crear_ejecucion()
-    _lanzar_en_hilo(ejecucion.pk, usuario.pk)
+    try:
+        _lanzar_en_hilo(ejecucion.pk, usuario.pk)
+    except Exception as error:
+        logger.exception("No se pudo lanzar el hilo del reentrenamiento")
+        mensaje = f"No se pudo iniciar el reentrenamiento: {type(error).__name__}: {error}"
+        _cerrar_ejecucion(ejecucion.pk, ESTADO_ERROR, {"error": mensaje})
+        raise ReentrenamientoNoIniciado(mensaje) from error
     return ejecucion
 
 
@@ -227,7 +265,7 @@ def ejecutar_reentrenamiento(id_ejecucion, id_usuario, cerrar_conexion=True):
             "escalador": actual.escalador, "config": actual.config,
         }
         datos_version, evaluacion = _entrenar_retadora(campeona)
-        version = registrar_retadora(datos_version, evaluacion, usuario)
+        version = registrar_retadora(datos_version, evaluacion, usuario, actual.pk if actual else None)
         estado = ESTADO_EXITOSO
         resultado = {
             "mensaje": f"Versión {version.etiqueta} {'activada' if version.estado == Estado.ACTIVA else 'rechazada'}.",
@@ -243,9 +281,8 @@ def ejecutar_reentrenamiento(id_ejecucion, id_usuario, cerrar_conexion=True):
         logger.exception("Falló el reentrenamiento del modelo de proyección")
         estado = ESTADO_ERROR
         resultado = {"error": f"{type(error).__name__}: {error}"}
-    EjecucionTarea.objects.filter(pk=id_ejecucion).update(
-        estado=estado, fecha_fin=timezone.now(), resultado=json.dumps(resultado, ensure_ascii=False),
-    )
+    if not _cerrar_ejecucion(id_ejecucion, estado, resultado):
+        logger.warning("La ejecución %s ya no estaba EN_PROCESO; no se sobrescribe su estado.", id_ejecucion)
     if cerrar_conexion:
         connection.close()
 
@@ -266,6 +303,48 @@ def resultado_ejecucion(ejecucion):
 # ---------------------------------------------------------------------------
 # Lo que se sirve (sin torch)
 # ---------------------------------------------------------------------------
+
+def _porcentaje(fraccion):
+    """0.645 -> "64,5"; 0.8 -> "80" (estilo boliviano)."""
+    texto = f"{100 * float(fraccion):.1f}".replace(".", ",")
+    return texto[:-2] if texto.endswith(",0") else texto
+
+
+def _cobertura(bloque):
+    """(cobertura, n) de un bloque {"cobertura", "n"}; None si falta o no es finita."""
+    valor = (bloque or {}).get("cobertura")
+    if valor is None or not math.isfinite(float(valor)):
+        return None
+    return float(valor), (bloque or {}).get("n")
+
+
+def _medida(cobertura, donde, detalle=None):
+    valor, n = cobertura
+    partes = [p for p in (detalle, f"{n} casos" if n else None) if p]
+    return f"del {_porcentaje(valor)} % {donde}" + (f" ({', '.join(partes)})" if partes else "")
+
+
+def aviso_bandas(version):
+    """Aviso de las bandas con la cobertura que midió la propia versión: la de
+    su panel de validación y, si es distinta, la de la ventana reciente del
+    backtest. Sin esas métricas, un texto genérico sin cifras."""
+    validacion = version.validacion or {}
+    cobertura_banda = (validacion.get("metricas") or {}).get("cobertura_banda") or {}
+    objetivo = cobertura_banda.get("objetivo")
+    en_validacion = _cobertura(cobertura_banda.get("global"))
+    if en_validacion is None or not objetivo:
+        return AVISO_BANDAS_GENERICO
+    origen = validacion.get("origen")
+    medidas = [_medida(en_validacion, "en la validación de esta versión",
+                       f"pronóstico desde {origen}" if origen else None)]
+    metricas = version.metricas or {}
+    en_ventana = _cobertura((metricas.get("cobertura_ventana_reciente") or {}).get("global"))
+    ventana = (metricas.get("evaluacion_ventana_reciente") or {}).get("ventana") or []
+    if en_ventana and ventana and _porcentaje(en_ventana[0]) != _porcentaje(en_validacion[0]):
+        medidas.append(_medida(en_ventana, f"en la ventana {ventana[0]}..{ventana[-1]}"))
+    return (f"Las bandas son orientativas: se calibraron para cubrir el {_porcentaje(objetivo)} % de los valores "
+            f"reales y la cobertura medida fue {' y '.join(medidas)}. {AVISO_HORIZONTE}")
+
 
 def resumen_version(version):
     return {
@@ -290,7 +369,7 @@ def respuesta_empresa(version, empresa):
     return {
         "empresa": {"codigo": empresa.codigo_bbv, "nombre": empresa.nombre, "sector": datos["sector"]},
         "version": resumen_version(version),
-        "aviso": AVISO_BANDAS,
+        "aviso": aviso_bandas(version),
         "unidad": version.proyecciones.get("unidad", "Bs"),
         "ultimo_trimestre": datos["ultimo_trimestre"],
         "historia": datos["historia"],
@@ -328,7 +407,7 @@ def respuesta_sector(version, sector):
     return {
         "sector": {"id_sector": sector.pk, "nombre": sector.nombre},
         "version": resumen_version(version),
-        "aviso": AVISO_BANDAS,
+        "aviso": aviso_bandas(version),
         "empresas": empresas,
         "sin_proyeccion": sin_proyeccion,
     }
@@ -340,7 +419,7 @@ def respuesta_validacion(version):
     nombres = _nombres(empresas)
     return {
         "version": resumen_version(version),
-        "aviso": AVISO_BANDAS,
+        "aviso": aviso_bandas(version),
         **{k: validacion.get(k) for k in ("origen", "fuente", "trimestres", "trimestres_sin_real", "nota", "metricas")},
         "empresas": [
             {"codigo": codigo, "nombre": nombres.get(codigo, codigo), "sector": empresas[codigo]["sector"]}
@@ -356,7 +435,7 @@ def respuesta_validacion_empresa(version, empresa):
         return None
     return {
         "version": resumen_version(version),
-        "aviso": AVISO_BANDAS,
+        "aviso": aviso_bandas(version),
         "origen": validacion.get("origen"),
         "trimestres": validacion.get("trimestres"),
         "empresa": {"codigo": empresa.codigo_bbv, "nombre": empresa.nombre, "sector": datos["sector"]},

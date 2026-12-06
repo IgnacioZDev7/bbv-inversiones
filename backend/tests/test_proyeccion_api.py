@@ -1,6 +1,8 @@
 """Pruebas del versionado del modelo de proyección (campeona/retadora), del
 reentrenamiento en segundo plano y de los endpoints de proyección."""
+import json
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from django.contrib.auth.models import Group
@@ -151,7 +153,7 @@ def test_retadora_que_mejora_se_activa_y_retira_a_la_campeona(version_activa, ad
     evaluacion = {"puntaje_retadora": 0.040, "puntaje_campeona": 0.050, "puntaje_naive": 0.06,
                   "n_pares": 120, "n_empresas": 10, "origen": "2025-T3",
                   "ventana": ["2025-T4", "2026-T1", "2026-T2", "2026-T3"]}
-    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user)
+    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, version_activa.pk)
 
     version_activa.refresh_from_db()
     assert nueva.estado == ACTIVA
@@ -169,7 +171,7 @@ def test_retadora_que_mejora_se_activa_y_retira_a_la_campeona(version_activa, ad
 def test_retadora_peor_se_rechaza_y_la_campeona_sigue_activa(version_activa, admin_user):
     evaluacion = {"puntaje_retadora": 0.060, "puntaje_campeona": 0.050, "puntaje_naive": 0.06,
                   "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
-    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user)
+    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, version_activa.pk)
 
     version_activa.refresh_from_db()
     assert nueva.estado == RECHAZADA
@@ -182,7 +184,88 @@ def test_retadora_peor_se_rechaza_y_la_campeona_sigue_activa(version_activa, adm
 def test_retadora_empatada_se_activa(version_activa, admin_user):
     evaluacion = {"puntaje_retadora": 0.050, "puntaje_campeona": 0.050, "puntaje_naive": 0.06,
                   "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
-    assert servicio.registrar_retadora(_datos_version(), evaluacion, admin_user).estado == ACTIVA
+    assert servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, version_activa.pk).estado == ACTIVA
+
+
+@pytest.mark.django_db
+def test_hay_activa_sin_puntaje_de_campeona_se_rechaza_sin_comparar(version_activa, admin_user):
+    evaluacion = {"puntaje_retadora": 0.040, "puntaje_campeona": None, "puntaje_naive": 0.06,
+                  "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
+    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, version_activa.pk)
+
+    version_activa.refresh_from_db()
+    assert nueva.estado == RECHAZADA
+    assert nueva.activada_por is None
+    assert version_activa.estado == ACTIVA
+    assert "sin comparación" in nueva.motivo_decision
+    assert nueva.metricas["campeon_retador"]["decision"] == "RECHAZADA"
+
+
+@pytest.mark.django_db
+def test_sin_version_activa_la_retadora_se_activa_sin_comparacion(admin_user):
+    evaluacion = {"puntaje_retadora": 0.040, "puntaje_campeona": None, "puntaje_naive": 0.06,
+                  "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
+    nueva = servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, None)
+    assert nueva.estado == ACTIVA
+    assert nueva.activada_por == admin_user
+
+
+@pytest.mark.django_db
+def test_retadora_se_rechaza_si_la_activa_cambio_durante_el_entrenamiento(version_activa, admin_user,
+                                                                          monkeypatch):
+    evaluacion = {"puntaje_retadora": 0.010, "puntaje_campeona": 0.050, "puntaje_naive": 0.06,
+                  "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
+    cambio = {}
+
+    def entrenamiento_mientras_cambia_la_activa(campeona):
+        VersionModeloProyeccion.objects.filter(pk=version_activa.pk).update(estado=RETIRADA)
+        cambio["nueva_activa"] = servicio.crear_version(_datos_version(), estado=ACTIVA, motivo="manual")
+        return _datos_version(), evaluacion
+
+    monkeypatch.setattr(servicio, "_entrenar_retadora", entrenamiento_mientras_cambia_la_activa)
+    ejecucion = servicio.crear_ejecucion()
+    servicio.ejecutar_reentrenamiento(ejecucion.pk, admin_user.pk, cerrar_conexion=False)
+
+    resultado = servicio.resultado_ejecucion(EjecucionTarea.objects.get(pk=ejecucion.pk))
+    assert resultado["decision"] == "RECHAZADA"
+    retadora = VersionModeloProyeccion.objects.get(pk=resultado["id_version"])
+    assert retadora.estado == RECHAZADA
+    assert "la versión activa cambió durante el entrenamiento" in retadora.motivo_decision
+    assert VersionModeloProyeccion.objects.get(estado=ACTIVA).pk == cambio["nueva_activa"].pk
+
+
+@pytest.mark.django_db
+def test_hilo_tardio_no_pisa_una_ejecucion_ya_marcada_en_error(version_activa, admin_user, monkeypatch):
+    evaluacion = {"puntaje_retadora": 0.040, "puntaje_campeona": 0.050, "puntaje_naive": 0.06,
+                  "n_pares": 120, "n_empresas": 10, "origen": "2025-T3", "ventana": []}
+    monkeypatch.setattr(servicio, "_entrenar_retadora", lambda campeona: (_datos_version(), evaluacion))
+    ejecucion = servicio.crear_ejecucion()
+    EjecucionTarea.objects.filter(pk=ejecucion.pk).update(
+        estado=servicio.ESTADO_ERROR, fecha_fin=timezone.now(), resultado='{"error": "abandonada"}',
+    )
+
+    servicio.ejecutar_reentrenamiento(ejecucion.pk, admin_user.pk, cerrar_conexion=False)
+
+    ejecucion.refresh_from_db()
+    assert ejecucion.estado == servicio.ESTADO_ERROR
+    assert servicio.resultado_ejecucion(ejecucion) == {"error": "abandonada"}
+
+
+@pytest.mark.django_db
+def test_si_el_hilo_no_arranca_la_ejecucion_queda_en_error_y_no_bloquea(admin_user, monkeypatch):
+    def no_arranca(hilo):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(servicio.threading.Thread, "start", no_arranca)
+    with pytest.raises(servicio.ReentrenamientoNoIniciado):
+        servicio.iniciar_reentrenamiento(admin_user)
+
+    ejecucion = EjecucionTarea.objects.get(tarea__nombre=servicio.TAREA_NOMBRE)
+    assert ejecucion.estado == servicio.ESTADO_ERROR
+    assert ejecucion.fecha_fin is not None
+    assert "can't start new thread" in servicio.resultado_ejecucion(ejecucion)["error"]
+    monkeypatch.undo()
+    assert servicio.crear_ejecucion().estado == servicio.ESTADO_EN_PROCESO
 
 
 @pytest.mark.django_db
@@ -238,6 +321,61 @@ def test_no_se_crean_dos_ejecuciones_en_curso(db):
     servicio.crear_ejecucion()
     with pytest.raises(servicio.ReentrenamientoEnCurso):
         servicio.crear_ejecucion()
+
+
+# ---------------------------------------------------------------------------
+# Aviso de las bandas: sale de las métricas de la propia versión
+# ---------------------------------------------------------------------------
+
+RUTA_METRICAS_V1 = (Path(__file__).resolve().parents[1] / "ml_models" / "proyeccion" / "produccion"
+                    / "v1-2026T3" / "metricas.json")
+
+
+def _version_con_metricas(validacion, metricas, estado=ACTIVA):
+    datos = {**_datos_version(), "validacion": validacion, "metricas": metricas}
+    return servicio.crear_version(datos, estado=estado, motivo="prueba")
+
+
+@pytest.mark.django_db
+def test_aviso_usa_la_cobertura_medida_por_la_version():
+    validacion = {**_validacion(), "metricas": {"cobertura_banda": {
+        "objetivo": 0.8, "global": {"cobertura": 0.55, "n": 200}, "por_horizonte": {}}}}
+    version = _version_con_metricas(validacion, {"puntaje_validacion_interna": 0.05})
+
+    aviso = servicio.aviso_bandas(version)
+    assert "80 %" in aviso
+    assert "55 %" in aviso and "200" in aviso
+    assert "2025-T4" in aviso
+    assert "4 trimestres" in aviso
+    assert "75,8" not in aviso and "63 %" not in aviso
+
+
+@pytest.mark.django_db
+def test_aviso_sin_metrica_de_cobertura_usa_texto_generico_sin_cifras():
+    validacion = {**_validacion(), "metricas": {"mae_variacion_promedio": {"red": 0.03}}}
+    version = _version_con_metricas(validacion, {})
+
+    aviso = servicio.aviso_bandas(version)
+    assert aviso == servicio.AVISO_BANDAS_GENERICO
+    assert "%" not in aviso
+    assert "4 trimestres" in aviso
+
+
+@pytest.mark.django_db
+def test_aviso_de_la_version_inicial_v1_trae_sus_cifras_reales():
+    """Cifras guardadas por registrar_proyeccion_produccion para v1-2026T3:
+    validación 2026 (desde 2025-T4) 64,5 % de 372 y ventana reciente
+    2025-T4..2026-T3 70,4 % de 456, contra el 80 % objetivo."""
+    metricas = json.loads(RUTA_METRICAS_V1.read_text(encoding="utf-8"))
+    validacion = {**_validacion(), "metricas": {"cobertura_banda": {
+        "objetivo": metricas["calibracion"]["cobertura_objetivo"],
+        "global": metricas["validacion_2026"]["cobertura_banda"], "por_horizonte": {}}}}
+    version = _version_con_metricas(validacion, metricas)
+
+    aviso = servicio.aviso_bandas(version)
+    assert "80 %" in aviso
+    assert "64,5 %" in aviso and "372" in aviso
+    assert "70,4 %" in aviso and "456" in aviso and "2025-T4..2026-T3" in aviso
 
 
 # ---------------------------------------------------------------------------
@@ -309,8 +447,8 @@ def test_proyeccion_de_empresa_sale_de_la_version_activa(analista_user, empresas
     assert cuerpo["empresa"] == {"codigo": "DIN", "nombre": "Droguería INTI", "sector": "Industrial"}
     assert cuerpo["version"]["etiqueta"] == "v1-2026T3"
     assert cuerpo["version"]["datos_hasta"] == "2026-T3"
-    assert cuerpo["aviso"] == servicio.AVISO_BANDAS
-    assert "75,8 %" in cuerpo["aviso"] and "63 %" in cuerpo["aviso"]
+    assert cuerpo["aviso"] == servicio.aviso_bandas(version_activa)
+    assert "100 %" in cuerpo["aviso"] and "80 %" in cuerpo["aviso"]
     assert cuerpo["unidad"] == "Bs"
     assert cuerpo["ultimo_trimestre"] == "2026-T3"
     assert len(cuerpo["proyeccion"]) == 4
@@ -340,7 +478,7 @@ def test_proyeccion_por_sector(analista_user, empresas, version_activa):
     url = reverse("proyeccion-sector", kwargs={"id_sector": empresas["sector"].pk})
     cuerpo = _cliente(analista_user).get(url).json()
     assert cuerpo["sector"] == {"id_sector": empresas["sector"].pk, "nombre": "Industrial"}
-    assert cuerpo["aviso"] == servicio.AVISO_BANDAS
+    assert cuerpo["aviso"] == servicio.aviso_bandas(version_activa)
     codigos = [e["codigo"] for e in cuerpo["empresas"]]
     assert codigos == ["DIN", "FAN"]
     din = cuerpo["empresas"][0]
@@ -366,9 +504,10 @@ def test_panel_de_validacion(analista_user, empresas, version_activa):
     assert agregado["metricas"]["mae_variacion_promedio"]["red"] == 0.03
     assert agregado["empresas"] == [{"codigo": "DIN", "nombre": "Droguería INTI", "sector": "Industrial"}]
     assert agregado["version"]["etiqueta"] == "v1-2026T3"
-    assert agregado["aviso"] == servicio.AVISO_BANDAS
+    assert agregado["aviso"] == servicio.aviso_bandas(version_activa)
 
     detalle = cliente.get(reverse("proyeccion-validacion-empresa", kwargs={"codigo": "DIN"})).json()
+    assert detalle["aviso"] == agregado["aviso"]
     assert detalle["empresa"]["codigo"] == "DIN"
     assert detalle["series"]["activo"][0]["dentro_banda"] is True
     assert cliente.get(reverse("proyeccion-validacion-empresa", kwargs={"codigo": "FAN"})).status_code == 404
@@ -378,8 +517,8 @@ def test_panel_de_validacion(analista_user, empresas, version_activa):
 def test_listado_de_versiones_no_expone_pesos(analista_user, admin_user, version_activa):
     evaluacion = {"puntaje_retadora": 0.06, "puntaje_campeona": 0.05, "puntaje_naive": 0.06,
                   "n_pares": 1, "n_empresas": 1, "origen": "2025-T3", "ventana": []}
-    servicio.registrar_retadora(_datos_version(), evaluacion, admin_user)
-    cuerpo = _cliente(analista_user).get(reverse("proyeccion-versiones")).json()
+    servicio.registrar_retadora(_datos_version(), evaluacion, admin_user, version_activa.pk)
+    cuerpo =_cliente(analista_user).get(reverse("proyeccion-versiones")).json()
     assert [v["estado"] for v in cuerpo] == ["RECHAZADA", "ACTIVA"]
     for version in cuerpo:
         assert "pesos" not in version and "proyecciones" not in version
@@ -411,6 +550,21 @@ def test_reentrenar_lanza_en_segundo_plano_y_rechaza_duplicados(admin_user, monk
     assert estado["id_ejecucion"] == id_ejecucion
     assert estado["estado"] == servicio.ESTADO_EN_PROCESO
     assert estado["fecha_fin"] is None
+
+
+@pytest.mark.django_db
+def test_reentrenar_si_el_hilo_no_arranca_responde_error_y_libera(admin_user, monkeypatch):
+    def no_arranca(*args):
+        raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(servicio, "torch_disponible", lambda: True)
+    monkeypatch.setattr(servicio, "_lanzar_en_hilo", no_arranca)
+    cliente = _cliente(admin_user)
+
+    respuesta = cliente.post(reverse("proyeccion-reentrenar"))
+    assert respuesta.status_code == 500
+    assert "can't start new thread" in respuesta.json()["error"]
+    assert not EjecucionTarea.objects.filter(estado=servicio.ESTADO_EN_PROCESO).exists()
 
 
 @pytest.mark.django_db

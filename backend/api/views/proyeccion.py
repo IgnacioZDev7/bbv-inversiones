@@ -110,6 +110,8 @@ class ReentrenarProyeccionView(APIView):
             ejecucion = servicio.iniciar_reentrenamiento(request.user)
         except servicio.ReentrenamientoEnCurso as exc:
             return _error(str(exc), status.HTTP_409_CONFLICT)
+        except servicio.ReentrenamientoNoIniciado as exc:
+            return _error(str(exc), status.HTTP_500_INTERNAL_SERVER_ERROR)
         return Response(
             {
                 "id_ejecucion": ejecucion.pk,
