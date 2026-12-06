@@ -1,6 +1,7 @@
 """Backtesting por origen: selección con validación interna, reentrenamiento,
 pronóstico, referencias, métricas, bandas y veredicto del criterio."""
 import time
+from dataclasses import replace
 
 import numpy as np
 
@@ -112,6 +113,43 @@ def calcular_metricas_origen(panel, origen, predicciones, horizonte, bandas=None
     return resultado
 
 
+def pares_variacion(panel, origen, predicciones, horizonte):
+    """Pares (empresa, h, variable) de la variación con los que se calcula el
+    MAE en `calcular_metricas_origen`: los mismos para todos los modelos.
+    Devuelve arreglos alineados: empresa (código), h, variable (0..2), real y
+    pred[modelo]."""
+    nombres = list(predicciones)
+    filas = sorted(set.intersection(*[set(p) for p in predicciones.values()]))
+    pos_origen = panel.posicion(origen)
+    lista = {"empresa": [], "h": [], "variable": [], "real": []}
+    pred = {m: [] for m in nombres}
+    for h in range(1, horizonte + 1):
+        for v in range(len(datos.VARIABLES)):
+            for e in filas:
+                if not datos.es_evaluable(panel.empresas[e], origen + h):
+                    continue
+                if not np.isfinite(panel.niveles[e, pos_origen, v]):
+                    continue
+                if not all(np.isfinite(predicciones[m][e][h - 1, v]) for m in nombres):
+                    continue
+                real = _real(panel, panel.variaciones[:, :, v], e, origen + h)
+                if not np.isfinite(real):
+                    continue
+                lista["empresa"].append(panel.empresas[e])
+                lista["h"].append(h)
+                lista["variable"].append(v)
+                lista["real"].append(real)
+                for m in nombres:
+                    pred[m].append(predicciones[m][e][h - 1, v])
+    return {
+        "empresa": np.array(lista["empresa"], dtype=object),
+        "h": np.array(lista["h"], dtype=int),
+        "variable": np.array(lista["variable"], dtype=int),
+        "real": np.array(lista["real"], dtype=float),
+        "pred": {m: np.array(pred[m], dtype=float) for m in nombres},
+    }
+
+
 def mae_h1_promedio(metricas_origen, modelo):
     return float(np.mean([metricas_origen[modelo]["1"][v]["mae_variacion"] for v in datos.VARIABLES]))
 
@@ -206,8 +244,14 @@ def predicciones_referencias(panel, origen, filas):
     return salida
 
 
-def evaluar_origen(panel, origen, log=print):
-    candidatos = seleccionar(panel, origen, log=log)
+def evaluar_origen(panel, origen, log=print, configuraciones=CONFIGURACIONES, variante_sin_calendario=False):
+    """`variante_sin_calendario` (red v2): después de la búsqueda, prueba la
+    mejor configuración sin el trimestre calendario en los extras y se queda
+    con la de menor puntaje de validación interna."""
+    candidatos = seleccionar(panel, origen, configuraciones=configuraciones, log=log)
+    if variante_sin_calendario:
+        mejor = min(candidatos, key=lambda c: c["puntaje_validacion"])
+        candidatos += seleccionar(panel, origen, configuraciones=[replace(mejor["config"], calendario=False)], log=log)
     elegido = min(candidatos, key=lambda c: c["puntaje_validacion"])
     por_familia = {
         tipo: min((c for c in candidatos if c["config"].tipo == tipo), key=lambda c: c["puntaje_validacion"])
