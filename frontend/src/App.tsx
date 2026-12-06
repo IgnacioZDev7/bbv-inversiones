@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router";
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router";
 import SignIn from "./pages/AuthPages/SignIn";
 import Unauthorized from "./pages/AuthPages/Unauthorized";
 import NotFound from "./pages/OtherPage/NotFound";
@@ -21,7 +21,9 @@ import Indicators from "./pages/Analyst/Indicators";
 // Auditor
 import { AuditorDashboard, ProcessHistory, GeneratedReports, Logs } from "./pages/Auditor";
 // Investor
-import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Simulations, Recommendations } from "./pages/Investor";
+import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Recommendations } from "./pages/Investor";
+// Proyección financiera (reemplaza al antiguo Simulador IA en la navegación)
+import { ProyeccionFinanciera } from "./pages/Proyeccion";
 
 export default function App() {
   return (
@@ -40,6 +42,7 @@ export default function App() {
               <Route path="/complete-profile" element={<CompleteProfile />} />
               <Route path="/company/:id" element={<CompanyDetail />} />
               <Route path="/chat" element={<ChatPage />} />
+              <Route path="/proyeccion" element={<ProyeccionFinanciera />} />
             </Route>
 
             {/* Admin */}
@@ -75,7 +78,7 @@ export default function App() {
               <Route path="/investor" element={<InvestorDashboard />} />
               <Route path="/investor/companies" element={<InvestorCompanies />} />
               <Route path="/investor/indicators" element={<InvestorIndicators />} />
-              <Route path="/investor/simulations" element={<Simulations />} />
+              <Route path="/investor/simulations" element={<Navigate to="/proyeccion" replace />} />
               <Route path="/investor/recommendations" element={<Recommendations />} />
             </Route>
           </Route>

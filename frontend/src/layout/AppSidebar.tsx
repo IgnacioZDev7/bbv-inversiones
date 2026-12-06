@@ -13,6 +13,7 @@ import {
   GroupIcon,
   DollarLineIcon,
   ChatIcon,
+  ShootingStarIcon,
 } from "../icons";
 
 // --- Tipos ---
@@ -224,6 +225,12 @@ const MENU_CONFIG: NavItem[] = [
     allowedRoles: ALL_ROLES,
   },
   {
+    name: "Proyección financiera",
+    icon: <ShootingStarIcon />,
+    path: "/proyeccion",
+    allowedRoles: ALL_ROLES,
+  },
+  {
     name: "Mi Perfil",
     icon: <UserCircleIcon />,
     path: "/complete-profile",
@@ -276,7 +283,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Empresas", path: "/investor/companies" },
       { name: "Watchlist", path: "/investor/companies" },
       { name: "Indicadores", path: "/investor/indicators" },
-      { name: "Simulador IA", path: "/investor/simulations" },
+      { name: "Proyección financiera", path: "/proyeccion" },
       { name: "Recomendaciones", path: "/investor/recommendations" },
     ],
   },

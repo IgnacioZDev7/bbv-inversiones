@@ -24,6 +24,15 @@ import type {
   SimulationParams,
   SimulationResult,
 } from '../types/api';
+import type {
+  RespuestaProyeccionEmpresa,
+  RespuestaProyeccionSector,
+  RespuestaValidacion,
+  RespuestaValidacionEmpresa,
+  VersionModeloProyeccion,
+  RespuestaReentrenar,
+  EstadoReentrenamiento,
+} from '../types/proyeccion';
 
 // ──────────────────────────────────────────────────────────────
 // EMPRESAS
@@ -332,6 +341,47 @@ export const getDashboardData = () =>
 export const simulateInvestment = (params: SimulationParams) =>
   apiClient
     .post<SimulationResult>('/simulator/execute/', params)
+    .then((r) => r.data);
+
+// ──────────────────────────────────────────────────────────────
+// PROYECCIÓN FINANCIERA (red neuronal, versión ACTIVA del modelo)
+// Lectura: cualquier usuario autenticado. Versiones/reentrenamiento:
+// el reentrenamiento y su estado son solo para Administrador.
+// ──────────────────────────────────────────────────────────────
+
+export const getProyeccionEmpresa = (codigo: string) =>
+  apiClient
+    .get<RespuestaProyeccionEmpresa>(`/proyeccion/empresas/${encodeURIComponent(codigo)}/`)
+    .then((r) => r.data);
+
+export const getProyeccionSector = (idSector: number) =>
+  apiClient
+    .get<RespuestaProyeccionSector>(`/proyeccion/sectores/${idSector}/`)
+    .then((r) => r.data);
+
+export const getValidacionProyeccion = () =>
+  apiClient
+    .get<RespuestaValidacion>('/proyeccion/validacion/')
+    .then((r) => r.data);
+
+export const getValidacionProyeccionEmpresa = (codigo: string) =>
+  apiClient
+    .get<RespuestaValidacionEmpresa>(`/proyeccion/validacion/${encodeURIComponent(codigo)}/`)
+    .then((r) => r.data);
+
+export const getVersionesProyeccion = () =>
+  apiClient
+    .get<VersionModeloProyeccion[]>('/proyeccion/versiones/')
+    .then((r) => r.data);
+
+export const reentrenarProyeccion = () =>
+  apiClient
+    .post<RespuestaReentrenar>('/proyeccion/reentrenar/')
+    .then((r) => r.data);
+
+export const getEstadoReentrenamiento = (idEjecucion: number) =>
+  apiClient
+    .get<EstadoReentrenamiento>(`/proyeccion/reentrenamientos/${idEjecucion}/`)
     .then((r) => r.data);
 
 // ──────────────────────────────────────────────────────────────
