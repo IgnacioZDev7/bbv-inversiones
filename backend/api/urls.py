@@ -8,6 +8,15 @@ from api.views.chat import ChatView
 from api.views.dashboard import DashboardView
 from api.views.reports import DashboardExportView, ReporteExportView
 from api.views.backups import BackupDownloadView, BackupListCreateView
+from api.views.proyeccion import (
+    EstadoReentrenamientoView,
+    ProyeccionEmpresaView,
+    ProyeccionSectorView,
+    ReentrenarProyeccionView,
+    ValidacionProyeccionEmpresaView,
+    ValidacionProyeccionView,
+    VersionesProyeccionView,
+)
 from apps.accounts.views import GoogleLogin, UserMeView
 
 router = DefaultRouter()
@@ -46,4 +55,15 @@ urlpatterns = [
     # Respaldos de base de datos — Solo Administrador
     path('backups/', BackupListCreateView.as_view(), name='backups-list'),
     path('backups/<path:nombre>/download/', BackupDownloadView.as_view(), name='backups-download'),
+
+    # Proyección financiera — red neuronal (versión activa) y reentrenamiento campeona/retadora
+    path('proyeccion/empresas/<str:codigo>/', ProyeccionEmpresaView.as_view(), name='proyeccion-empresa'),
+    path('proyeccion/sectores/<int:id_sector>/', ProyeccionSectorView.as_view(), name='proyeccion-sector'),
+    path('proyeccion/validacion/', ValidacionProyeccionView.as_view(), name='proyeccion-validacion'),
+    path('proyeccion/validacion/<str:codigo>/', ValidacionProyeccionEmpresaView.as_view(),
+         name='proyeccion-validacion-empresa'),
+    path('proyeccion/versiones/', VersionesProyeccionView.as_view(), name='proyeccion-versiones'),
+    path('proyeccion/reentrenar/', ReentrenarProyeccionView.as_view(), name='proyeccion-reentrenar'),
+    path('proyeccion/reentrenamientos/<int:id_ejecucion>/', EstadoReentrenamientoView.as_view(),
+         name='proyeccion-reentrenamiento'),
 ]

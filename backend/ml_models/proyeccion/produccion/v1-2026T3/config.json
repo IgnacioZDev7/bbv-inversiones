@@ -1,0 +1,123 @@
+{
+  "etiqueta": "v1-2026T3",
+  "fecha_entrenamiento": "2026-12-06T15:42:00+00:00",
+  "datos_hasta": "2026-T3",
+  "snapshot": {
+    "ruta": "backend/data/proyeccion/snapshot_produccion_2026T3.csv",
+    "sha256": "2c5b40491d279aa500739cdec9734950eaf512ed041e19db3008a6ec3d6c2433"
+  },
+  "receta": "mlp_v6_o64",
+  "modelo": {
+    "tipo": "mlp",
+    "ventana": 6,
+    "oculto": 64,
+    "dropout": 0.1,
+    "tasa_aprendizaje": 0.001,
+    "decaimiento_pesos": 0.0001
+  },
+  "descripcion": "MLP: rezagos aplanados + extras -> 2 capas ocultas ReLU + dropout -> H*3",
+  "entradas": {
+    "rezagos": "6 x 3 variaciones logarítmicas (activo, pasivo, patrimonio)",
+    "extras": "trimestre del año del primer trimestre pronosticado (one-hot 4) + sector (one-hot)"
+  },
+  "horizonte": 4,
+  "variables": [
+    "activo",
+    "pasivo",
+    "patrimonio"
+  ],
+  "sectores": [
+    "Agroindustrial",
+    "Comercio",
+    "Construcción",
+    "Eléctricas",
+    "Industrial",
+    "Minero",
+    "Municipios",
+    "Petroleras",
+    "Servicios",
+    "Transporte"
+  ],
+  "semillas": [
+    20261206,
+    20261207,
+    20261208
+  ],
+  "epocas_por_semilla": [
+    47,
+    35,
+    48
+  ],
+  "escalado": "robusto por variable (mediana, IQR/1.349), ajustado solo con entrenamiento",
+  "incertidumbre": "split conformal rolling por horizonte y variable, cobertura objetivo 80 %: residuos log(x_{C+h}/x_C) - suma predicha 1..h de backtests de la misma receta con origen C <= O-4 (cierres de año desde 2018-T4 y, si no es cierre de año, el propio O-4)",
+  "universo": {
+    "excluidas": [
+      "BIT",
+      "CJN"
+    ],
+    "no_evaluadas_2026": [
+      "AGU",
+      "MSC"
+    ],
+    "empresas": [
+      "AGU",
+      "BPC",
+      "CMI",
+      "COR",
+      "CTM",
+      "DIN",
+      "DMT",
+      "DTC",
+      "EEO",
+      "EFO",
+      "ELF",
+      "ELP",
+      "EMT",
+      "EPA",
+      "EPE",
+      "FAN",
+      "FBF",
+      "FCA",
+      "FCZ",
+      "FIN",
+      "GNI",
+      "GRB",
+      "GUA",
+      "GYE",
+      "HLT",
+      "ICT",
+      "IEL",
+      "IOL",
+      "ITA",
+      "JSF",
+      "MDS",
+      "MSC",
+      "MSL",
+      "NIB",
+      "NUT",
+      "NXS",
+      "PAR",
+      "PCH",
+      "PIN",
+      "PLR",
+      "POL",
+      "PTF",
+      "SBC",
+      "SOF",
+      "TAE",
+      "TCB",
+      "TDE",
+      "TRD",
+      "TSM",
+      "TYS",
+      "VAH",
+      "VID"
+    ]
+  },
+  "versiones": {
+    "python": "3.11.8",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.4.4",
+    "pandas": "3.0.2"
+  }
+}

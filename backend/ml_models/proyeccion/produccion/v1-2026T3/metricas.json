@@ -1,0 +1,427 @@
+{
+  "receta": "mlp_v6_o64",
+  "origen_entrenamiento": "2026-T3",
+  "epocas_por_semilla": [
+    47,
+    35,
+    48
+  ],
+  "puntaje_validacion_interna": 0.08140350217688325,
+  "n_ventanas_entrenamiento": 1538,
+  "n_empresas_proyectadas": 45,
+  "empresas_proyectadas": [
+    "CMI",
+    "COR",
+    "CTM",
+    "DIN",
+    "DMT",
+    "DTC",
+    "EEO",
+    "EFO",
+    "ELF",
+    "ELP",
+    "EMT",
+    "EPA",
+    "EPE",
+    "FBF",
+    "FCA",
+    "FIN",
+    "GNI",
+    "GRB",
+    "GUA",
+    "GYE",
+    "HLT",
+    "ICT",
+    "IEL",
+    "IOL",
+    "ITA",
+    "JSF",
+    "MDS",
+    "MSL",
+    "NIB",
+    "NUT",
+    "NXS",
+    "PAR",
+    "PCH",
+    "PLR",
+    "POL",
+    "PTF",
+    "SBC",
+    "SOF",
+    "TAE",
+    "TCB",
+    "TDE",
+    "TRD",
+    "TYS",
+    "VAH",
+    "VID"
+  ],
+  "empresas_sin_proyeccion": {
+    "AGU": "Dejó de publicar: último trimestre validado 2022-T1.",
+    "BIT": "Excluida del universo del modelo (titularizadora o cooperativa).",
+    "BPC": "Ventana incompleta: faltan datos validados (o hay valores no positivos) en los 6 trimestres que terminan en 2026-T3.",
+    "CJN": "Excluida del universo del modelo (titularizadora o cooperativa).",
+    "FAN": "Ventana incompleta: faltan datos validados (o hay valores no positivos) en los 6 trimestres que terminan en 2026-T3.",
+    "FCZ": "Ventana incompleta: faltan datos validados (o hay valores no positivos) en los 6 trimestres que terminan en 2026-T3.",
+    "MSC": "Dejó de publicar: último trimestre validado 2025-T2.",
+    "PIN": "Ventana incompleta: faltan datos validados (o hay valores no positivos) en los 6 trimestres que terminan en 2026-T2.",
+    "TSM": "Ventana incompleta: faltan datos validados (o hay valores no positivos) en los 6 trimestres que terminan en 2026-T3."
+  },
+  "calibracion": {
+    "metodo": "split conformal rolling por horizonte y variable, cobertura objetivo 80 %: residuos log(x_{C+h}/x_C) - suma predicha 1..h de backtests de la misma receta con origen C <= O-4 (cierres de año desde 2018-T4 y, si no es cierre de año, el propio O-4)",
+    "cobertura_objetivo": 0.8,
+    "origenes": [
+      "2018-T4",
+      "2019-T4",
+      "2020-T4",
+      "2021-T4",
+      "2022-T4",
+      "2023-T4",
+      "2024-T4",
+      "2025-T3"
+    ],
+    "residuos_por_origen": {
+      "2018-T4": 351,
+      "2019-T4": 348,
+      "2020-T4": 369,
+      "2021-T4": 420,
+      "2022-T4": 426,
+      "2023-T4": 411,
+      "2024-T4": 429,
+      "2025-T3": 456
+    },
+    "backtests": {
+      "2018-T4": {
+        "epocas_por_semilla": [
+          15,
+          22,
+          21
+        ],
+        "puntaje_validacion_interna": 0.04185866988573852,
+        "n_empresas": 30
+      },
+      "2019-T4": {
+        "epocas_por_semilla": [
+          7,
+          8,
+          5
+        ],
+        "puntaje_validacion_interna": 0.04522159090191363,
+        "n_empresas": 29
+      },
+      "2020-T4": {
+        "epocas_por_semilla": [
+          37,
+          9,
+          9
+        ],
+        "puntaje_validacion_interna": 0.04523080632066447,
+        "n_empresas": 31
+      },
+      "2021-T4": {
+        "epocas_por_semilla": [
+          17,
+          13,
+          15
+        ],
+        "puntaje_validacion_interna": 0.04021899845239762,
+        "n_empresas": 37
+      },
+      "2022-T4": {
+        "epocas_por_semilla": [
+          6,
+          4,
+          1
+        ],
+        "puntaje_validacion_interna": 0.05250520222531722,
+        "n_empresas": 37
+      },
+      "2023-T4": {
+        "epocas_por_semilla": [
+          25,
+          28,
+          24
+        ],
+        "puntaje_validacion_interna": 0.04811159251901892,
+        "n_empresas": 35
+      },
+      "2024-T4": {
+        "epocas_por_semilla": [
+          18,
+          19,
+          27
+        ],
+        "puntaje_validacion_interna": 0.06051036938748524,
+        "n_empresas": 36
+      },
+      "2025-T3": {
+        "epocas_por_semilla": [
+          70,
+          57,
+          170
+        ],
+        "puntaje_validacion_interna": 0.04906754053173262,
+        "n_empresas": 39
+      }
+    },
+    "bandas_solo_cierres_anuales": {
+      "1": {
+        "activo": {
+          "acumulado": [
+            -0.04954330031756424,
+            0.05586181840709474
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.09819132128698062,
+            0.17063889955331907
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.0664009364965148,
+            0.03255812336773922
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "2": {
+        "activo": {
+          "acumulado": [
+            -0.05259277148890629,
+            0.09882725166446799
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.11727384058691033,
+            0.20134171219313057
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.08432390901717435,
+            0.07509640348203822
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "3": {
+        "activo": {
+          "acumulado": [
+            -0.058851256086326784,
+            0.12702803030128193
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.14153335252362764,
+            0.24600083255365743
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.09710042793838884,
+            0.11678749398774832
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "4": {
+        "activo": {
+          "acumulado": [
+            -0.08323140811060128,
+            0.15351526205934596
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.1998409792614446,
+            0.30966944805635505
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.09544890376673436,
+            0.1313830784693486
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      }
+    }
+  },
+  "evaluacion_ventana_reciente": {
+    "origen": "2025-T3",
+    "ventana": [
+      "2025-T4",
+      "2026-T1",
+      "2026-T2",
+      "2026-T3"
+    ],
+    "puntajes": {
+      "retadora": 0.06772224359693473,
+      "naive": 0.0715767708508724
+    },
+    "n_pares": 450,
+    "n_empresas": 39
+  },
+  "cobertura_ventana_reciente": {
+    "objetivo": 0.8,
+    "global": {
+      "cobertura": 0.7039473684210527,
+      "n": 456
+    },
+    "por_horizonte": {
+      "1": {
+        "cobertura": 0.7807017543859649,
+        "n": 114
+      },
+      "2": {
+        "cobertura": 0.7105263157894737,
+        "n": 114
+      },
+      "3": {
+        "cobertura": 0.7094017094017094,
+        "n": 117
+      },
+      "4": {
+        "cobertura": 0.6126126126126126,
+        "n": 111
+      }
+    }
+  },
+  "duracion_segundos": 44.3,
+  "validacion_2026": {
+    "origen": "2025-T4",
+    "mae_variacion_promedio": {
+      "red": 0.07702823614619915,
+      "naive": 0.08172252837480282,
+      "naive_estacional": 0.08857044681740284
+    },
+    "cobertura_banda": {
+      "cobertura": 0.6451612903225806,
+      "n": 372
+    }
+  },
+  "snapshot": {
+    "ruta": "backend/data/proyeccion/snapshot_produccion_2026T3.csv",
+    "sha256": "2c5b40491d279aa500739cdec9734950eaf512ed041e19db3008a6ec3d6c2433"
+  }
+}

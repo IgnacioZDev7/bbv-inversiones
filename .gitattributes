@@ -2,3 +2,4 @@
 backend/data/proyeccion/*.csv -text
 backend/ml_models/**/*.csv -text
 backend/ml_models/**/*.json -text
+backend/ml_models/**/*.pt binary

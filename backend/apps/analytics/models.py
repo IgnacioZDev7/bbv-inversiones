@@ -179,3 +179,88 @@ class RecomendacionIA(models.Model):
 
     def __str__(self):
         return f"{self.empresa.nombre} - {self.recomendacion}"
+
+class VersionModeloProyeccion(models.Model):
+    """Versión entrenada de la red de proyección (champion/challenger).
+
+    Guarda todo lo necesario para servir sin torch ni disco: los pesos (bytes
+    de torch.save, el modelo es chico y así sobrevive al disco efímero del
+    despliegue), el escalador, la configuración, las bandas conformal y las
+    proyecciones y el panel de validación ya calculados en JSON. Como máximo
+    una versión puede estar ACTIVA.
+    """
+
+    class Estado(models.TextChoices):
+        CANDIDATA = "CANDIDATA", "Candidata"
+        ACTIVA = "ACTIVA", "Activa"
+        RECHAZADA = "RECHAZADA", "Rechazada"
+        RETIRADA = "RETIRADA", "Retirada"
+
+    id_version = models.AutoField(primary_key=True)
+
+    etiqueta = models.CharField(max_length=50, unique=True)
+
+    receta = models.CharField(max_length=50)
+
+    fecha_entrenamiento = models.DateTimeField()
+
+    datos_hasta = models.CharField(max_length=7)
+
+    snapshot_sha256 = models.CharField(max_length=64)
+
+    estado = models.CharField(
+        max_length=10,
+        choices=Estado.choices,
+        default=Estado.CANDIDATA,
+        db_index=True
+    )
+
+    metricas = models.JSONField(default=dict)
+
+    pesos = models.BinaryField()
+
+    escalador = models.JSONField(default=dict)
+
+    config = models.JSONField(default=dict)
+
+    bandas = models.JSONField(default=dict)
+
+    proyecciones = models.JSONField(default=dict)
+
+    validacion = models.JSONField(default=dict)
+
+    entrenada_por = models.ForeignKey(
+        "accounts.Usuario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="versiones_proyeccion_entrenadas"
+    )
+
+    activada_por = models.ForeignKey(
+        "accounts.Usuario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="versiones_proyeccion_activadas"
+    )
+
+    fecha_activacion = models.DateTimeField(null=True, blank=True)
+
+    motivo_decision = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "version_modelo_proyeccion"
+        ordering = ["-fecha_entrenamiento", "-id_version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["estado"],
+                condition=models.Q(estado="ACTIVA"),
+                name="version_proyeccion_unica_activa",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.etiqueta} ({self.estado})"
