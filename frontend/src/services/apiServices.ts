@@ -34,6 +34,11 @@ import type {
   EstadoReentrenamiento,
 } from '../types/proyeccion';
 
+// Las funciones getAll* piden páginas del tamaño máximo que admite el backend
+// (core.pagination.StandardPagination.max_page_size) para no multiplicar las
+// peticiones y no agotar el límite por usuario (throttling).
+const TAMANO_PAGINA_MAXIMO = 500;
+
 // ──────────────────────────────────────────────────────────────
 // EMPRESAS
 // ──────────────────────────────────────────────────────────────
@@ -48,7 +53,7 @@ export const getAllEmpresas = async (params?: Omit<EmpresaParams, 'page'>): Prom
   let page = 1;
   let hasMore = true;
   while (hasMore) {
-    const res = await getEmpresas({ ...params, page });
+    const res = await getEmpresas({ page_size: TAMANO_PAGINA_MAXIMO, ...params, page });
     results.push(...res.results);
     hasMore = res.next !== null;
     page++;
@@ -65,7 +70,7 @@ export const getEmpresaById = (id: number) =>
 // SECTORES
 // ──────────────────────────────────────────────────────────────
 
-export const getSectores = (params?: { page?: number }) =>
+export const getSectores = (params?: { page?: number; page_size?: number }) =>
   apiClient
     .get<PaginatedResponse<SectorEmpresa>>('/sectores/', { params })
     .then((r) => r.data);
@@ -75,7 +80,7 @@ export const getAllSectores = async (): Promise<SectorEmpresa[]> => {
   let page = 1;
   let hasMore = true;
   while (hasMore) {
-    const res = await getSectores({ page });
+    const res = await getSectores({ page, page_size: TAMANO_PAGINA_MAXIMO });
     results.push(...res.results);
     hasMore = res.next !== null;
     page++;
@@ -106,7 +111,7 @@ export const getAllReportes = async (params?: Omit<ReporteParams, 'page'>): Prom
   let page = 1;
   let hasMore = true;
   while (hasMore) {
-    const res = await getReportes({ ...params, page });
+    const res = await getReportes({ page_size: TAMANO_PAGINA_MAXIMO, ...params, page });
     results.push(...res.results);
     hasMore = res.next !== null;
     page++;
@@ -118,9 +123,16 @@ export const getAllReportes = async (params?: Omit<ReporteParams, 'page'>): Prom
 // USUARIOS
 // ──────────────────────────────────────────────────────────────
 
-export const getUsuarios = (params?: { page?: number }) =>
+export const getUsuarios = (params?: { page?: number; page_size?: number }) =>
   apiClient
     .get<PaginatedResponse<Usuario>>('/usuarios/', { params })
+    .then((r) => r.data);
+
+// Detalle de un usuario: CI, celular y fecha de nacimiento solo llegan al
+// Administrador o al propio usuario (el listado nunca los incluye).
+export const getUsuario = (id: number) =>
+  apiClient
+    .get<Usuario>(`/usuarios/${id}/`)
     .then((r) => r.data);
 
 export const getCurrentUser = () =>
@@ -133,7 +145,7 @@ export const getAllUsuarios = async (): Promise<Usuario[]> => {
   let page = 1;
   let hasMore = true;
   while (hasMore) {
-    const res = await getUsuarios({ page });
+    const res = await getUsuarios({ page, page_size: TAMANO_PAGINA_MAXIMO });
     results.push(...res.results);
     hasMore = res.next !== null;
     page++;

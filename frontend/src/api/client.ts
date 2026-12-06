@@ -1,8 +1,10 @@
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-// La URL base asume que el server Django corre en 8000.
+// URL base de la API: VITE_API_URL en el despliegue; el Django local por defecto.
+const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/').replace(/\/?$/, '/');
+
 const apiClient = axios.create({
-  baseURL: 'http://127.0.0.1:8000/api/',
+  baseURL: API_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -22,29 +24,48 @@ apiClient.interceptors.request.use(
   }
 );
 
+// Refresh en curso compartido: varios 401 simultáneos esperan la misma
+// petición, porque con la rotación activa cada refresh token sirve una sola vez.
+let refrescoEnCurso: Promise<string> | null = null;
+
+function refrescarAccessToken(refreshToken: string): Promise<string> {
+  if (!refrescoEnCurso) {
+    refrescoEnCurso = axios
+      .post(`${API_URL}auth/token/refresh/`, { refresh: refreshToken })
+      .then((response) => {
+        const { access, refresh } = response.data;
+        localStorage.setItem('access_token', access);
+        // El backend rota el refresh token: el anterior queda en la blacklist.
+        if (refresh) {
+          localStorage.setItem('refresh_token', refresh);
+        }
+        return access as string;
+      })
+      .finally(() => {
+        refrescoEnCurso = null;
+      });
+  }
+  return refrescoEnCurso;
+}
+
+type ConfigConReintento = InternalAxiosRequestConfig & { _retry?: boolean };
+
 // Interceptor de Response: Maneja el refresh automático del token si recibimos 401
 apiClient.interceptors.response.use(
   (response) => {
     return response;
   },
-  async (error) => {
-    const originalRequest = error.config;
+  async (error: AxiosError) => {
+    const originalRequest = error.config as ConfigConReintento | undefined;
 
     // Si el error es 401 Unauthorized y no hemos intentado refrescar ya
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('refresh_token');
 
       if (refreshToken) {
         try {
-          // Intentar obtener un nuevo access token usando el refresh token
-          // Apunta a la ruta real proporcionada por el usuario
-          const response = await axios.post('http://127.0.0.1:8000/api/auth/token/refresh/', {
-            refresh: refreshToken
-          });
-
-          const newAccessToken = response.data.access;
-          localStorage.setItem('access_token', newAccessToken);
+          const newAccessToken = await refrescarAccessToken(refreshToken);
 
           // Actualizar el header de la petición original y reintentar
           originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;

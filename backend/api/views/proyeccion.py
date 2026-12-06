@@ -102,6 +102,7 @@ class ReentrenarProyeccionView(APIView):
     """Lanza el reentrenamiento campeona/retadora en segundo plano."""
 
     permission_classes = [IsAuthenticated, IsAdministrador]
+    throttle_scope = "proyeccion_reentrenar"
 
     def post(self, request, format=None):
         if not servicio.torch_disponible():

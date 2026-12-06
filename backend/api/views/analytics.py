@@ -96,11 +96,17 @@ class SimulacionViewSet(viewsets.ModelViewSet):
     queryset = SimulacionFinanciera.objects.all()
     serializer_class = SimulacionSerializer
     permission_classes = [IsAuthenticated]
+    # Sin alcance propio salvo en `execute` (lo fija su @action).
+    throttle_scope = None
 
     def get_queryset(self):
-        return self.queryset.filter(usuario=self.request.user)
+        # Cada usuario solo ve y modifica sus propias simulaciones (ajenas -> 404).
+        return self.queryset.filter(usuario=self.request.user).order_by('-created_at')
 
-    @action(detail=False, methods=['post'])
+    def perform_create(self, serializer):
+        serializer.save(usuario=self.request.user)
+
+    @action(detail=False, methods=['post'], throttle_scope='simulacion')
     def execute(self, request):
         """
         Ejecuta una simulación basada en rendimiento histórico y volatilidad.
@@ -138,6 +144,10 @@ class RecomendacionViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = RecomendacionIA.objects.all()
     serializer_class = RecomendacionSerializer
     permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        # Cada usuario solo ve sus propias recomendaciones (ajenas -> 404).
+        return self.queryset.filter(usuario=self.request.user).order_by('-created_at')
 
     @action(detail=False, methods=['get'])
     def top(self, request):

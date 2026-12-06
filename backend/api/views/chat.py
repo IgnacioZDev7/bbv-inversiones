@@ -39,6 +39,7 @@ class ChatView(APIView):
     Retorna `reply` con la respuesta del asistente y `conversation_id`.
     """
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'chat'
 
     def post(self, request):
         serializer = ChatRequestSerializer(data=request.data)

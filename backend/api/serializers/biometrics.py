@@ -8,6 +8,25 @@ Define la estructura de entrada/salida de:
 
 from rest_framework import serializers
 
+# Rekognition y Textract solo aceptan JPEG y PNG.
+FORMATOS_PERMITIDOS = {"JPEG", "PNG"}
+TAMANO_MAXIMO_IMAGEN = 10 * 1024 * 1024
+
+
+def validar_imagen_biometrica(value, etiqueta):
+    """Valida tamaño y formato real de una imagen ya decodificada por Pillow.
+
+    `ImageField` comprueba que el contenido sea una imagen; aquí se restringe
+    al formato detectado por Pillow (no a la extensión ni al Content-Type que
+    declara el cliente) y al tamaño máximo.
+    """
+    if value.size > TAMANO_MAXIMO_IMAGEN:
+        raise serializers.ValidationError(f"{etiqueta} no debe exceder 10 MB.")
+    formato = getattr(getattr(value, "image", None), "format", None)
+    if formato not in FORMATOS_PERMITIDOS:
+        raise serializers.ValidationError(f"{etiqueta} debe ser una imagen JPEG o PNG.")
+    return value
+
 
 class VerifyIdentitySerializer(serializers.Serializer):
     """
@@ -27,16 +46,10 @@ class VerifyIdentitySerializer(serializers.Serializer):
     )
 
     def validate_carnet_image(self, value):
-        """Valida que la imagen del carnet no exceda 10 MB."""
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La imagen del carnet no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La imagen del carnet")
 
     def validate_selfie_image(self, value):
-        """Valida que la selfie no exceda 10 MB."""
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La selfie no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La selfie")
 
 
 class VerifyIdentityResponseSerializer(serializers.Serializer):
@@ -66,10 +79,7 @@ class LivenessSerializer(serializers.Serializer):
     )
 
     def validate_selfie_image(self, value):
-        """Valida que la selfie no exceda 10 MB."""
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La selfie no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La selfie")
 
 
 class LivenessResponseSerializer(serializers.Serializer):
@@ -100,9 +110,7 @@ class DocumentValidationSerializer(serializers.Serializer):
     )
 
     def validate_carnet_image(self, value):
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La imagen del carnet no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La imagen del carnet")
 
 
 class DocumentValidationResponseSerializer(serializers.Serializer):
@@ -138,19 +146,13 @@ class PoseVerificationSerializer(serializers.Serializer):
     image_right = serializers.ImageField(allow_empty_file=False)
 
     def validate_image_front(self, value):
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La imagen frontal no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La imagen frontal")
 
     def validate_image_left(self, value):
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La imagen izquierda no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La imagen izquierda")
 
     def validate_image_right(self, value):
-        if value.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError("La imagen derecha no debe exceder 10 MB.")
-        return value
+        return validar_imagen_biometrica(value, "La imagen derecha")
 
 
 class PoseVerificationResponseSerializer(serializers.Serializer):

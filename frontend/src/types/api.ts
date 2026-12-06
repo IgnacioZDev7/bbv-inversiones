@@ -64,9 +64,10 @@ export interface Usuario {
   apellido_paterno: string;
   apellido_materno: string;
   email: string;
-  ci: string | null;
-  fecha_nacimiento: string | null;
-  celular: string | null;
+  // Ausentes en el listado y en el detalle de otro usuario si no es Administrador.
+  ci?: string | null;
+  fecha_nacimiento?: string | null;
+  celular?: string | null;
   activo: boolean;
   groups: number[];
   group_names: string[];

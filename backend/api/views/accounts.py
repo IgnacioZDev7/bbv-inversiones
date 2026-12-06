@@ -6,17 +6,33 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
 from apps.accounts.models import Usuario
 from django.contrib.auth.models import Group
-from api.serializers.accounts import UsuarioSerializer, CompletarPerfilSerializer
+from api.serializers.accounts import UsuarioSerializer, UsuarioPublicoSerializer, CompletarPerfilSerializer
 from core.permissions import IsAdministrador
 
 class UsuarioViewSet(ModelViewSet):
-    queryset = Usuario.objects.all()
+    queryset = Usuario.objects.all().order_by('id_usuario')
     serializer_class = UsuarioSerializer
 
     def get_permissions(self):
         if self.action in ["create", "update", "partial_update", "destroy", "cambiar_grupo"]:
             return [IsAuthenticated(), IsAdministrador()]
         return [IsAuthenticated()]
+
+    def get_serializer_class(self):
+        # El listado nunca expone CI, celular ni fecha de nacimiento.
+        if self.action == "list":
+            return UsuarioPublicoSerializer
+        return UsuarioSerializer
+
+    def retrieve(self, request, *args, **kwargs):
+        """Solo el Administrador o el propio usuario ven los datos personales."""
+        instance = self.get_object()
+        puede_ver_todo = (
+            instance.pk == request.user.pk
+            or IsAdministrador().has_permission(request, self)
+        )
+        clase = UsuarioSerializer if puede_ver_todo else UsuarioPublicoSerializer
+        return Response(clase(instance, context=self.get_serializer_context()).data)
 
     def _block_self_deactivation(self, request, instance):
         """Un administrador no puede desactivar su propia cuenta."""

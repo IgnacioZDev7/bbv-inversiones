@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import { useAuth } from '../../context/AuthContext';
-import { getUsuarios, createUsuario, updateUsuario, deleteUsuario, cambiarGrupoUsuario } from '../../services/apiServices';
+import { getUsuarios, getUsuario, createUsuario, updateUsuario, deleteUsuario, cambiarGrupoUsuario } from '../../services/apiServices';
 import type { Usuario, PaginatedResponse } from '../../types/api';
 import { StaggerRow, StaggerItem } from '../../components/common/Stagger';
 
@@ -46,6 +46,23 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
   const [grupo, setGrupo] = useState(usuario?.group_names?.[0] ?? GROUP_OPTIONS[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // El listado no trae datos personales: se completan con el detalle del usuario.
+  useEffect(() => {
+    if (mode !== 'edit' || !usuario) return;
+    let cancelado = false;
+    getUsuario(usuario.id_usuario)
+      .then((detalle) => {
+        if (cancelado) return;
+        setCi(detalle.ci ?? '');
+        setCelular(detalle.celular ?? '');
+        setFechaNacimiento(detalle.fecha_nacimiento ?? '');
+      })
+      .catch(() => {
+        // Sin el detalle el formulario sigue siendo usable: los campos vacíos no se envían.
+      });
+    return () => { cancelado = true; };
+  }, [mode, usuario]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

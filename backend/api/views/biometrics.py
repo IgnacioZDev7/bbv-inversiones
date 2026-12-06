@@ -72,6 +72,7 @@ class VerifyIdentityView(APIView):
     """
     parser_classes = [MultiPartParser, FormParser]
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'biometria'
 
     def post(self, request):
         serializer = VerifyIdentitySerializer(data=request.data)
@@ -128,6 +129,7 @@ class LivenessDetectionView(APIView):
     """
     parser_classes = [MultiPartParser, FormParser]
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'biometria'
 
     def post(self, request):
         serializer = LivenessSerializer(data=request.data)
@@ -182,6 +184,7 @@ class DocumentValidationView(APIView):
     """
     parser_classes = [MultiPartParser, FormParser]
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'biometria'
 
     def post(self, request):
         serializer = DocumentValidationSerializer(data=request.data)
@@ -236,6 +239,7 @@ class PoseVerificationView(APIView):
     """
     parser_classes = [MultiPartParser, FormParser]
     permission_classes = [IsAuthenticated]
+    throttle_scope = 'biometria'
 
     def post(self, request):
         serializer = PoseVerificationSerializer(data=request.data)

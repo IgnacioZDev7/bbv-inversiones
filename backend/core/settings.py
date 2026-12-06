@@ -14,22 +14,31 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
+from core.entorno import leer_bool, leer_entero, leer_lista, resolver_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Las variables ya definidas en el entorno del proceso tienen prioridad sobre el .env.
 load_dotenv(BASE_DIR / '.env')
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+# ──────────────────────────────────────────────────────────────
+# Configuración sensible al entorno (ver backend/.env.example)
+# ──────────────────────────────────────────────────────────────
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure--3!kn$k!2lz4=wh87d&up+gotkl&uk0i@(cb1ia+9x=v@6k%=)'
+# Por defecto DEBUG=False: el desarrollo local debe declarar DJANGO_DEBUG=True.
+DEBUG = leer_bool('DJANGO_DEBUG', False)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+# Sin DJANGO_SECRET_KEY solo se arranca en DEBUG (con una clave insegura de desarrollo).
+SECRET_KEY = resolver_secret_key(DEBUG)
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = leer_lista('DJANGO_ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
+
+ORIGENES_FRONTEND_LOCAL = ['http://localhost:5173', 'http://127.0.0.1:5173']
+
+# URL pública del frontend; también es el callback_url del login con Google.
+FRONTEND_URL = os.environ.get('FRONTEND_URL', '').strip() or 'http://localhost:5173'
 
 
 # Application definition
@@ -109,10 +118,42 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
 ]
 
-# CORS Configuración
-CORS_ALLOW_ALL_ORIGINS = True # Ajustar en producción
+# CORS: solo los orígenes declarados (por defecto, el frontend local de Vite).
+CORS_ALLOW_ALL_ORIGINS = False
+CORS_ALLOWED_ORIGINS = leer_lista('DJANGO_CORS_ALLOWED_ORIGINS', ORIGENES_FRONTEND_LOCAL)
 # Expose the filename header so the browser can read it on blob downloads.
 CORS_EXPOSE_HEADERS = ['Content-Disposition']
+
+CSRF_TRUSTED_ORIGINS = leer_lista('DJANGO_CSRF_TRUSTED_ORIGINS', CORS_ALLOWED_ORIGINS)
+
+# ──────────────────────────────────────────────────────────────
+# Cabeceras y HTTPS
+# ──────────────────────────────────────────────────────────────
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'same-origin'
+
+if not DEBUG:
+    # Render y Railway terminan TLS en su proxy e informan el esquema original.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = leer_bool('DJANGO_SECURE_SSL_REDIRECT', True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Valor moderado y sin preload: se puede subir cuando el dominio sea definitivo.
+    SECURE_HSTS_SECONDS = leer_entero('DJANGO_SECURE_HSTS_SECONDS', 3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+
+# ──────────────────────────────────────────────────────────────
+# Caché: la usa el throttling de DRF. LocMem es por proceso: con varios
+# workers de gunicorn cada uno lleva su propio conteo.
+# ──────────────────────────────────────────────────────────────
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'bbv-inversiones',
+    }
+}
 
 # SimpleJWT y REST Framework
 from datetime import timedelta
@@ -131,6 +172,30 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
     "PAGE_SIZE": 10,
+    # Límites globales (por IP para anónimos, por usuario para autenticados) y
+    # alcances específicos para los endpoints costosos o sensibles.
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "60/min",
+        # Holgado: la vista de recomendaciones pagina todos los reportes y el
+        # seguimiento del reentrenamiento consulta cada 5 s (720/hora).
+        "user": "3000/hour",
+        "login": "10/min",
+        "token_refresh": "20/min",
+        # Resto de vistas de dj-rest-auth (logout, cambio y reseteo de contraseña).
+        "dj_rest_auth": "20/min",
+        "chat": "20/min",
+        "biometria": "30/hour",
+        "simulacion": "30/min",
+        "proyeccion_reentrenar": "3/hour",
+    },
+    # Proxies de confianza delante de la app para identificar la IP real
+    # (X-Forwarded-For). Sin definir, DRF usa la cabecera completa.
+    "NUM_PROXIES": leer_entero('DRF_NUM_PROXIES', None),
 }
 
 REST_AUTH = {
@@ -138,10 +203,11 @@ REST_AUTH = {
     'JWT_AUTH_COOKIE': 'auth-token',
     'JWT_AUTH_REFRESH_COOKIE': 'refresh-token',
     'JWT_AUTH_HTTPONLY': False, # Cambiar a True si se usa cookies seguras
+    'JWT_AUTH_SECURE': not DEBUG,
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=1),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=leer_entero('JWT_ACCESS_TOKEN_MINUTES', 30)),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,

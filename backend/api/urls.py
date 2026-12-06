@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import path, include, re_path
 from rest_framework.routers import DefaultRouter
 from api.views.financials import EmpresaViewSet, SectorEmpresaViewSet, ReporteFinancieroViewSet
 from api.views.accounts import UsuarioViewSet
@@ -17,7 +17,7 @@ from api.views.proyeccion import (
     ValidacionProyeccionView,
     VersionesProyeccionView,
 )
-from apps.accounts.views import GoogleLogin, UserMeView
+from apps.accounts.views import GoogleLogin, LoginConContrasenaView, RefrescarTokenView, UserMeView
 
 router = DefaultRouter()
 router.register(r'usuarios', UsuarioViewSet, basename='usuario')
@@ -33,6 +33,10 @@ urlpatterns = [
     
     # Endpoints de Autenticación
     path('accounts/me/', UserMeView.as_view(), name='user-me'),
+    # Van antes del include para que estas versiones (con su límite de
+    # peticiones) tengan prioridad sobre las de dj-rest-auth en la misma ruta.
+    re_path(r'^auth/login/?$', LoginConContrasenaView.as_view(), name='rest_login'),
+    re_path(r'^auth/token/refresh/?$', RefrescarTokenView.as_view(), name='token_refresh'),
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/google/', GoogleLogin.as_view(), name='google_login'),
 

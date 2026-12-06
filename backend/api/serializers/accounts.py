@@ -70,6 +70,21 @@ class UsuarioSerializer(serializers.ModelSerializer):
         return instance
 
 
+CAMPOS_PRIVADOS = ('ci', 'celular', 'fecha_nacimiento', 'password')
+
+
+class UsuarioPublicoSerializer(UsuarioSerializer):
+    """Vista reducida de un usuario, sin datos personales (CI, celular, nacimiento).
+
+    Se usa en el listado y en el detalle de otro usuario para quien no es
+    Administrador. Es solo de lectura.
+    """
+
+    class Meta(UsuarioSerializer.Meta):
+        fields = [campo for campo in UsuarioSerializer.Meta.fields if campo not in CAMPOS_PRIVADOS]
+        read_only_fields = fields
+
+
 class CompletarPerfilSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
