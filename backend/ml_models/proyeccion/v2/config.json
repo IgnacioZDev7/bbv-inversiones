@@ -1,0 +1,1258 @@
+{
+  "version": "v2",
+  "fecha_entrenamiento": "2026-12-06T10:54:35",
+  "duracion_minutos": 11.5,
+  "origen_entrenamiento": "2025-T4",
+  "datos_hasta": "2025-T4",
+  "arquitectura": {
+    "tipo": "mlp",
+    "descripcion": "MLP: rezagos aplanados (variaciones + canales) + extras -> 2 capas ocultas ReLU + dropout -> H*3",
+    "oculto": 32,
+    "entradas": {
+      "rezagos": "6 x (3 variaciones logarítmicas + 3 canales)",
+      "canales": [
+        "rentabilidad",
+        "cambio_resultado",
+        "disponibilidades"
+      ],
+      "extras": "trimestre calendario de O+1 (one-hot 4) + sector (one-hot) + posición fiscal de O+1 (one-hot 4) + inferencia_dudosa"
+    },
+    "salidas": "4 horizontes x 3 variables (pronóstico directo)"
+  },
+  "hiperparametros": {
+    "tipo": "mlp",
+    "ventana": 6,
+    "oculto": 32,
+    "dropout": 0.1,
+    "tasa_aprendizaje": 0.001,
+    "decaimiento_pesos": 0.0001,
+    "calendario": true,
+    "tamano_lote": 128,
+    "epocas_maximas": 300,
+    "paciencia": 30,
+    "perdida": "L1 enmascarada sobre objetivos escalados",
+    "recorte_entrada": 5.0
+  },
+  "ventana": 6,
+  "horizonte": 4,
+  "variables": [
+    "activo",
+    "pasivo",
+    "patrimonio"
+  ],
+  "sectores": [
+    "Agroindustrial",
+    "Comercio",
+    "Construcción",
+    "Eléctricas",
+    "Industrial",
+    "Minero",
+    "Municipios",
+    "Petroleras",
+    "Servicios",
+    "Transporte"
+  ],
+  "semillas": [
+    20261206,
+    20261207,
+    20261208
+  ],
+  "epocas_por_semilla": [
+    100,
+    77,
+    27
+  ],
+  "puntaje_validacion_interna": 0.04827050872249063,
+  "criterio_seleccion": "mínimo MAE medio de la variación (celdas h x variable) en la validación interna O-3..O; 8 configuraciones del experimento 1 + la mejor de ellas sin trimestre calendario",
+  "n_ventanas_entrenamiento": 1412,
+  "escalado": "robusto por variable y por canal (mediana, IQR/1.349), ajustado solo con entrenamiento",
+  "cierres_fiscales": [
+    {
+      "empresa": "AGU",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 8,
+      "apoyo": 0.875,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2016": 1,
+        "2017": 2,
+        "2018": 2,
+        "2019": 2,
+        "2020": 2,
+        "2021": 2
+      }
+    },
+    {
+      "empresa": "BPC",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 9,
+      "apoyo": 0.7777777777777778,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 3,
+        "2016": 4,
+        "2017": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1
+      }
+    },
+    {
+      "empresa": "CMI",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 5,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "COR",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 11,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "CTM",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 3,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "DIN",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 11,
+      "apoyo": 0.9090909090909091,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2016": 2,
+        "2017": 2,
+        "2018": 2,
+        "2019": 4,
+        "2021": 2,
+        "2022": 2,
+        "2023": 2,
+        "2024": 2,
+        "2025": 2
+      }
+    },
+    {
+      "empresa": "DMT",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 5,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2020": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "DTC",
+      "sector": "Comercio",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "EEO",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "EFO",
+      "sector": "Transporte",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 10,
+      "apoyo": 0.8,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 4,
+        "2021": 1,
+        "2024": 1,
+        "2025": 4
+      }
+    },
+    {
+      "empresa": "ELF",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "ELP",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "EMT",
+      "sector": "Minero",
+      "trimestre_reinicio": 4,
+      "mes_cierre": 9,
+      "n_votos": 1,
+      "apoyo": 1.0,
+      "confiable": false,
+      "votos": {
+        "2025": 4
+      }
+    },
+    {
+      "empresa": "EPA",
+      "sector": "Petroleras",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 10,
+      "apoyo": 0.7,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2016": 2,
+        "2017": 2,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2022": 2,
+        "2023": 2,
+        "2025": 2
+      }
+    },
+    {
+      "empresa": "EPE",
+      "sector": "Petroleras",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 8,
+      "apoyo": 0.75,
+      "confiable": true,
+      "votos": {
+        "2016": 1,
+        "2017": 4,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2022": 1,
+        "2024": 3,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "FAN",
+      "sector": "Industrial",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "FBF",
+      "sector": "Comercio",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "FCA",
+      "sector": "Transporte",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 10,
+      "apoyo": 0.4,
+      "confiable": false,
+      "votos": {
+        "2016": 4,
+        "2017": 4,
+        "2018": 1,
+        "2019": 4,
+        "2020": 1,
+        "2021": 1,
+        "2022": 2,
+        "2023": 4,
+        "2024": 2,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "FCZ",
+      "sector": "Comercio",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "FIN",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 11,
+      "apoyo": 0.5454545454545454,
+      "confiable": false,
+      "votos": {
+        "2014": 3,
+        "2015": 3,
+        "2016": 2,
+        "2017": 3,
+        "2018": 3,
+        "2019": 2,
+        "2020": 4,
+        "2021": 2,
+        "2022": 2,
+        "2023": 2,
+        "2025": 2
+      }
+    },
+    {
+      "empresa": "GNI",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 6,
+      "apoyo": 0.5,
+      "confiable": false,
+      "votos": {
+        "2020": 1,
+        "2021": 1,
+        "2022": 3,
+        "2023": 2,
+        "2024": 4,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "GRB",
+      "sector": "Agroindustrial",
+      "trimestre_reinicio": 3,
+      "mes_cierre": 6,
+      "n_votos": 5,
+      "apoyo": 0.8,
+      "confiable": true,
+      "votos": {
+        "2015": 3,
+        "2016": 2,
+        "2017": 3,
+        "2018": 3,
+        "2025": 3
+      }
+    },
+    {
+      "empresa": "GUA",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 11,
+      "apoyo": 0.8181818181818182,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 3,
+        "2017": 1,
+        "2019": 1,
+        "2020": 4,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "GYE",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 9,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2022": 1,
+        "2023": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "HLT",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 11,
+      "apoyo": 0.9090909090909091,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 4,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "ICT",
+      "sector": "Construcción",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 5,
+      "apoyo": 0.6,
+      "confiable": false,
+      "votos": {
+        "2021": 2,
+        "2022": 2,
+        "2023": 1,
+        "2024": 2,
+        "2025": 3
+      }
+    },
+    {
+      "empresa": "IEL",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 2,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2021": 1,
+        "2023": 1
+      }
+    },
+    {
+      "empresa": "IOL",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 9,
+      "apoyo": 0.5555555555555556,
+      "confiable": false,
+      "votos": {
+        "2014": 4,
+        "2015": 2,
+        "2016": 2,
+        "2017": 2,
+        "2018": 1,
+        "2019": 2,
+        "2020": 2,
+        "2023": 3,
+        "2025": 4
+      }
+    },
+    {
+      "empresa": "ITA",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 5,
+      "apoyo": 0.8,
+      "confiable": true,
+      "votos": {
+        "2021": 2,
+        "2022": 2,
+        "2023": 2,
+        "2024": 2,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "JSF",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 3,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2021": 1,
+        "2023": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "MDS",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 1,
+      "apoyo": 1.0,
+      "confiable": false,
+      "votos": {
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "MSC",
+      "sector": "Municipios",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "MSL",
+      "sector": "Minero",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "NIB",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 5,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2020": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "NUT",
+      "sector": "Agroindustrial",
+      "trimestre_reinicio": 3,
+      "mes_cierre": 6,
+      "n_votos": 11,
+      "apoyo": 0.6363636363636364,
+      "confiable": false,
+      "votos": {
+        "2014": 1,
+        "2015": 2,
+        "2016": 3,
+        "2017": 3,
+        "2018": 4,
+        "2019": 3,
+        "2020": 3,
+        "2022": 1,
+        "2023": 3,
+        "2024": 3,
+        "2025": 3
+      }
+    },
+    {
+      "empresa": "NXS",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 2,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "PAR",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 9,
+      "apoyo": 0.3333333333333333,
+      "confiable": false,
+      "votos": {
+        "2017": 3,
+        "2018": 3,
+        "2019": 3,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 4,
+        "2024": 4,
+        "2025": 4
+      }
+    },
+    {
+      "empresa": "PCH",
+      "sector": "Petroleras",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 11,
+      "apoyo": 0.7272727272727273,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2017": 2,
+        "2018": 1,
+        "2019": 1,
+        "2020": 3,
+        "2021": 2,
+        "2022": 2,
+        "2023": 2,
+        "2024": 2,
+        "2025": 2
+      }
+    },
+    {
+      "empresa": "PIN",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 1,
+      "apoyo": 1.0,
+      "confiable": false,
+      "votos": {
+        "2022": 1
+      }
+    },
+    {
+      "empresa": "PLR",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 6,
+      "apoyo": 0.8333333333333334,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2016": 2,
+        "2017": 2,
+        "2020": 2,
+        "2025": 3
+      }
+    },
+    {
+      "empresa": "POL",
+      "sector": "Agroindustrial",
+      "trimestre_reinicio": 3,
+      "mes_cierre": 6,
+      "n_votos": 9,
+      "apoyo": 0.8888888888888888,
+      "confiable": true,
+      "votos": {
+        "2016": 2,
+        "2017": 3,
+        "2018": 3,
+        "2019": 3,
+        "2020": 3,
+        "2022": 3,
+        "2023": 3,
+        "2024": 3,
+        "2025": 3
+      }
+    },
+    {
+      "empresa": "PTF",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 3,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2022": 2,
+        "2024": 2,
+        "2025": 2
+      }
+    },
+    {
+      "empresa": "SBC",
+      "sector": "Industrial",
+      "trimestre_reinicio": 2,
+      "mes_cierre": 3,
+      "n_votos": 10,
+      "apoyo": 0.8,
+      "confiable": true,
+      "votos": {
+        "2014": 2,
+        "2015": 2,
+        "2016": 2,
+        "2017": 2,
+        "2018": 2,
+        "2019": 2,
+        "2021": 2,
+        "2023": 2,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "SOF",
+      "sector": "Agroindustrial",
+      "trimestre_reinicio": 3,
+      "mes_cierre": 6,
+      "n_votos": 8,
+      "apoyo": 0.875,
+      "confiable": true,
+      "votos": {
+        "2015": 3,
+        "2016": 3,
+        "2018": 3,
+        "2019": 3,
+        "2020": 3,
+        "2021": 3,
+        "2023": 2,
+        "2024": 3
+      }
+    },
+    {
+      "empresa": "TAE",
+      "sector": "Comercio",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 4,
+      "apoyo": 0.75,
+      "confiable": true,
+      "votos": {
+        "2022": 1,
+        "2023": 4,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "TCB",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 5,
+      "apoyo": 0.8,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2017": 1,
+        "2018": 1,
+        "2020": 1,
+        "2021": 4
+      }
+    },
+    {
+      "empresa": "TDE",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "TRD",
+      "sector": "Petroleras",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 1.0,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 1,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "TSM",
+      "sector": "Industrial",
+      "trimestre_reinicio": 0,
+      "mes_cierre": null,
+      "n_votos": 0,
+      "apoyo": 0.0,
+      "confiable": false,
+      "votos": {}
+    },
+    {
+      "empresa": "TYS",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 9,
+      "apoyo": 0.8888888888888888,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2019": 1,
+        "2020": 2,
+        "2021": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "VAH",
+      "sector": "Eléctricas",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 7,
+      "apoyo": 0.5714285714285714,
+      "confiable": false,
+      "votos": {
+        "2017": 1,
+        "2018": 1,
+        "2019": 4,
+        "2020": 1,
+        "2022": 4,
+        "2023": 4,
+        "2025": 1
+      }
+    },
+    {
+      "empresa": "VID",
+      "sector": "Servicios",
+      "trimestre_reinicio": 1,
+      "mes_cierre": 12,
+      "n_votos": 12,
+      "apoyo": 0.9166666666666666,
+      "confiable": true,
+      "votos": {
+        "2014": 1,
+        "2015": 1,
+        "2016": 1,
+        "2017": 1,
+        "2018": 1,
+        "2019": 1,
+        "2020": 1,
+        "2021": 1,
+        "2022": 4,
+        "2023": 1,
+        "2024": 1,
+        "2025": 1
+      }
+    }
+  ],
+  "regla_cierre": "confiable si hay >= 2 años con voto y el trimestre de reinicio más votado reúne >= 2/3",
+  "incertidumbre": {
+    "metodo": "split conformal con residuos de los backtests 2018-T4..2024-T4 (cobertura objetivo 80 %)",
+    "bandas": {
+      "1": {
+        "activo": {
+          "acumulado": [
+            -0.05340816107302583,
+            0.05325101031649364
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.09726788324399276,
+            0.1534945707824882
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.06678709272669701,
+            0.029764881082350036
+          ],
+          "n": 230,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "2": {
+        "activo": {
+          "acumulado": [
+            -0.05664443310570056,
+            0.09546280887411789
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.11422068910722813,
+            0.1962335242733158
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.08588556876139813,
+            0.07154387848158925
+          ],
+          "n": 229,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "3": {
+        "activo": {
+          "acumulado": [
+            -0.07376530164981182,
+            0.11460442540258886
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.14332076524490642,
+            0.24033964321856055
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.10317333130704343,
+            0.10577254048853477
+          ],
+          "n": 231,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      },
+      "4": {
+        "activo": {
+          "acumulado": [
+            -0.08668119992793219,
+            0.16081401204432055
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.20055498494381682,
+            0.30327955920898836
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.11302149623031893,
+            0.13412054328268774
+          ],
+          "n": 228,
+          "origenes": [
+            "2018-T4",
+            "2019-T4",
+            "2020-T4",
+            "2021-T4",
+            "2022-T4",
+            "2023-T4",
+            "2024-T4"
+          ]
+        }
+      }
+    }
+  },
+  "snapshot": {
+    "ruta": "backend/data/proyeccion/snapshot_cuentas_v2.csv",
+    "sha256": "955afa187ca4335d064c6e3aa148d60965aae1242c9a0c74278e92f312357ee8"
+  },
+  "universo": {
+    "excluidas": [
+      "BIT",
+      "CJN"
+    ],
+    "no_evaluadas_2026": [
+      "AGU",
+      "MSC"
+    ],
+    "empresas": [
+      "AGU",
+      "BPC",
+      "CMI",
+      "COR",
+      "CTM",
+      "DIN",
+      "DMT",
+      "DTC",
+      "EEO",
+      "EFO",
+      "ELF",
+      "ELP",
+      "EMT",
+      "EPA",
+      "EPE",
+      "FAN",
+      "FBF",
+      "FCA",
+      "FCZ",
+      "FIN",
+      "GNI",
+      "GRB",
+      "GUA",
+      "GYE",
+      "HLT",
+      "ICT",
+      "IEL",
+      "IOL",
+      "ITA",
+      "JSF",
+      "MDS",
+      "MSC",
+      "MSL",
+      "NIB",
+      "NUT",
+      "NXS",
+      "PAR",
+      "PCH",
+      "PIN",
+      "PLR",
+      "POL",
+      "PTF",
+      "SBC",
+      "SOF",
+      "TAE",
+      "TCB",
+      "TDE",
+      "TRD",
+      "TSM",
+      "TYS",
+      "VAH",
+      "VID"
+    ]
+  },
+  "versiones": {
+    "python": "3.11.8",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "matplotlib": "3.11.2"
+  }
+}

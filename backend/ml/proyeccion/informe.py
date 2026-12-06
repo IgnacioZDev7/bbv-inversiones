@@ -71,7 +71,8 @@ def elegir_empresas(panel, resultado, cantidad=4, obligatoria="DIN"):
     return elegidas
 
 
-def graficar_empresa(panel, resultado, fila, bandas, mejor_referencia, ruta):
+def graficar_empresa(panel, resultado, fila, bandas, mejor_referencia, ruta, etiqueta_banda="Banda 10–90 %",
+                     etiqueta_red="Red"):
     origen = resultado["origen"]
     pos = panel.posicion(origen)
     inicio = max(0, pos - 11)
@@ -94,12 +95,12 @@ def graficar_empresa(panel, resultado, fila, bandas, mejor_referencia, ruta):
 
         eje.fill_between(x_pred, nivel_origen * np.exp(acumulado + bajo) * a_millones,
                          nivel_origen * np.exp(acumulado + alto) * a_millones,
-                         color=COLOR_BANDA, linewidth=0, label="Banda 10–90 %")
+                         color=COLOR_BANDA, linewidth=0, label=etiqueta_banda)
         reales = panel.niveles[fila, inicio:fin + 1, v] * a_millones
         eje.plot(x_hist, reales, color=TINTA, linewidth=2, marker="o", markersize=4, label="Real")
         eje.plot(x_pred, nivel_ref, color=COLOR_REFERENCIA, linewidth=2, linestyle="--",
                  label=NOMBRES_MODELO[mejor_referencia])
-        eje.plot(x_pred, nivel_red, color=COLOR_RED, linewidth=2, marker="o", markersize=4, label="Red")
+        eje.plot(x_pred, nivel_red, color=COLOR_RED, linewidth=2, marker="o", markersize=4, label=etiqueta_red)
         eje.axvline(pos, color=TINTA_SECUNDARIA, linewidth=1, linestyle=":")
         eje.set_title(NOMBRES_VARIABLE[variable], color=TINTA, fontsize=11)
         marcas = list(range(inicio, pos + HORIZONTE + 1, 2))
