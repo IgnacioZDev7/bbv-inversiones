@@ -1,6 +1,9 @@
 """Consulta de la bitácora de auditoría (solo lectura; Administrador y Auditor)."""
+from datetime import datetime, time, timedelta
+
 import django_filters
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -9,6 +12,11 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 from api.serializers.auditoria import BitacoraDetalleSerializer, BitacoraListaSerializer
 from apps.audit.models import BitacoraSistema
 from core.permissions import CanViewAudit
+
+
+def _inicio_del_dia(dia):
+    """00:00 del día en la zona horaria del sistema (TIME_ZONE), como datetime aware."""
+    return timezone.make_aware(datetime.combine(dia, time.min), timezone.get_default_timezone())
 
 
 class BitacoraFilter(django_filters.FilterSet):
@@ -24,19 +32,27 @@ class BitacoraFilter(django_filters.FilterSet):
     accion = django_filters.ChoiceFilter(field_name="accion", choices=BitacoraSistema.Accion.choices)
     origen = django_filters.ChoiceFilter(field_name="origen", choices=BitacoraSistema.Origen.choices)
     registro = django_filters.CharFilter(field_name="id_registro")
-    desde = django_filters.DateFilter(field_name="fecha", lookup_expr="date__gte")
-    hasta = django_filters.DateFilter(field_name="fecha", lookup_expr="date__lte")
+    desde = django_filters.DateFilter(method="filtrar_desde")
+    hasta = django_filters.DateFilter(method="filtrar_hasta")
     texto = django_filters.CharFilter(method="filtrar_texto")
 
     class Meta:
         model = BitacoraSistema
         fields = []
 
+    # Rangos sobre la columna (sin convertirla a fecha) para que use el índice.
+    def filtrar_desde(self, queryset, name, value):
+        return queryset.filter(fecha__gte=_inicio_del_dia(value))
+
+    def filtrar_hasta(self, queryset, name, value):
+        return queryset.filter(fecha__lt=_inicio_del_dia(value + timedelta(days=1)))
+
     def filtrar_usuario(self, queryset, name, value):
         value = value.strip()
         if not value:
             return queryset
-        if value.isdigit():
+        # isdecimal y no isdigit: '²' es dígito pero int('²') falla.
+        if value.isdecimal():
             return queryset.filter(usuario_id=int(value))
         return queryset.filter(usuario_nombre__icontains=value)
 

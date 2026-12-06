@@ -8,22 +8,27 @@ y comandos, y el endpoint de consulta /api/auditoria/.
 """
 import json
 import threading
-from datetime import timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from unittest import mock
 
 import pytest
 from django.contrib import admin
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group
 from django.core.management import call_command
+from django.db import connection
 from django.test import RequestFactory
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.models import Usuario
+from api.views.auditoria import BitacoraFilter
+from apps.accounts.models import Direccion, PerfilUsuario, Usuario
 from apps.analytics import proyeccion as servicio_proyeccion
 from apps.analytics.models import VersionModeloProyeccion
+from apps.audit import senales
 from apps.audit.contexto import contexto_actual, contexto_auditoria
 from apps.audit.middleware import AuditoriaMiddleware
 from apps.audit.models import BitacoraSistema, BitacoraInmutableError
@@ -229,8 +234,37 @@ class TestEventosDeUsuarios:
             assert "password" not in (fila_mod.valor_nuevo or {})
 
     def test_rehash_de_contrasena_al_iniciar_sesion_no_es_un_cambio(self, inversionista):
-        inversionista.save(update_fields=["password"])
+        # Hash con un algoritmo que no es el preferido: check_password lo
+        # reemplaza (setter de Django: save(update_fields=["password"]) con
+        # _password en None).
+        Usuario.objects.filter(pk=inversionista.pk).update(password=make_password(CLAVE, hasher="pbkdf2_sha1"))
+        inversionista.refresh_from_db()
+        hash_anterior = inversionista.password
+        antes = BitacoraSistema.objects.count()
+
+        assert inversionista.check_password(CLAVE)
+
+        inversionista.refresh_from_db()
+        assert inversionista.password != hash_anterior
+        assert not inversionista.password.startswith("pbkdf2_sha1$")
         assert _filas(accion=Accion.CAMBIO_CONTRASENA) == []
+        assert BitacoraSistema.objects.count() == antes
+
+    def test_set_password_con_update_fields_es_un_cambio_de_contrasena(self, inversionista):
+        inversionista.set_password(CLAVE_NUEVA)
+        inversionista.save(update_fields=["password"])
+        [fila] = _filas(accion=Accion.CAMBIO_CONTRASENA)
+        assert fila.id_registro == str(inversionista.pk)
+        assert CLAVE_NUEVA not in _todo_el_json()
+        assert inversionista.password not in _todo_el_json()
+
+    def test_grupos_sin_cambios_no_registran_cambio_de_rol_aunque_la_base_ordene_distinto(self, inversionista):
+        # Python ordena las mayúsculas antes que las minúsculas; la intercalación
+        # de la base puede no hacerlo. Ambos lados se comparan ordenados en Python.
+        inversionista.groups.set([Group.objects.create(name="alfa"), Group.objects.create(name="Beta")])
+        antes = BitacoraSistema.objects.filter(accion=Accion.CAMBIO_ROL).count()
+        senales._registrar_cambio_de_rol(inversionista.pk, ["alfa", "Beta"])
+        assert BitacoraSistema.objects.filter(accion=Accion.CAMBIO_ROL).count() == antes
 
     def test_cambio_de_grupo_registra_un_solo_cambio_de_rol(self, admin_user, inversionista):
         respuesta = _cliente_jwt(admin_user).post(
@@ -293,6 +327,115 @@ class TestEventosDeUsuarios:
         assert fila.usuario is None
         assert fila.usuario_nombre == "admin_aud"
 
+    def test_eliminar_un_usuario_con_filas_previas_no_choca_con_la_inmutabilidad(self, admin_user, analista):
+        _cliente_jwt(analista).post("/api/sectores/", {"nombre": "Energía"}, format="json")
+        filas_del_analista = [f.pk for f in _filas(usuario=analista)]
+        assert filas_del_analista
+        total = BitacoraSistema.objects.count()
+
+        respuesta = _cliente_jwt(admin_user).delete(f"/api/usuarios/{analista.pk}/")
+
+        assert respuesta.status_code == 204
+        connection.check_constraints()
+        # Las filas previas siguen ahí: solo pierden la FK y conservan el nombre.
+        for fila in BitacoraSistema.objects.filter(pk__in=filas_del_analista):
+            assert fila.usuario_id is None
+            assert fila.usuario_nombre == "analista_aud"
+        assert BitacoraSistema.objects.count() > total
+        [baja] = _filas(tabla="usuario", accion=Accion.BAJA, id_registro=str(analista.pk))
+        assert baja.usuario == admin_user
+
+    def test_el_usuario_que_se_elimina_a_si_mismo_no_deja_la_fk_colgando(self, inversionista):
+        id_usuario = inversionista.pk
+        with contexto_auditoria(usuario=inversionista, origen=Origen.ADMIN):
+            inversionista.delete()
+
+        # Con la FK diferida, una fila que apunte al usuario borrado fallaría al confirmar.
+        connection.check_constraints()
+        [baja] = _filas(tabla="usuario", accion=Accion.BAJA, id_registro=str(id_usuario))
+        assert baja.usuario_id is None
+        assert baja.usuario_nombre == "inversor_aud"
+        # Las bajas en cascada (perfil) tampoco referencian al usuario borrado.
+        [perfil] = _filas(tabla=PerfilUsuario._meta.db_table, accion=Accion.BAJA)
+        assert perfil.usuario_id is None
+        assert perfil.usuario_nombre == "inversor_aud"
+
+
+# ──────────────────────────────────────────────────────────────
+# 2b. Datos personales protegidos
+# ──────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestDatosPersonales:
+
+    CI = "9988776LP"
+    CELULAR = "71234567"
+    NACIMIENTO = date(1987, 11, 23)
+
+    def _sin_fugas(self, *valores):
+        texto = _todo_el_json()
+        for valor in valores:
+            assert str(valor) not in texto
+
+    def test_alta_y_baja_de_usuario_omiten_ci_celular_y_fecha_de_nacimiento(self, grupos):
+        usuario = _crear_usuario("personal_aud")
+        usuario.ci, usuario.celular, usuario.fecha_nacimiento = self.CI, self.CELULAR, self.NACIMIENTO
+        usuario.save()
+        id_usuario = usuario.pk
+        usuario.delete()
+
+        [alta] = _filas(tabla="usuario", accion=Accion.ALTA, id_registro=str(id_usuario))
+        [baja] = _filas(tabla="usuario", accion=Accion.BAJA, id_registro=str(id_usuario))
+        for campo in ("ci", "celular", "fecha_nacimiento"):
+            assert campo not in alta.valor_nuevo
+            assert campo not in baja.valor_anterior
+        assert baja.valor_anterior["username"] == "personal_aud"
+        self._sin_fugas(self.CI, self.CELULAR, self.NACIMIENTO.isoformat())
+
+    def test_modificacion_de_datos_personales_registra_el_campo_sin_valores(self, grupos):
+        usuario = _crear_usuario("personal_aud")
+        usuario.ci, usuario.celular, usuario.nombre = self.CI, self.CELULAR, "Otro nombre"
+        usuario.save()
+
+        [fila] = _filas(tabla="usuario", accion=Accion.MODIFICACION)
+        assert fila.valor_anterior == {"nombre": "Personal_aud"}
+        assert fila.valor_nuevo == {"nombre": "Otro nombre"}
+        assert "ci" in fila.descripcion and "celular" in fila.descripcion
+        self._sin_fugas(self.CI, self.CELULAR)
+
+    def test_direccion_no_guarda_el_domicilio(self, grupos):
+        usuario = _crear_usuario("personal_aud")
+        direccion = Direccion.objects.create(
+            usuario=usuario, zona="Zona Calacoto", calle="Calle Bolívar", numero="742", referencia="Portón azul"
+        )
+        direccion.calle = "Avenida Ballivián"
+        direccion.save()
+        direccion.delete()
+
+        [alta] = _filas(tabla=Direccion._meta.db_table, accion=Accion.ALTA)
+        [mod] = _filas(tabla=Direccion._meta.db_table, accion=Accion.MODIFICACION)
+        [baja] = _filas(tabla=Direccion._meta.db_table, accion=Accion.BAJA)
+        for campo in ("zona", "calle", "numero", "referencia"):
+            assert campo not in alta.valor_nuevo
+            assert campo not in baja.valor_anterior
+        assert alta.valor_nuevo["usuario"] == usuario.pk
+        assert mod.valor_anterior == {} and mod.valor_nuevo == {}
+        assert "calle" in mod.descripcion
+        self._sin_fugas("Calacoto", "Bolívar", "Ballivián", "742", "Portón azul")
+
+    def test_perfil_no_guarda_la_biografia(self, grupos):
+        usuario = _crear_usuario("personal_aud")
+        perfil = PerfilUsuario.objects.get(usuario=usuario)
+        perfil.biografia = "Vivo con mi familia en Sopocachi"
+        perfil.save()
+
+        [mod] = _filas(tabla=PerfilUsuario._meta.db_table, accion=Accion.MODIFICACION)
+        assert "biografia" in mod.descripcion
+        assert "biografia" not in (mod.valor_nuevo or {})
+        [alta] = _filas(tabla=PerfilUsuario._meta.db_table, accion=Accion.ALTA)
+        assert "biografia" not in alta.valor_nuevo
+        self._sin_fugas("Sopocachi")
+
 
 # ──────────────────────────────────────────────────────────────
 # 3. Alcance: modelos auditados, serialización y secretos
@@ -318,23 +461,44 @@ class TestAlcanceYSerializacion:
         assert fila.origen == Origen.COMANDO
         assert fila.ip is None
 
-    def test_json_grande_solo_guarda_las_claves_cambiadas(self, empresa):
+    def test_reporte_no_compara_ni_copia_los_datos_extraidos(self, empresa):
         reporte = ReporteFinanciero.objects.create(
             empresa=empresa, gestion=2026, trimestre=1, tipo_periodo="TRIMESTRAL", url_pdf="https://x.bo/c.pdf",
             datos_extraidos_json={"cuentas": ["x" * 50] * 200, "total_activo": 100},
         )
+        [alta] = _filas(tabla="reporte_financiero", accion=Accion.ALTA)
+        assert "datos_extraidos_json" not in alta.valor_nuevo
+
         reporte.datos_extraidos_json = {"cuentas": ["x" * 50] * 200, "total_activo": 250}
         reporte.estado_procesamiento = "PROCESADO"
         reporte.fecha_publicacion = timezone.localdate()
-        reporte.save()
+        with CaptureQueriesContext(connection) as consultas:
+            reporte.save()
 
+        lecturas = [c["sql"] for c in consultas.captured_queries if c["sql"].lstrip().upper().startswith("SELECT")]
+        assert lecturas, "pre_save debe leer la fila previa"
+        assert all("datos_extraidos_json" not in sql for sql in lecturas)
         [fila] = _filas(tabla="reporte_financiero", accion=Accion.MODIFICACION)
-        assert fila.valor_anterior["estado_procesamiento"] == "PENDIENTE"
-        assert fila.valor_nuevo["estado_procesamiento"] == "PROCESADO"
-        assert fila.valor_anterior["datos_extraidos_json"] == {"total_activo": 100}
-        assert fila.valor_nuevo["datos_extraidos_json"] == {"total_activo": 250}
-        assert fila.valor_nuevo["fecha_publicacion"] == timezone.localdate().isoformat()
-        assert "updated_at" not in fila.valor_nuevo
+        assert fila.valor_anterior == {"estado_procesamiento": "PENDIENTE", "fecha_publicacion": None}
+        assert fila.valor_nuevo == {
+            "estado_procesamiento": "PROCESADO", "fecha_publicacion": timezone.localdate().isoformat(),
+        }
+
+        # Cambiar solo los datos extraídos no genera una modificación.
+        reporte.datos_extraidos_json = {"total_activo": 999}
+        reporte.save()
+        assert len(_filas(tabla="reporte_financiero", accion=Accion.MODIFICACION)) == 1
+
+    def test_json_pequeno_solo_guarda_las_claves_cambiadas(self):
+        version = VersionModeloProyeccion.objects.create(
+            etiqueta="2026-T2", receta="mlp", fecha_entrenamiento=timezone.now(), datos_hasta="2026-T2",
+            snapshot_sha256="b" * 64, metricas={"mae": 0.05, "rmse": 0.07}, pesos=b"",
+        )
+        version.metricas = {"mae": 0.04, "rmse": 0.07}
+        version.save()
+        [fila] = _filas(tabla="version_modelo_proyeccion", accion=Accion.MODIFICACION)
+        assert fila.valor_anterior == {"metricas": {"mae": 0.05}}
+        assert fila.valor_nuevo == {"metricas": {"mae": 0.04}}
 
     def test_serializacion_segura_de_tipos(self):
         import uuid
@@ -465,6 +629,19 @@ class TestContexto:
         assert fila.valor_nuevo["trimestre"] == 3
         assert fila.valor_nuevo["exitos"] == 1
         assert fila.valor_nuevo["fallos"] == 0
+        assert fila.valor_nuevo["estado"] == "completado"
+
+    def test_run_pipeline_registra_el_evento_aunque_falle_y_relanza_el_error(self, empresa):
+        with mock.patch("apps.financials.management.commands.run_pipeline.FinancialPipeline") as clase:
+            clase.return_value.procesar_reporte.side_effect = RuntimeError("sin conexión a la BBV")
+            with pytest.raises(RuntimeError, match="sin conexión a la BBV"):
+                call_command("run_pipeline", gestion=2026, trimestre=3, stdout=mock.MagicMock())
+        [fila] = _filas(accion=Accion.PROCESO)
+        assert fila.origen == Origen.PIPELINE
+        assert fila.valor_nuevo["estado"] == "error"
+        assert fila.valor_nuevo["gestion"] == 2026
+        assert fila.valor_nuevo["trimestre"] == 3
+        assert "RuntimeError" in fila.descripcion
 
     def test_registrar_evento_manual(self, admin_user):
         with contexto_auditoria(usuario=admin_user, origen=Origen.PIPELINE):
@@ -562,6 +739,36 @@ class TestApiConsulta:
 
     def test_fecha_invalida_responde_400(self, auditor):
         assert _cliente_jwt(auditor).get(URL, {"desde": "no-es-fecha"}).status_code == 400
+
+    def test_filtro_por_fechas_respeta_los_limites_del_dia_local(self, auditor):
+        zona = timezone.get_default_timezone()
+        momentos = {
+            "antes": datetime(2026, 3, 9, 23, 59, 59, tzinfo=zona),
+            "inicio": datetime(2026, 3, 10, 0, 0, 0, tzinfo=zona),
+            "fin": datetime(2026, 3, 10, 23, 59, 59, 999999, tzinfo=zona),
+            "despues": datetime(2026, 3, 11, 0, 0, 0, tzinfo=zona),
+        }
+        for nombre, momento in momentos.items():
+            BitacoraSistema.objects.create(fecha=momento, accion=Accion.PROCESO, tabla="prueba_fechas",
+                                           id_registro=nombre)
+        resultados = self._resultados(auditor, tabla="prueba_fechas", desde="2026-03-10", hasta="2026-03-10")
+        assert {r["id_registro"] for r in resultados} == {"inicio", "fin"}
+        resultados = self._resultados(auditor, tabla="prueba_fechas", desde="2026-03-11")
+        assert {r["id_registro"] for r in resultados} == {"despues"}
+        resultados = self._resultados(auditor, tabla="prueba_fechas", hasta="2026-03-09")
+        assert {r["id_registro"] for r in resultados} == {"antes"}
+
+    def test_filtro_por_fechas_compara_la_columna_sin_convertirla(self):
+        filtro = BitacoraFilter({"desde": "2026-03-10", "hasta": "2026-03-10"}, queryset=BitacoraSistema.objects.all())
+        sql = str(filtro.qs.query).upper()
+        # Sin conversión de la columna (AT TIME ZONE / ::date) se puede usar el índice de fecha.
+        assert "AT TIME ZONE" not in sql
+        assert "::DATE" not in sql
+
+    def test_usuario_con_digitos_no_decimales_no_da_500(self, auditor):
+        respuesta = _cliente_jwt(auditor).get(URL, {"usuario": "²"})
+        assert respuesta.status_code == 200
+        assert respuesta.data["results"] == []
 
     def test_texto_libre(self, auditor, datos):
         resultados = self._resultados(auditor, texto="sector_emp")

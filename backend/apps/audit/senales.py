@@ -29,7 +29,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import m2m_changed, post_delete, post_save, pre_save
 
 from apps.audit.contexto import estado_actual
@@ -61,16 +61,23 @@ class ConfiguracionAuditoria:
 
 
 MODELOS_AUDITADOS = {
+    # Datos personales (CI, celular, fecha de nacimiento, domicilio, biografía):
+    # protegidos como la contraseña, se registra que cambiaron pero nunca el valor.
     "accounts.Usuario": ConfiguracionAuditoria(
-        excluir=frozenset({"last_login"}), protegidos=frozenset({"password"})
+        excluir=frozenset({"last_login"}),
+        protegidos=frozenset({"password", "ci", "celular", "fecha_nacimiento"}),
     ),
     "accounts.Genero": ConfiguracionAuditoria(),
-    "accounts.Direccion": ConfiguracionAuditoria(),
-    "accounts.PerfilUsuario": ConfiguracionAuditoria(),
+    "accounts.Direccion": ConfiguracionAuditoria(
+        protegidos=frozenset({"zona", "calle", "numero", "referencia"})
+    ),
+    "accounts.PerfilUsuario": ConfiguracionAuditoria(protegidos=frozenset({"biografia"})),
     "auth.Group": ConfiguracionAuditoria(),
     "financials.SectorEmpresa": ConfiguracionAuditoria(),
     "financials.Empresa": ConfiguracionAuditoria(),
-    "financials.ReporteFinanciero": ConfiguracionAuditoria(),
+    # datos_extraidos_json es el blob completo extraído del PDF: ni se lee en
+    # pre_save ni se compara ni se copia.
+    "financials.ReporteFinanciero": ConfiguracionAuditoria(excluir=frozenset({"datos_extraidos_json"})),
     "analytics.CatalogoIndicador": ConfiguracionAuditoria(),
     # pesos (BinaryField) y los JSON de proyecciones/validación/escalador/bandas
     # pesan megas y se pueden reconstruir desde la versión: no se copian.
@@ -203,9 +210,11 @@ def despues_de_guardar(sender, instance, created, raw=False, **kwargs):
 
     if sender is get_user_model() and "password" in protegidos_cambiados:
         protegidos_cambiados.remove("password")
-        # save(update_fields=["password"]) solo lo usa el rehash automático al
-        # iniciar sesión (cambio de algoritmo), no un cambio hecho por alguien.
-        if update_fields != frozenset({"password"}):
+        # El rehash automático de check_password (cambio de algoritmo) guarda con
+        # update_fields=["password"] y deja _password en None; set_password()
+        # deja ahí la clave nueva, así que ese sí es un cambio de contraseña.
+        es_rehash = update_fields == frozenset({"password"}) and getattr(instance, "_password", None) is None
+        if not es_rehash:
             registrar_evento(CAMBIO_CONTRASENA, tabla, instance.pk, descripcion="Contraseña modificada.")
 
     if valores_antes or protegidos_cambiados:
@@ -220,7 +229,30 @@ def despues_de_eliminar(sender, instance, **kwargs):
     configuracion = _configuracion(sender)
     if configuracion is None:
         return
-    registrar_evento(BAJA, sender._meta.db_table, instance.pk, anterior=_instantanea(instance, configuracion))
+    es_usuario = sender is get_user_model()
+    # Si el usuario se elimina a sí mismo, la baja no puede referenciar su fila.
+    registrar_evento(BAJA, sender._meta.db_table, instance.pk, anterior=_instantanea(instance, configuracion),
+                     usuario_eliminado=instance.pk if es_usuario else None)
+    if es_usuario:
+        _desvincular_filas_del_usuario_eliminado(instance.pk)
+
+
+def _desvincular_filas_del_usuario_eliminado(id_usuario):
+    """Pone en nulo la FK de las filas que apuntan al usuario recién eliminado.
+
+    on_delete=SET_NULL solo alcanza a las filas que existían antes del borrado;
+    las bajas en cascada (perfil, direcciones) se registran después y, si el
+    actor es el propio usuario, quedarían apuntando a una fila borrada (la FK
+    diferida fallaría al confirmar). Se aplica lo mismo que SET_NULL, con el
+    _base_manager, y se conserva usuario_nombre.
+    """
+    from apps.audit.models import BitacoraSistema
+
+    try:
+        with transaction.atomic():
+            BitacoraSistema._base_manager.filter(usuario_id=id_usuario).update(usuario=None)
+    except Exception:
+        logger.exception("No se pudieron desvincular las filas de auditoría del usuario %s", id_usuario)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -228,15 +260,17 @@ def despues_de_eliminar(sender, instance, **kwargs):
 # ──────────────────────────────────────────────────────────────
 
 def _grupos_de(id_usuario):
-    return list(Group.objects.filter(user__pk=id_usuario).order_by("name").values_list("name", flat=True))
+    return list(Group.objects.filter(user__pk=id_usuario).values_list("name", flat=True))
 
 
 def _registrar_cambio_de_rol(id_usuario, antes):
-    despues = _grupos_de(id_usuario)
-    if sorted(antes) != despues:
+    # Ambos lados se ordenan en Python: la intercalación de la base puede
+    # ordenar distinto y generar un cambio de rol que no existió.
+    antes, despues = sorted(antes), sorted(_grupos_de(id_usuario))
+    if antes != despues:
         registrar_evento(
             CAMBIO_ROL, get_user_model()._meta.db_table, id_usuario,
-            anterior={"grupos": sorted(antes)}, nuevo={"grupos": despues},
+            anterior={"grupos": antes}, nuevo={"grupos": despues},
         )
 
 

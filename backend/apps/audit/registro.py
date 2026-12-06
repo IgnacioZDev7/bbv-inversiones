@@ -75,12 +75,16 @@ def _resolver_usuario(usuario):
 
 
 def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, descripcion="",
-                     usuario=None, peticion=None, origen=None):
+                     usuario=None, peticion=None, origen=None, usuario_eliminado=None):
     """Inserta una fila en la bitácora. Devuelve la fila, o None si falló.
 
     `usuario`, `peticion` y `origen` reemplazan a los del contexto vigente. Un
     fallo al auditar se registra en el log y no interrumpe la operación de
     negocio (se aísla en un savepoint para no romper la transacción en curso).
+
+    `usuario_eliminado`: id de un usuario cuya fila se acaba de borrar. Si es el
+    actor, la fila queda sin FK (apuntaría a una fila inexistente) y conserva
+    su nombre en usuario_nombre.
     """
     from apps.audit.models import BitacoraSistema
 
@@ -96,9 +100,10 @@ def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, d
 
     try:
         actor = _resolver_usuario(usuario if usuario is not None else contexto["usuario"])
+        actor_eliminado = actor is not None and usuario_eliminado is not None and actor.pk == usuario_eliminado
         with transaction.atomic():
             return BitacoraSistema.objects.create(
-                usuario=actor,
+                usuario=None if actor_eliminado else actor,
                 usuario_nombre=actor.get_username() if actor is not None else "",
                 accion=accion,
                 tabla=tabla,

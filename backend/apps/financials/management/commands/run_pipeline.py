@@ -30,13 +30,27 @@ class Command(BaseCommand):
         # Los cambios de los reportes quedan en la bitácora con origen pipeline.
         # Las tablas derivadas (cuentas, indicadores) no se auditan fila a fila:
         # la ejecución completa se registra como un único evento resumen.
+        # Si el pipeline se interrumpe por una excepción, el evento se registra
+        # igual (estado "error") y la excepción se vuelve a lanzar.
         with contexto_auditoria(origen=ORIGEN_PIPELINE):
-            exitos, fallos = self._procesar_empresas(gestion, trimestre)
+            try:
+                exitos, fallos = self._procesar_empresas(gestion, trimestre)
+            except Exception as error:
+                registrar_evento(
+                    BitacoraSistema.Accion.PROCESO,
+                    ReporteFinanciero._meta.db_table,
+                    descripcion=(f'Pipeline de reportes {gestion}-T{trimestre} interrumpido por un error: '
+                                 f'{type(error).__name__}: {error}'),
+                    nuevo={'gestion': gestion, 'trimestre': trimestre, 'estado': 'error',
+                           'error': type(error).__name__},
+                )
+                raise
             registrar_evento(
                 BitacoraSistema.Accion.PROCESO,
                 ReporteFinanciero._meta.db_table,
                 descripcion=f'Pipeline de reportes {gestion}-T{trimestre}: {exitos} exitosos, {fallos} fallidos.',
-                nuevo={'gestion': gestion, 'trimestre': trimestre, 'exitos': exitos, 'fallos': fallos},
+                nuevo={'gestion': gestion, 'trimestre': trimestre, 'estado': 'completado',
+                       'exitos': exitos, 'fallos': fallos},
             )
 
         self.stdout.write(self.style.MIGRATE_HEADING(
