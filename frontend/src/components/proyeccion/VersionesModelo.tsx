@@ -113,6 +113,7 @@ export default function VersionesModelo() {
         if (!vigente) return;
         const estadoHttp = (err as { response?: { status?: number } })?.response?.status;
         const mensaje = await getApiErrorMessage(err, 'No se pudo consultar el estado del reentrenamiento.');
+        if (!vigente) return; // el efecto pudo limpiarse durante el await
         if (estadoHttp === 403 || estadoHttp === 404) {
           // La ejecución no existe o el usuario ya no puede verla: se deja de seguir.
           setErrorLanzar(mensaje);
