@@ -6,7 +6,12 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
 from apps.accounts.models import Usuario
 from django.contrib.auth.models import Group
-from api.serializers.accounts import UsuarioSerializer, UsuarioPublicoSerializer, CompletarPerfilSerializer
+from api.serializers.accounts import (
+    CompletarPerfilSerializer,
+    PerfilPropioSerializer,
+    UsuarioPublicoSerializer,
+    UsuarioSerializer,
+)
 from core.permissions import IsAdministrador
 
 class UsuarioViewSet(ModelViewSet):
@@ -22,6 +27,9 @@ class UsuarioViewSet(ModelViewSet):
         # El listado nunca expone CI, celular ni fecha de nacimiento.
         if self.action == "list":
             return UsuarioPublicoSerializer
+        # El propio usuario solo edita sus datos personales.
+        if self.action == "me":
+            return PerfilPropioSerializer
         return UsuarioSerializer
 
     def retrieve(self, request, *args, **kwargs):

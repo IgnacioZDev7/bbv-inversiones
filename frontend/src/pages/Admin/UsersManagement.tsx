@@ -46,6 +46,12 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
   const [grupo, setGrupo] = useState(usuario?.group_names?.[0] ?? GROUP_OPTIONS[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Al editar, CI, celular y fecha de nacimiento llegan con el detalle del usuario.
+  const [cargandoDetalle, setCargandoDetalle] = useState(mode === 'edit' && !!usuario);
+  const [errorDetalle, setErrorDetalle] = useState<string | null>(null);
+  // Bloqueados mientras cargan (lo escrito se sobrescribiría) y si la carga falla
+  // (vacíos no se envían, así que no se modifican).
+  const datosPersonalesBloqueados = cargandoDetalle || errorDetalle !== null;
 
   // El listado no trae datos personales: se completan con el detalle del usuario.
   useEffect(() => {
@@ -57,9 +63,12 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
         setCi(detalle.ci ?? '');
         setCelular(detalle.celular ?? '');
         setFechaNacimiento(detalle.fecha_nacimiento ?? '');
+        setCargandoDetalle(false);
       })
       .catch(() => {
-        // Sin el detalle el formulario sigue siendo usable: los campos vacíos no se envían.
+        if (cancelado) return;
+        setErrorDetalle('No se pudieron cargar el CI, el celular y la fecha de nacimiento: esos campos no se modificarán.');
+        setCargandoDetalle(false);
       });
     return () => { cancelado = true; };
   }, [mode, usuario]);
@@ -155,20 +164,22 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Cédula de Identidad</label>
-              <input type="text" value={ci} onChange={(e) => setCi(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+              <input type="text" value={ci} onChange={(e) => setCi(e.target.value)} disabled={datosPersonalesBloqueados}
+                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Celular</label>
-              <input type="text" value={celular} onChange={(e) => setCelular(e.target.value)}
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+              <input type="text" value={celular} onChange={(e) => setCelular(e.target.value)} disabled={datosPersonalesBloqueados}
+                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
             </div>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Fecha de Nacimiento</label>
-            <input type="date" value={fechaNacimiento ?? ''} onChange={(e) => setFechaNacimiento(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+            <input type="date" value={fechaNacimiento ?? ''} onChange={(e) => setFechaNacimiento(e.target.value)} disabled={datosPersonalesBloqueados}
+              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
           </div>
+          {cargandoDetalle && <p className="text-[11px] text-gray-400">Cargando datos personales…</p>}
+          {errorDetalle && <p className="text-sm text-red-600 dark:text-red-400">{errorDetalle}</p>}
           {mode === 'create' && (
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Contraseña *</label>
@@ -204,7 +215,7 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
               className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2.5 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
               Cancelar
             </button>
-            <button type="submit" disabled={saving}
+            <button type="submit" disabled={saving || cargandoDetalle}
               className="rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 hover:bg-brand-600 transition-all">
               {saving ? 'Guardando…' : 'Guardar'}
             </button>

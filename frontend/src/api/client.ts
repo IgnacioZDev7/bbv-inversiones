@@ -71,11 +71,15 @@ apiClient.interceptors.response.use(
           originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
           return apiClient(originalRequest);
         } catch (refreshError) {
-          // Si el refresh falla (ej. expirado), limpiar tokens y forzar re-login
-          console.error("Refresh token failed", refreshError);
-          localStorage.removeItem('access_token');
-          localStorage.removeItem('refresh_token');
-          window.location.href = '/signin';
+          // Solo un refresh rechazado (401/400: expirado, inválido o en la blacklist)
+          // cierra la sesión. Ante 429, 5xx o un error de red la sesión se conserva
+          // y la petición original falla con ese error.
+          const estadoRefresh = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+          if (estadoRefresh === 401 || estadoRefresh === 400) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            window.location.href = '/signin';
+          }
           return Promise.reject(refreshError);
         }
       } else {

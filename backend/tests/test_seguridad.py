@@ -68,19 +68,40 @@ def _imagen(formato="PNG", nombre="imagen.png"):
     return SimpleUploadedFile(nombre, buffer.getvalue(), content_type=tipo)
 
 
-def _settings_en_subproceso(entorno_extra, expresion):
-    """Importa core.settings en un proceso limpio con el entorno dado.
+# Variables del sistema operativo que el intérprete necesita para arrancar
+# (SYSTEMROOT es obligatoria en Windows). Ninguna configura la aplicación.
+VARIABLES_DEL_SISTEMA = ("SYSTEMROOT", "PATH", "TEMP", "TMP", "HOME", "USERPROFILE")
 
-    Devuelve (codigo_salida, stdout, stderr). `expresion` debe producir un
-    objeto serializable a JSON a partir de `s` (el módulo de settings).
+# Configuración mínima válida con DEBUG=False.
+ENTORNO_PRODUCCION = {
+    "DJANGO_DEBUG": "False",
+    "DJANGO_SECRET_KEY": "clave-de-prueba-para-produccion-0123456789-abcdefghij",
+    "DJANGO_ALLOWED_HOSTS": "api.ejemplo.com",
+    "DJANGO_CORS_ALLOWED_ORIGINS": "https://app.ejemplo.com",
+    "DRF_NUM_PROXIES": "1",
+}
+
+
+def _settings_en_subproceso(entorno_extra, expresion, preambulo=""):
+    """Importa core.settings en un proceso limpio con un entorno controlado.
+
+    El entorno se arma desde cero: no hereda las variables del desarrollador
+    y DJANGO_SIN_DOTENV=1 evita que se cargue backend/.env. Devuelve
+    (codigo_salida, stdout, stderr). `expresion` debe producir un objeto
+    serializable a JSON a partir de `s` (el módulo de settings).
     """
     import os
 
-    variables = os.environ.copy()
+    variables = {nombre: os.environ[nombre] for nombre in VARIABLES_DEL_SISTEMA if nombre in os.environ}
+    variables.update({
+        "DJANGO_SETTINGS_MODULE": "core.settings",
+        "DJANGO_SIN_DOTENV": "1",
+        "PYTHONIOENCODING": "utf-8",
+    })
     variables.update(entorno_extra)
-    variables["DJANGO_SETTINGS_MODULE"] = "core.settings"
     codigo = (
         "import json\n"
+        f"{preambulo}"
         "from django.conf import settings as s\n"
         f"print(json.dumps({expresion}, default=str))\n"
     )
@@ -90,9 +111,19 @@ def _settings_en_subproceso(entorno_extra, expresion):
         env=variables,
         capture_output=True,
         text=True,
+        encoding="utf-8",
         timeout=120,
     )
     return proceso.returncode, proceso.stdout, proceso.stderr
+
+
+# Sustituye load_dotenv para detectar si core.settings intenta leer backend/.env.
+PREAMBULO_DOTENV_PROHIBIDO = (
+    "import dotenv\n"
+    "def _prohibido(*args, **kwargs):\n"
+    "    raise AssertionError('load_dotenv no debe llamarse')\n"
+    "dotenv.load_dotenv = _prohibido\n"
+)
 
 
 @pytest.fixture
@@ -151,13 +182,39 @@ class TestLecturaDelEntorno:
         assert clave == entorno.CLAVE_INSEGURA_DESARROLLO
         assert "insecure" in clave
 
+    def test_lista_obligatoria_desde_variable(self):
+        assert entorno.leer_lista_obligatoria("X", ["local"], False, {"X": "uno.com"}) == ["uno.com"]
+
+    def test_lista_obligatoria_en_debug_usa_el_valor_de_desarrollo(self):
+        assert entorno.leer_lista_obligatoria("X", ["local"], True, {}) == ["local"]
+
+    @pytest.mark.parametrize("valor", [None, "", " , "])
+    def test_lista_obligatoria_ausente_sin_debug_falla(self, valor):
+        variables = {} if valor is None else {"X": valor}
+        with pytest.raises(ImproperlyConfigured, match="X"):
+            entorno.leer_lista_obligatoria("X", ["local"], False, variables)
+
+    def test_num_proxies_desde_variable(self):
+        assert entorno.leer_num_proxies(False, {"DRF_NUM_PROXIES": "0"}) == 0
+        assert entorno.leer_num_proxies(False, {"DRF_NUM_PROXIES": "2"}) == 2
+
+    def test_num_proxies_ausente_en_debug_es_none(self):
+        assert entorno.leer_num_proxies(True, {}) is None
+
+    def test_num_proxies_ausente_sin_debug_falla(self):
+        with pytest.raises(ImproperlyConfigured, match="DRF_NUM_PROXIES"):
+            entorno.leer_num_proxies(False, {})
+
+    @pytest.mark.parametrize("valor", ["-1", "uno", "1.5"])
+    def test_num_proxies_invalido_falla(self, valor):
+        with pytest.raises(ImproperlyConfigured, match="DRF_NUM_PROXIES"):
+            entorno.leer_num_proxies(True, {"DRF_NUM_PROXIES": valor})
+
 
 class TestSettingsDesdeEntorno:
 
     def test_settings_sin_secret_key_en_produccion_no_arranca(self):
-        codigo, _, stderr = _settings_en_subproceso(
-            {"DJANGO_DEBUG": "False", "DJANGO_SECRET_KEY": ""}, "s.SECRET_KEY"
-        )
+        codigo, _, stderr = _settings_en_subproceso({"DJANGO_DEBUG": "False"}, "s.SECRET_KEY")
         assert codigo != 0
         assert "ImproperlyConfigured" in stderr
         assert "DJANGO_SECRET_KEY" in stderr
@@ -165,10 +222,7 @@ class TestSettingsDesdeEntorno:
     def test_settings_en_produccion_activan_https_y_leen_el_entorno(self):
         codigo, stdout, stderr = _settings_en_subproceso(
             {
-                "DJANGO_DEBUG": "False",
-                "DJANGO_SECRET_KEY": "clave-de-prueba-para-produccion-0123456789-abcdefghij",
-                "DJANGO_ALLOWED_HOSTS": "api.ejemplo.com",
-                "DJANGO_CORS_ALLOWED_ORIGINS": "https://app.ejemplo.com",
+                **ENTORNO_PRODUCCION,
                 "DJANGO_CSRF_TRUSTED_ORIGINS": "https://app.ejemplo.com",
                 "FRONTEND_URL": "https://app.ejemplo.com",
             },
@@ -177,7 +231,8 @@ class TestSettingsDesdeEntorno:
             "'CSRF_TRUSTED_ORIGINS', 'FRONTEND_URL', 'SECURE_SSL_REDIRECT',"
             "'SECURE_PROXY_SSL_HEADER', 'SESSION_COOKIE_SECURE', 'CSRF_COOKIE_SECURE',"
             "'SECURE_HSTS_SECONDS', 'SECURE_HSTS_PRELOAD', 'SECURE_CONTENT_TYPE_NOSNIFF',"
-            "'X_FRAME_OPTIONS', 'SECURE_REFERRER_POLICY', 'REST_AUTH']}",
+            "'X_FRAME_OPTIONS', 'SECURE_REFERRER_POLICY', 'REST_AUTH', 'REST_FRAMEWORK',"
+            "'SECURE_REDIRECT_EXEMPT']}",
         )
         assert codigo == 0, stderr
         valores = json.loads(stdout)
@@ -197,14 +252,12 @@ class TestSettingsDesdeEntorno:
         assert valores["X_FRAME_OPTIONS"] == "DENY"
         assert valores["SECURE_REFERRER_POLICY"] == "same-origin"
         assert valores["REST_AUTH"]["JWT_AUTH_SECURE"] is True
+        assert valores["REST_FRAMEWORK"]["NUM_PROXIES"] == 1
+        assert valores["SECURE_REDIRECT_EXEMPT"] == [r"^api/salud/$"]
 
     def test_redireccion_https_desactivable_por_entorno(self):
         codigo, stdout, stderr = _settings_en_subproceso(
-            {
-                "DJANGO_DEBUG": "False",
-                "DJANGO_SECRET_KEY": "clave-de-prueba-para-produccion-0123456789-abcdefghij",
-                "DJANGO_SECURE_SSL_REDIRECT": "False",
-            },
+            {**ENTORNO_PRODUCCION, "DJANGO_SECURE_SSL_REDIRECT": "False"},
             "s.SECURE_SSL_REDIRECT",
         )
         assert codigo == 0, stderr
@@ -212,7 +265,7 @@ class TestSettingsDesdeEntorno:
 
     def test_settings_en_desarrollo_tienen_valores_locales(self):
         codigo, stdout, stderr = _settings_en_subproceso(
-            {"DJANGO_DEBUG": "True", "DJANGO_SECRET_KEY": ""},
+            {"DJANGO_DEBUG": "True"},
             "{k: getattr(s, k) for k in ['DEBUG', 'ALLOWED_HOSTS', 'CORS_ALLOWED_ORIGINS',"
             "'CORS_ALLOW_ALL_ORIGINS', 'SECURE_SSL_REDIRECT', 'SESSION_COOKIE_SECURE',"
             "'FRONTEND_URL', 'SECRET_KEY']}",
@@ -228,6 +281,73 @@ class TestSettingsDesdeEntorno:
         assert valores["SESSION_COOKIE_SECURE"] is False
         assert valores["FRONTEND_URL"] == "http://localhost:5173"
         assert valores["SECRET_KEY"] == entorno.CLAVE_INSEGURA_DESARROLLO
+
+    @pytest.mark.parametrize("variable", [
+        "DJANGO_ALLOWED_HOSTS", "DJANGO_CORS_ALLOWED_ORIGINS", "DRF_NUM_PROXIES",
+    ])
+    def test_produccion_sin_variable_obligatoria_no_arranca(self, variable):
+        incompleto = {k: v for k, v in ENTORNO_PRODUCCION.items() if k != variable}
+        codigo, _, stderr = _settings_en_subproceso(incompleto, "s.DEBUG")
+        assert codigo != 0
+        assert "ImproperlyConfigured" in stderr
+        assert variable in stderr
+
+    @pytest.mark.parametrize("valor", ["-1", "uno"])
+    def test_produccion_con_num_proxies_invalido_no_arranca(self, valor):
+        codigo, _, stderr = _settings_en_subproceso(
+            {**ENTORNO_PRODUCCION, "DRF_NUM_PROXIES": valor}, "s.DEBUG"
+        )
+        assert codigo != 0
+        assert "DRF_NUM_PROXIES" in stderr
+
+    def test_subproceso_no_hereda_el_entorno_del_desarrollador(self, monkeypatch):
+        monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", "heredado.ejemplo.com")
+        codigo, stdout, stderr = _settings_en_subproceso({"DJANGO_DEBUG": "True"}, "s.ALLOWED_HOSTS")
+        assert codigo == 0, stderr
+        assert json.loads(stdout) == ["localhost", "127.0.0.1"]
+
+    def test_django_sin_dotenv_omite_la_carga_del_env(self):
+        codigo, stdout, stderr = _settings_en_subproceso(
+            {"DJANGO_DEBUG": "True"}, "s.DEBUG", preambulo=PREAMBULO_DOTENV_PROHIBIDO
+        )
+        assert codigo == 0, stderr
+        assert json.loads(stdout) is True
+
+    def test_sin_django_sin_dotenv_se_carga_el_env(self):
+        codigo, _, stderr = _settings_en_subproceso(
+            {"DJANGO_DEBUG": "True", "DJANGO_SIN_DOTENV": ""}, "s.DEBUG",
+            preambulo=PREAMBULO_DOTENV_PROHIBIDO,
+        )
+        assert codigo != 0
+        assert "load_dotenv no debe llamarse" in stderr
+
+    def test_settings_de_pruebas_activan_debug_sin_depender_del_env(self):
+        codigo, stdout, stderr = _settings_en_subproceso(
+            {"DJANGO_SETTINGS_MODULE": "core.settings_pruebas"}, "s.DEBUG"
+        )
+        assert codigo == 0, stderr
+        assert json.loads(stdout) is True
+
+    def test_settings_de_pruebas_ignoran_debug_false_del_env(self):
+        # Simula un backend/.env con DJANGO_DEBUG=False (load_dotenv no sobrescribe).
+        env_con_debug_false = (
+            "import dotenv, os\n"
+            "def _env_simulado(*args, **kwargs):\n"
+            "    os.environ.setdefault('DJANGO_DEBUG', 'False')\n"
+            "    return True\n"
+            "dotenv.load_dotenv = _env_simulado\n"
+        )
+        codigo, stdout, stderr = _settings_en_subproceso(
+            {"DJANGO_SETTINGS_MODULE": "core.settings_pruebas", "DJANGO_SIN_DOTENV": ""},
+            "s.DEBUG",
+            preambulo=env_con_debug_false,
+        )
+        assert codigo == 0, stderr
+        assert json.loads(stdout) is True
+
+    def test_pytest_usa_los_settings_de_pruebas(self):
+        # settings.DEBUG no sirve aquí: el runner de pruebas de Django lo fuerza a False.
+        assert settings.SETTINGS_MODULE == "core.settings_pruebas"
 
     def test_callback_url_de_google_sale_de_settings(self):
         from apps.accounts.views import GoogleLogin
@@ -518,3 +638,171 @@ class TestImagenesBiometricas:
         grande.image.format = "PNG"
         with pytest.raises(ValidationError):
             validar_imagen_biometrica(grande, "La selfie")
+
+
+# ──────────────────────────────────────────────────────────────
+# 9. Perfil propio y cambio de contraseña
+# ──────────────────────────────────────────────────────────────
+
+CLAVE_ORIGINAL = "clave-de-prueba-123"
+CLAVE_NUEVA_SEGURA = "Nueva-clave-segura-2026"
+
+
+@pytest.mark.django_db
+class TestPerfilPropio:
+
+    URL_ME = "/api/usuarios/me/"
+
+    @pytest.mark.parametrize("url", ["/api/usuarios/me/", "/api/usuarios/me/completar_perfil/"])
+    def test_no_cambia_contrasena_username_email_ni_activo(self, usuario_a, url):
+        respuesta = _cliente(usuario_a).patch(
+            url,
+            {
+                "password": "otra-clave-cualquiera-987",
+                "username": "intruso",
+                "email": "intruso@example.com",
+                "activo": False,
+                "is_staff": True,
+                "is_superuser": True,
+            },
+            format="json",
+        )
+        assert respuesta.status_code in (200, 400)
+        usuario_a.refresh_from_db()
+        assert usuario_a.check_password(CLAVE_ORIGINAL)
+        assert usuario_a.username == "usuario_a"
+        assert usuario_a.email == "usuario_a@example.com"
+        assert usuario_a.activo is True
+        assert usuario_a.is_staff is False
+        assert usuario_a.is_superuser is False
+
+    def test_actualiza_los_campos_de_perfil(self, usuario_a):
+        datos = {
+            "nombre": "Nuevo",
+            "apellido_paterno": "Pérez",
+            "apellido_materno": "Gómez",
+            "ci": "CI-nuevo",
+            "celular": "71111111",
+            "fecha_nacimiento": "1995-05-05",
+        }
+        respuesta = _cliente(usuario_a).patch(self.URL_ME, datos, format="json")
+        assert respuesta.status_code == 200
+        assert "password" not in respuesta.data
+        usuario_a.refresh_from_db()
+        for campo, valor in datos.items():
+            assert str(getattr(usuario_a, campo)) == valor
+
+    def test_get_me_conserva_el_formato_de_respuesta(self, usuario_a):
+        respuesta = _cliente(usuario_a).get(self.URL_ME)
+        assert respuesta.status_code == 200
+        for campo in ("id_usuario", "username", "email", "ci", "activo", "group_names", "profile_complete"):
+            assert campo in respuesta.data
+        assert "password" not in respuesta.data
+
+    def test_auth_user_no_permite_cambiar_username(self, usuario_a):
+        respuesta = _cliente(usuario_a).patch("/api/auth/user/", {"username": "intruso"}, format="json")
+        assert respuesta.status_code in (200, 400)
+        usuario_a.refresh_from_db()
+        assert usuario_a.username == "usuario_a"
+
+
+@pytest.mark.django_db
+class TestCambioDeContrasena:
+
+    URL = "/api/auth/password/change/"
+
+    def _cambiar(self, usuario, **datos):
+        cuerpo = {"new_password1": CLAVE_NUEVA_SEGURA, "new_password2": CLAVE_NUEVA_SEGURA, **datos}
+        return _cliente(usuario).post(self.URL, cuerpo, format="json")
+
+    def test_exige_la_contrasena_actual(self, usuario_a):
+        respuesta = self._cambiar(usuario_a)
+        assert respuesta.status_code == 400
+        assert "old_password" in respuesta.data
+        usuario_a.refresh_from_db()
+        assert usuario_a.check_password(CLAVE_ORIGINAL)
+
+    def test_rechaza_contrasena_actual_incorrecta(self, usuario_a):
+        respuesta = self._cambiar(usuario_a, old_password="incorrecta")
+        assert respuesta.status_code == 400
+        usuario_a.refresh_from_db()
+        assert usuario_a.check_password(CLAVE_ORIGINAL)
+
+    def test_aplica_los_validadores_de_contrasena(self, usuario_a):
+        respuesta = self._cambiar(
+            usuario_a, old_password=CLAVE_ORIGINAL, new_password1="12345678", new_password2="12345678"
+        )
+        assert respuesta.status_code == 400
+        usuario_a.refresh_from_db()
+        assert usuario_a.check_password(CLAVE_ORIGINAL)
+
+    def test_cambio_valido(self, usuario_a):
+        respuesta = self._cambiar(usuario_a, old_password=CLAVE_ORIGINAL)
+        assert respuesta.status_code == 200
+        usuario_a.refresh_from_db()
+        assert usuario_a.check_password(CLAVE_NUEVA_SEGURA)
+
+
+@pytest.mark.django_db
+class TestContrasenaAlAdministrarUsuarios:
+
+    def test_crear_usuario_con_contrasena_debil_falla(self, admin):
+        respuesta = _cliente(admin).post(
+            reverse("usuario-list"),
+            {"username": "nuevo", "email": "nuevo@example.com", "password": "123"},
+            format="json",
+        )
+        assert respuesta.status_code == 400
+        assert "password" in respuesta.data
+        assert not Usuario.objects.filter(username="nuevo").exists()
+
+    def test_crear_usuario_con_contrasena_valida(self, admin):
+        respuesta = _cliente(admin).post(
+            reverse("usuario-list"),
+            {"username": "nuevo", "email": "nuevo@example.com", "password": CLAVE_NUEVA_SEGURA},
+            format="json",
+        )
+        assert respuesta.status_code == 201
+        assert Usuario.objects.get(username="nuevo").check_password(CLAVE_NUEVA_SEGURA)
+
+    def test_actualizar_usuario_con_contrasena_debil_falla(self, admin, usuario_b):
+        respuesta = _cliente(admin).patch(
+            reverse("usuario-detail", args=[usuario_b.pk]), {"password": "123"}, format="json"
+        )
+        assert respuesta.status_code == 400
+        usuario_b.refresh_from_db()
+        assert usuario_b.check_password(CLAVE_ORIGINAL)
+
+
+# ──────────────────────────────────────────────────────────────
+# 10. Endpoint de salud
+# ──────────────────────────────────────────────────────────────
+
+@pytest.mark.django_db
+class TestSalud:
+
+    URL = "/api/salud/"
+
+    def test_responde_ok_sin_autenticacion(self):
+        respuesta = _cliente().get(self.URL)
+        assert respuesta.status_code == 200
+        assert respuesta.json() == {"estado": "ok"}
+
+    def test_no_tiene_limite_de_peticiones(self):
+        cliente = _cliente()
+        codigos = {cliente.get(self.URL).status_code for _ in range(70)}
+        assert codigos == {200}
+
+    def test_base_de_datos_no_disponible_devuelve_503(self):
+        from django.db import OperationalError
+
+        with mock.patch("api.views.salud.connection") as conexion:
+            conexion.cursor.side_effect = OperationalError("sin conexión")
+            respuesta = _cliente().get(self.URL)
+        assert respuesta.status_code == 503
+        assert respuesta.json()["estado"] == "error"
+
+    def test_exenta_de_la_redireccion_https(self):
+        with override_settings(SECURE_SSL_REDIRECT=True):
+            assert _cliente().get(self.URL).status_code == 200
+            assert _cliente().get("/api/empresas/").status_code == 301

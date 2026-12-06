@@ -1,6 +1,9 @@
+from dj_rest_auth.serializers import UserDetailsSerializer
+from django.contrib.auth.models import Group
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from apps.accounts.models import Usuario
-from django.contrib.auth.models import Group
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
@@ -41,6 +44,19 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     def get_profile_complete(self, obj):
         return obj.is_profile_complete
+
+    def validate(self, attrs):
+        # Contraseña definida por el Administrador: se aplican AUTH_PASSWORD_VALIDATORS.
+        password = attrs.get('password')
+        if password:
+            usuario = self.instance or Usuario(
+                **{campo: valor for campo, valor in attrs.items() if campo not in ('password', 'groups')}
+            )
+            try:
+                validate_password(password, usuario)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({'password': list(exc.messages)})
+        return attrs
 
     def create(self, validated_data):
         # Eliminamos cualquier intento de enviar groups desde el cliente (por si acaso)
@@ -83,6 +99,31 @@ class UsuarioPublicoSerializer(UsuarioSerializer):
     class Meta(UsuarioSerializer.Meta):
         fields = [campo for campo in UsuarioSerializer.Meta.fields if campo not in CAMPOS_PRIVADOS]
         read_only_fields = fields
+
+
+CAMPOS_PERFIL_EDITABLES = (
+    'nombre', 'apellido_paterno', 'apellido_materno', 'ci', 'celular', 'fecha_nacimiento',
+)
+
+
+class PerfilPropioSerializer(UsuarioSerializer):
+    """Perfil del usuario autenticado (/usuarios/me/).
+
+    Devuelve los mismos datos que UsuarioSerializer, pero solo permite editar
+    los datos personales: usuario, email, estado y contraseña son de solo
+    lectura (la contraseña se cambia en /auth/password/change/).
+    """
+
+    class Meta(UsuarioSerializer.Meta):
+        fields = [campo for campo in UsuarioSerializer.Meta.fields if campo != 'password']
+        read_only_fields = [campo for campo in fields if campo not in CAMPOS_PERFIL_EDITABLES]
+
+
+class DetallesUsuarioAuthSerializer(UserDetailsSerializer):
+    """Serializer de /auth/user/ de dj-rest-auth sin edición de username ni email."""
+
+    class Meta(UserDetailsSerializer.Meta):
+        read_only_fields = ('email', 'username')
 
 
 class CompletarPerfilSerializer(serializers.ModelSerializer):

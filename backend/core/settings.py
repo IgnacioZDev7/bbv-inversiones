@@ -14,13 +14,22 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
-from core.entorno import leer_bool, leer_entero, leer_lista, resolver_secret_key
+from core.entorno import (
+    leer_bool,
+    leer_entero,
+    leer_lista,
+    leer_lista_obligatoria,
+    leer_num_proxies,
+    resolver_secret_key,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Las variables ya definidas en el entorno del proceso tienen prioridad sobre el .env.
-load_dotenv(BASE_DIR / '.env')
+# DJANGO_SIN_DOTENV=1 omite el .env (pruebas con un entorno controlado).
+if not leer_bool('DJANGO_SIN_DOTENV', False):
+    load_dotenv(BASE_DIR / '.env')
 
 
 # ──────────────────────────────────────────────────────────────
@@ -33,7 +42,8 @@ DEBUG = leer_bool('DJANGO_DEBUG', False)
 # Sin DJANGO_SECRET_KEY solo se arranca en DEBUG (con una clave insegura de desarrollo).
 SECRET_KEY = resolver_secret_key(DEBUG)
 
-ALLOWED_HOSTS = leer_lista('DJANGO_ALLOWED_HOSTS', ['localhost', '127.0.0.1'])
+# Con DEBUG=False son obligatorias; en desarrollo se usan los valores locales.
+ALLOWED_HOSTS = leer_lista_obligatoria('DJANGO_ALLOWED_HOSTS', ['localhost', '127.0.0.1'], DEBUG)
 
 ORIGENES_FRONTEND_LOCAL = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
@@ -120,7 +130,7 @@ MIDDLEWARE = [
 
 # CORS: solo los orígenes declarados (por defecto, el frontend local de Vite).
 CORS_ALLOW_ALL_ORIGINS = False
-CORS_ALLOWED_ORIGINS = leer_lista('DJANGO_CORS_ALLOWED_ORIGINS', ORIGENES_FRONTEND_LOCAL)
+CORS_ALLOWED_ORIGINS = leer_lista_obligatoria('DJANGO_CORS_ALLOWED_ORIGINS', ORIGENES_FRONTEND_LOCAL, DEBUG)
 # Expose the filename header so the browser can read it on blob downloads.
 CORS_EXPOSE_HEADERS = ['Content-Disposition']
 
@@ -132,6 +142,8 @@ CSRF_TRUSTED_ORIGINS = leer_lista('DJANGO_CSRF_TRUSTED_ORIGINS', CORS_ALLOWED_OR
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+# El chequeo de salud del proveedor puede llegar por HTTP interno: no se redirige.
+SECURE_REDIRECT_EXEMPT = [r'^api/salud/$']
 
 if not DEBUG:
     # Render y Railway terminan TLS en su proxy e informan el esquema original.
@@ -194,8 +206,9 @@ REST_FRAMEWORK = {
         "proyeccion_reentrenar": "3/hour",
     },
     # Proxies de confianza delante de la app para identificar la IP real
-    # (X-Forwarded-For). Sin definir, DRF usa la cabecera completa.
-    "NUM_PROXIES": leer_entero('DRF_NUM_PROXIES', None),
+    # (X-Forwarded-For). Obligatoria con DEBUG=False; en desarrollo, sin definir,
+    # DRF usa la cabecera completa.
+    "NUM_PROXIES": leer_num_proxies(DEBUG),
 }
 
 REST_AUTH = {
@@ -204,6 +217,10 @@ REST_AUTH = {
     'JWT_AUTH_REFRESH_COOKIE': 'refresh-token',
     'JWT_AUTH_HTTPONLY': False, # Cambiar a True si se usa cookies seguras
     'JWT_AUTH_SECURE': not DEBUG,
+    # /auth/password/change/ exige la contraseña actual (y aplica AUTH_PASSWORD_VALIDATORS).
+    'OLD_PASSWORD_FIELD_ENABLED': True,
+    # /auth/user/ no permite cambiar username ni email.
+    'USER_DETAILS_SERIALIZER': 'api.serializers.accounts.DetallesUsuarioAuthSerializer',
 }
 
 SIMPLE_JWT = {

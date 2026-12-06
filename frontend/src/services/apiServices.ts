@@ -230,9 +230,14 @@ export const completarPerfil = (data: CompleteProfilePayload) =>
     .patch<Usuario>('/usuarios/me/completar_perfil/', data)
     .then((r) => r.data);
 
-export const cambiarPassword = (password: string) =>
+// Exige la contraseña actual; el backend aplica los validadores de contraseña.
+export const cambiarPassword = (passwordActual: string, passwordNueva: string) =>
   apiClient
-    .patch<Usuario>('/usuarios/me/', { password })
+    .post<{ detail: string }>('/auth/password/change/', {
+      old_password: passwordActual,
+      new_password1: passwordNueva,
+      new_password2: passwordNueva,
+    })
     .then((r) => r.data);
 
 // ──────────────────────────────────────────────────────────────

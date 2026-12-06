@@ -5,6 +5,7 @@ from api.views.accounts import UsuarioViewSet
 from api.views.analytics import IndicadorViewSet, SimulacionViewSet, RecomendacionViewSet
 from api.views.biometrics import VerifyIdentityView, LivenessDetectionView, DocumentValidationView, PoseVerificationView
 from api.views.chat import ChatView
+from api.views.salud import SaludView
 from api.views.dashboard import DashboardView
 from api.views.reports import DashboardExportView, ReporteExportView
 from api.views.backups import BackupDownloadView, BackupListCreateView
@@ -30,7 +31,10 @@ router.register(r'recomendaciones', RecomendacionViewSet, basename='recomendacio
 
 urlpatterns = [
     path('', include(router.urls)),
-    
+
+    # Salud — chequeo del proveedor de despliegue (público, sin límite)
+    path('salud/', SaludView.as_view(), name='salud'),
+
     # Endpoints de Autenticación
     path('accounts/me/', UserMeView.as_view(), name='user-me'),
     # Van antes del include para que estas versiones (con su límite de

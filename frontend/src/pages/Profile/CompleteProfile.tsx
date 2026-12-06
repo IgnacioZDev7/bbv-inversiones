@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import { useAuth } from '../../context/AuthContext';
@@ -57,6 +58,7 @@ export default function CompleteProfile() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
@@ -116,12 +118,19 @@ export default function CompleteProfile() {
     }
     setChangingPassword(true);
     try {
-      await cambiarPassword(newPassword);
+      await cambiarPassword(currentPassword, newPassword);
       notify('Contraseña actualizada correctamente.', 'success');
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-    } catch {
-      notify('Error al cambiar la contraseña.', 'error');
+    } catch (e: unknown) {
+      // Errores de validación del backend (contraseña actual incorrecta, contraseña débil).
+      const errores = axios.isAxiosError(e) ? e.response?.data : undefined;
+      const detalle =
+        errores && typeof errores === 'object' && !Array.isArray(errores)
+          ? Object.values(errores).flat().join(' ')
+          : '';
+      notify(detalle || 'Error al cambiar la contraseña.', 'error');
     } finally {
       setChangingPassword(false);
     }
@@ -202,6 +211,16 @@ export default function CompleteProfile() {
       <section className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm p-8">
         <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6">Seguridad</h2>
         <form onSubmit={handlePasswordChange} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="md:col-span-2">
+            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Contraseña Actual</label>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-white focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
+            />
+          </div>
           <div>
             <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Nueva Contraseña</label>
             <input
@@ -226,7 +245,7 @@ export default function CompleteProfile() {
           <div className="md:col-span-2">
             <RippleButton
               type="submit"
-              disabled={changingPassword || !newPassword || !confirmPassword}
+              disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
               className="px-8 py-3 bg-gray-900 dark:bg-white/10 text-white rounded-xl font-black uppercase text-xs tracking-widest hover:bg-gray-800 dark:hover:bg-white/20 transition-all disabled:opacity-50"
             >
               {changingPassword ? 'Cambiando...' : 'Cambiar Contraseña'}
