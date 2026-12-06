@@ -101,6 +101,7 @@ export default function VersionesModelo() {
         const estado = await getEstadoReentrenamiento(idEjecucion);
         if (!vigente) return;
         setEjecucion(estado);
+        setErrorLanzar(null);
         if (estado.estado === 'EN_PROCESO') {
           temporizador = setTimeout(consultar, INTERVALO_CONSULTA_MS);
         } else {
@@ -110,9 +111,19 @@ export default function VersionesModelo() {
         }
       } catch (err) {
         if (!vigente) return;
-        setErrorLanzar(await getApiErrorMessage(err, 'No se pudo consultar el estado del reentrenamiento.'));
-        sessionStorage.removeItem(CLAVE_EJECUCION);
-        setIdEjecucion(null);
+        const estadoHttp = (err as { response?: { status?: number } })?.response?.status;
+        const mensaje = await getApiErrorMessage(err, 'No se pudo consultar el estado del reentrenamiento.');
+        if (estadoHttp === 403 || estadoHttp === 404) {
+          // La ejecución no existe o el usuario ya no puede verla: se deja de seguir.
+          setErrorLanzar(mensaje);
+          sessionStorage.removeItem(CLAVE_EJECUCION);
+          setIdEjecucion(null);
+          return;
+        }
+        // Error transitorio (red, 5xx, token en renovación): se reintenta sin
+        // perder el seguimiento, porque la ejecución sigue en el servidor.
+        setErrorLanzar(`${mensaje} Se reintentará en unos segundos.`);
+        temporizador = setTimeout(consultar, INTERVALO_CONSULTA_MS * 2);
       }
     };
     consultar();

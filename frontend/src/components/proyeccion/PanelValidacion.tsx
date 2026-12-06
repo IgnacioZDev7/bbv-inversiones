@@ -36,8 +36,8 @@ function ResumenAgregado({ datos, variable }: { datos: RespuestaValidacion; vari
   const metricas = datos.metricas;
   if (!metricas) return <MensajeInfo>La versión activa no tiene métricas de validación.</MensajeInfo>;
 
-  const columnas = HORIZONTES.map((h) => MODELOS.map((m) => metricas.mae_variacion[m]?.[h]?.[variable] ?? null));
-  const promedios = MODELOS.map((m) => metricas.mae_variacion_promedio[m]);
+  const columnas = HORIZONTES.map((h) => MODELOS.map((m) => metricas.mae_variacion?.[m]?.[h]?.[variable] ?? null));
+  const promedios = MODELOS.map((m) => metricas.mae_variacion_promedio?.[m] ?? null);
   const mejorPorColumna = columnas.map(indiceMinimo);
   const mejorPromedio = indiceMinimo(promedios);
   const cobertura = metricas.cobertura_banda;
@@ -63,11 +63,22 @@ function ResumenAgregado({ datos, variable }: { datos: RespuestaValidacion; vari
           </dd>
         </div>
         <div className="rounded-xl bg-gray-50 p-3 dark:bg-white/[0.03]">
-          <dt className="text-gray-500 dark:text-gray-400">Cobertura de la banda (objetivo {formatoFraccion(cobertura.objetivo, 0)})</dt>
-          <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
-            {formatoFraccion(cobertura.global.cobertura)}{' '}
-            <span className="font-normal text-gray-500 dark:text-gray-400">({cobertura.global.n} casos)</span>
-          </dd>
+          {cobertura?.global ? (
+            <>
+              <dt className="text-gray-500 dark:text-gray-400">
+                Cobertura de la banda (objetivo {formatoFraccion(cobertura.objetivo, 0)})
+              </dt>
+              <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                {formatoFraccion(cobertura.global.cobertura)}{' '}
+                <span className="font-normal text-gray-500 dark:text-gray-400">({cobertura.global.n} casos)</span>
+              </dd>
+            </>
+          ) : (
+            <>
+              <dt className="text-gray-500 dark:text-gray-400">Cobertura de la banda</dt>
+              <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">No medida</dd>
+            </>
+          )}
         </div>
       </dl>
 

@@ -94,11 +94,12 @@ export interface CoberturaBanda {
   n: number;
 }
 
+/** Las claves pueden faltar en versiones con métricas incompletas. */
 export interface MetricasValidacion {
-  mae_variacion: Record<ModeloValidacion, PorHorizonte<number | null>>;
-  mae_variacion_promedio: Record<ModeloValidacion, number | null>;
-  n_pares: PorHorizonte<number>;
-  cobertura_banda: {
+  mae_variacion?: Partial<Record<ModeloValidacion, PorHorizonte<number | null>>>;
+  mae_variacion_promedio?: Partial<Record<ModeloValidacion, number | null>>;
+  n_pares?: PorHorizonte<number>;
+  cobertura_banda?: {
     objetivo: number;
     global: CoberturaBanda;
     por_horizonte: Record<string, CoberturaBanda>;
