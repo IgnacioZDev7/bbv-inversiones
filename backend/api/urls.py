@@ -6,6 +6,8 @@ from api.views.analytics import IndicadorViewSet, SimulacionViewSet, Recomendaci
 from api.views.biometrics import VerifyIdentityView, LivenessDetectionView, DocumentValidationView, PoseVerificationView
 from api.views.chat import ChatView
 from api.views.dashboard import DashboardView
+from api.views.reports import DashboardExportView, ReporteExportView
+from api.views.backups import BackupDownloadView, BackupListCreateView
 from apps.accounts.views import GoogleLogin, UserMeView
 
 router = DefaultRouter()
@@ -36,4 +38,12 @@ urlpatterns = [
 
     # Dashboard — Datos agregados para la vista principal
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
+
+    # Exportación — Reportes financieros y resumen del dashboard en CSV/Excel
+    path('reports/export/', ReporteExportView.as_view(), name='reports-export'),
+    path('reports/export/dashboard/', DashboardExportView.as_view(), name='reports-export-dashboard'),
+
+    # Respaldos de base de datos — Solo Administrador
+    path('backups/', BackupListCreateView.as_view(), name='backups-list'),
+    path('backups/<path:nombre>/download/', BackupDownloadView.as_view(), name='backups-download'),
 ]

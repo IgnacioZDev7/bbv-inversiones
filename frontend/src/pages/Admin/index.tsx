@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData } from '../../services/apiServices';
+import { getDashboardData, exportDashboard } from '../../services/apiServices';
 import type { DashboardData } from '../../services/apiServices';
+import ExportButtons from '../../components/common/ExportButtons';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, AreaChart, Area, Cell,
 } from 'recharts';
@@ -97,11 +98,14 @@ const AdminDashboard: React.FC = () => {
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-8">
-      <div>
-        <h1 className="text-3xl font-black uppercase tracking-tight">
-          <GradientText>Consola de Operaciones</GradientText>
-        </h1>
-        <p className="text-sm text-gray-500 font-medium mt-1">Métricas de rendimiento y gestión de infraestructura</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-black uppercase tracking-tight">
+            <GradientText>Consola de Operaciones</GradientText>
+          </h1>
+          <p className="text-sm text-gray-500 font-medium mt-1">Métricas de rendimiento y gestión de infraestructura</p>
+        </div>
+        <ExportButtons onExport={exportDashboard} disabled={loading} />
       </div>
 
       {/* ── KPIs ── */}
@@ -265,3 +269,4 @@ export { default as CompaniesManagement } from './CompaniesManagement';
 export { default as CompanyDetail } from './CompanyDetail';
 export { default as SectorsManagement } from './SectorsManagement';
 export { default as ProcessAudit } from './ProcessAudit';
+export { default as BackupsManagement } from './BackupsManagement';

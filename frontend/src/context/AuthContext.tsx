@@ -12,6 +12,7 @@ export interface User {
   avatar?: string;
   first_name?: string;
   last_name?: string;
+  profileComplete: boolean;
 }
 
 interface AuthContextType {
@@ -20,6 +21,7 @@ interface AuthContextType {
   isLoading: boolean;
   loginWithTokens: (access: string, refresh: string) => Promise<void>;
   logout: () => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -54,6 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           groups: userGroups,
           first_name: data.nombre || data.first_name,
           last_name: data.apellido_paterno || data.last_name,
+          profileComplete: !!data.profile_complete,
         };
 
         setUser(loggedUser);
@@ -102,7 +105,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthenticated: !!user,
       isLoading,
       loginWithTokens,
-      logout
+      logout,
+      refreshUser: fetchMe,
     }}>
       {children}
     </AuthContext.Provider>

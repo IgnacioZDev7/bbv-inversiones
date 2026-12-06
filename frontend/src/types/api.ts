@@ -151,6 +151,10 @@ export interface SimulationResult {
   indicators?: Record<string, IndicatorInfo>;
   health_score?: number;
   health_label?: string;
+  svm_prediction?: {
+    clasificacion: string;
+    confianza: number;
+  } | null;
 }
 
 export interface IndicatorInfo {

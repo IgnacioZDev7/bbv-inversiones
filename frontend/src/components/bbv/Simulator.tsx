@@ -305,6 +305,45 @@ export default function Simulator({ companies }: SimulatorProps) {
             </div>
           )}
 
+          {result.svm_prediction && (
+            <div className="space-y-4">
+              <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-widest">
+                Predicción SVM (Machine Learning)
+              </h4>
+              <p className="text-[10px] text-gray-400 font-medium max-w-2xl">
+                Modelo SVM entrenado sobre el histórico de reportes de todas las empresas.
+                Es independiente del Score de Salud Financiera (que usa una fórmula fija) — puede
+                coincidir o no con él.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {(() => {
+                  const clasificacion = result.svm_prediction.clasificacion;
+                  const colorClass = ['Excelente', 'Saludable'].includes(clasificacion)
+                    ? 'text-violet-600 bg-violet-50 border-violet-200 dark:text-violet-400 dark:bg-violet-500/10 dark:border-violet-500/20'
+                    : clasificacion === 'Observación'
+                      ? 'text-amber-600 bg-amber-50 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20'
+                      : 'text-red-600 bg-red-50 border-red-200 dark:text-red-400 dark:bg-red-500/10 dark:border-red-500/20';
+                  return (
+                    <>
+                      <div className={`p-6 rounded-2xl border ${colorClass}`}>
+                        <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-2">
+                          Clasificación
+                        </p>
+                        <p className="text-2xl font-black uppercase tracking-tight">{clasificacion}</p>
+                      </div>
+                      <div className={`p-6 rounded-2xl border ${colorClass}`}>
+                        <p className="text-[9px] text-gray-400 uppercase font-black tracking-widest mb-2">
+                          Confianza del Modelo
+                        </p>
+                        <p className="text-2xl font-black">{result.svm_prediction.confianza.toFixed(1)}%</p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
           {result.warnings && result.warnings.length > 0 && (
             <div className="space-y-2">
               {result.warnings.map((w, i) => (
@@ -394,7 +433,7 @@ export default function Simulator({ companies }: SimulatorProps) {
           {result.indicators && Object.keys(result.indicators).length > 0 && (
             <div className="space-y-4">
               <h4 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-widest">
-                Indicadores Financieros Reales
+                Indicadores Financieros
               </h4>
               <p className="text-[10px] text-gray-400 font-medium">
                 Calculados con los datos contables disponibles del último reporte procesado.

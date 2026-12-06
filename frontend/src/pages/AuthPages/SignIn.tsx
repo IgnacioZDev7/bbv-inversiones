@@ -51,13 +51,13 @@
     return (
       <>
         <PageMeta
-          title="Iniciar Sesión | BBV Inversiones"
-          description="Página de inicio de sesión de BBV Inversiones"
+          title="Iniciar Sesión | GEDECON S.R.L."
+          description="Página de inicio de sesión de GEDECON S.R.L."
         />
         <AuthLayout>
           <div className="flex flex-col items-center justify-center p-6 space-y-6">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-              Bienvenido a BBV Inversiones
+              Bienvenido a GEDECON S.R.L.
             </h2>
             <p className="text-gray-600 dark:text-gray-400 text-center mb-8 max-w-sm">
               Para acceder a tu panel de control, por favor inicia sesión con tu cuenta corporativa.

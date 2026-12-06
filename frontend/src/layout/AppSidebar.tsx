@@ -241,6 +241,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Reportes", path: "/analyst/reports" },
       { name: "Pipeline", path: "/analyst/pipeline" },
       { name: "Auditoría", path: "/admin/audit" },
+      { name: "Respaldos", path: "/admin/backups", tooltip: "Generar y descargar respaldos de la base de datos" },
     ],
   },
   {
@@ -394,12 +395,12 @@ const AppSidebar: FC = () => {
       <div className="flex h-20 items-center justify-center border-b border-gray-200 dark:border-gray-800">
         <Link to="/" className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/30">
-            <span className="text-xl font-black">B</span>
+            <span className="text-xl font-black">G</span>
           </div>
           {(isExpanded || isHovered || isMobileOpen) && (
             <div className="flex flex-col leading-none">
-              <span className="text-sm font-black tracking-tighter text-gray-900 dark:text-white uppercase">Inversiones</span>
-              <span className="text-[10px] font-bold text-brand-500 uppercase tracking-widest">Plataforma</span>
+              <span className="text-sm font-black tracking-tighter text-gray-900 dark:text-white uppercase">Gedecon</span>
+              <span className="text-[10px] font-bold text-brand-500 uppercase tracking-widest">S.R.L.</span>
             </div>
           )}
         </Link>

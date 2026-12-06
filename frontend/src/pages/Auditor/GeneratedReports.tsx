@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
-import { getReportes } from '../../services/apiServices';
+import { getReportes, exportReportes } from '../../services/apiServices';
+import type { ExportFormat } from '../../services/apiServices';
 import type { ReporteFinanciero, PaginatedResponse } from '../../types/api';
 import { formatFechaInforme } from '../../utils/financialMetrics';
+import ExportButtons from '../../components/common/ExportButtons';
 
 const StatusBadge = ({ status }: { status: string }) => {
   const styles: Record<string, string> = {
@@ -37,14 +39,31 @@ export default function GeneratedReports() {
 
   const totalPages = data ? Math.ceil(data.count / 15) : 0;
 
+  // Only `estado` reaches the backend: the date range is applied client-side
+  // here and the export endpoint has no equivalent filter.
+  const hasDateRange = Boolean(filters.desde || filters.hasta);
+
+  const handleExport = (formato: ExportFormat) =>
+    exportReportes({ estado_procesamiento: filters.estado }, formato);
+
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Auditoría</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Generados</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Reportes financieros procesados y disponibles para revisión.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Auditoría</p>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Generados</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Reportes financieros procesados y disponibles para revisión.
+          </p>
+        </div>
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <ExportButtons onExport={handleExport} disabled={isLoading} />
+          {hasDateRange && (
+            <p className="max-w-xs text-[11px] leading-tight text-amber-600 dark:text-amber-400 sm:text-right">
+              La exportación aplica el filtro de estado; el rango de fechas solo afecta a la tabla.
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03] md:grid-cols-4">

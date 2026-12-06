@@ -5,6 +5,7 @@
 // ============================================================
 
 import apiClient from '../api/client';
+import { saveBlobResponse, downloadTimestamp } from '../utils/fileDownload';
 import type {
   PaginatedResponse,
   Empresa,
@@ -332,3 +333,130 @@ export const simulateInvestment = (params: SimulationParams) =>
   apiClient
     .post<SimulationResult>('/simulator/execute/', params)
     .then((r) => r.data);
+
+// ──────────────────────────────────────────────────────────────
+// EXPORTACIONES CSV / EXCEL
+// Los archivos se guardan con `saveBlobResponse` (utils/fileDownload).
+// ──────────────────────────────────────────────────────────────
+
+export type ExportFormat = 'csv' | 'excel';
+
+/**
+ * Turn an axios failure into a message for the user.
+ *
+ * Blob requests need special care: DRF still answers JSON on error, but axios
+ * hands it back as a Blob because of `responseType: 'blob'`.
+ */
+export async function getApiErrorMessage(error: unknown, fallback: string): Promise<string> {
+  const response = (error as { response?: { data?: unknown; status?: number } })?.response;
+  const data = response?.data;
+
+  if (data instanceof Blob) {
+    try {
+      const parsed = JSON.parse(await data.text());
+      if (typeof parsed?.error === 'string') return parsed.error;
+      if (typeof parsed?.detail === 'string') return parsed.detail;
+    } catch {
+      // Not JSON — fall through to the generic message.
+    }
+  } else if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>;
+    if (typeof record.error === 'string') return record.error;
+    if (typeof record.detail === 'string') return record.detail;
+  }
+
+  if (response?.status === 403) {
+    return 'No cuenta con permisos para realizar esta acción.';
+  }
+
+  return fallback;
+}
+
+/** Filters accepted by GET /api/reports/export/ (mirrors ReporteFinancieroViewSet). */
+export interface ReporteExportFilters {
+  empresa?: number | string;
+  gestion?: number | string;
+  trimestre?: number | string;
+  estado_procesamiento?: string;
+}
+
+const EXPORT_EXTENSION: Record<ExportFormat, string> = {
+  csv: 'csv',
+  excel: 'xlsx',
+};
+
+/** Drop empty values so the backend never receives `empresa=`. */
+function cleanExportFilters(filters: ReporteExportFilters): Record<string, string> {
+  const params: Record<string, string> = {};
+  (Object.keys(filters) as Array<keyof ReporteExportFilters>).forEach((key) => {
+    const value = filters[key];
+    if (value === undefined || value === null || value === '') return;
+    params[key] = String(value);
+  });
+  return params;
+}
+
+/**
+ * Download the financial reports export honouring the on-screen filters.
+ * Resolves with the filename that was saved.
+ */
+export const exportReportes = (
+  filters: ReporteExportFilters,
+  formato: ExportFormat,
+): Promise<string> =>
+  apiClient
+    .get<Blob>('/reports/export/', {
+      params: { ...cleanExportFilters(filters), formato },
+      responseType: 'blob',
+    })
+    .then((r) =>
+      saveBlobResponse(
+        r,
+        `reportes_financieros_${downloadTimestamp()}.${EXPORT_EXTENSION[formato]}`,
+      ),
+    );
+
+/** Download the aggregated dashboard summary. Resolves with the saved filename. */
+export const exportDashboard = (formato: ExportFormat): Promise<string> =>
+  apiClient
+    .get<Blob>('/reports/export/dashboard/', {
+      params: { formato },
+      responseType: 'blob',
+    })
+    .then((r) =>
+      saveBlobResponse(
+        r,
+        `resumen_dashboard_${downloadTimestamp()}.${EXPORT_EXTENSION[formato]}`,
+      ),
+    );
+
+// ──────────────────────────────────────────────────────────────
+// RESPALDOS DE BASE DE DATOS (solo rol Administrador)
+// ──────────────────────────────────────────────────────────────
+
+export interface BackupFile {
+  nombre: string;
+  tamano_bytes: number;
+  created_at: string;
+}
+
+export interface BackupCreateResponse {
+  mensaje: string;
+  nombre: string;
+  tamano_bytes: number;
+  id_ejecucion: number;
+}
+
+export const listBackups = () =>
+  apiClient.get<BackupFile[]>('/backups/').then((r) => r.data);
+
+export const createBackup = () =>
+  apiClient.post<BackupCreateResponse>('/backups/', {}).then((r) => r.data);
+
+/** Download one backup file. Resolves with the filename that was saved. */
+export const downloadBackup = (nombre: string): Promise<string> =>
+  apiClient
+    .get<Blob>(`/backups/${encodeURIComponent(nombre)}/download/`, {
+      responseType: 'blob',
+    })
+    .then((r) => saveBlobResponse(r, nombre));

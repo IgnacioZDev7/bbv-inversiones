@@ -113,3 +113,9 @@ backend/data/processed/*
 *.pem
 *.key
 *.crt
+
+# =========================================================
+# RESPALDOS DE BASE DE DATOS (manage.py backup_db)
+# Contienen hashes de contraseñas y sesiones: nunca versionarlos.
+# =========================================================
+scripts/backups/*.json

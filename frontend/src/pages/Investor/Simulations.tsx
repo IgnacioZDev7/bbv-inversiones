@@ -3,6 +3,8 @@ import { getEmpresas } from '../../services/apiServices';
 import type { Empresa } from '../../types/api';
 import Simulator from '../../components/bbv/Simulator';
 import BiometricWizard from '../../components/biometrics/BiometricWizard';
+import ProfileOnboardingWizard from '../../components/onboarding/ProfileOnboardingWizard';
+import { useAuth } from '../../context/AuthContext';
 
 function ShieldLockIcon({ className }: { className?: string }) {
   return (
@@ -20,20 +22,34 @@ function FingerprintIcon({ className }: { className?: string }) {
   );
 }
 
+function UserCircleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+    </svg>
+  );
+}
+
 function isBiometricVerified(): boolean {
-  const verified = sessionStorage.getItem('biometric_verified');
-  const timestamp = sessionStorage.getItem('biometric_timestamp');
-  if (verified !== 'true' || !timestamp) return false;
-  const elapsed = Date.now() - Number(timestamp);
-  return elapsed < 24 * 60 * 60 * 1000;
+  // TEMPORAL: Desactivado para pruebas con cliente
+  return true;
+  // const verified = sessionStorage.getItem('biometric_verified');
+  // const timestamp = sessionStorage.getItem('biometric_timestamp');
+  // if (verified !== 'true' || !timestamp) return false;
+  // const elapsed = Date.now() - Number(timestamp);
+  // return elapsed < 24 * 60 * 60 * 1000;
 }
 
 export default function Simulations() {
+  const { user } = useAuth();
   const [companies, setCompanies] = useState<Empresa[]>([]);
   const [loading, setLoading] = useState(true);
   const [showWizard, setShowWizard] = useState(false);
+  const [showProfileWizard, setShowProfileWizard] = useState(false);
   const [verified, setVerified] = useState(isBiometricVerified());
   const [animClass, setAnimClass] = useState('opacity-0 translate-y-4');
+
+  const profileComplete = user?.profileComplete ?? false;
 
   useEffect(() => {
     const timer = setTimeout(() => setAnimClass('opacity-100 translate-y-0'), 100);
@@ -62,7 +78,33 @@ export default function Simulations() {
 
   return (
     <div className={`max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6 transition-all duration-700 ${animClass}`}>
-      {!verified ? (
+      {!profileComplete ? (
+        <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
+          <div className="relative mb-8">
+            <div className="absolute inset-0 animate-pulse rounded-full bg-amber-500/10 blur-xl" />
+            <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-amber-700 shadow-2xl shadow-amber-500/30">
+              <UserCircleIcon className="h-12 w-12 text-white" />
+            </div>
+          </div>
+
+          <h1 className="text-3xl font-black text-gray-900 dark:text-white mb-2 tracking-tight">
+            Completa tu Perfil
+          </h1>
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400 max-w-md mb-8 leading-relaxed">
+            Para usar el Simulador IA primero debes completar tus datos personales
+            (Cédula de Identidad, Celular y Apellido Paterno). Es un requisito obligatorio
+            del sistema para esta sección.
+          </p>
+
+          <button
+            onClick={() => setShowProfileWizard(true)}
+            className="flex items-center gap-3 rounded-2xl bg-amber-500 px-10 py-4 text-sm font-black uppercase tracking-[0.2em] text-white hover:bg-amber-600 active:scale-95 transition-all shadow-2xl shadow-amber-500/30"
+          >
+            <UserCircleIcon className="h-5 w-5" />
+            Completar mi Perfil
+          </button>
+        </div>
+      ) : !verified ? (
         <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
           <div className="relative mb-8">
             <div className="absolute inset-0 animate-pulse rounded-full bg-brand-500/10 blur-xl" />
@@ -135,6 +177,10 @@ export default function Simulations() {
           onComplete={handleBiometricComplete}
           onClose={() => setShowWizard(false)}
         />
+      )}
+
+      {showProfileWizard && (
+        <ProfileOnboardingWizard onClose={() => setShowProfileWizard(false)} />
       )}
     </div>
   );

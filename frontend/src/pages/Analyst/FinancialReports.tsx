@@ -1,8 +1,10 @@
 import { useState, useCallback } from 'react';
 import { useApi } from '../../hooks/useApi';
-import { getReportes, getAllEmpresas } from '../../services/apiServices';
+import { getReportes, getAllEmpresas, exportReportes } from '../../services/apiServices';
+import type { ExportFormat } from '../../services/apiServices';
 import type { ReporteFinanciero, PaginatedResponse, Empresa } from '../../types/api';
 import { formatFechaInforme } from '../../utils/financialMetrics';
+import ExportButtons from '../../components/common/ExportButtons';
 
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const styles: Record<string, string> = {
@@ -69,14 +71,29 @@ const FinancialReports: React.FC = () => {
     setPage(1);
   };
 
+  // The export must mirror what the user is currently seeing: same filters,
+  // no pagination (the endpoint returns every matching row).
+  const handleExport = (formato: ExportFormat) =>
+    exportReportes(
+      {
+        empresa: filters.empresa,
+        gestion: filters.gestion,
+        estado_procesamiento: filters.estado_procesamiento,
+      },
+      formato,
+    );
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Financieros</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {isLoading ? 'Cargando\u2026' : `${totalCount} reporte${totalCount !== 1 ? 's' : ''} encontrado${totalCount !== 1 ? 's' : ''}`}
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
+          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Financieros</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            {isLoading ? 'Cargando\u2026' : `${totalCount} reporte${totalCount !== 1 ? 's' : ''} encontrado${totalCount !== 1 ? 's' : ''}`}
+          </p>
+        </div>
+        <ExportButtons onExport={handleExport} disabled={isLoading} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">

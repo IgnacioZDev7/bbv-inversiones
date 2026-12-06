@@ -2,25 +2,10 @@ import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
-import { getEmpresaById, getReportesByEmpresa, getEmpresas, updateEmpresa, deleteEmpresa } from '../../services/apiServices';
+import { getEmpresaById, getAllReportes, getEmpresas, updateEmpresa, deleteEmpresa } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero, PaginatedResponse } from '../../types/api';
-import { formatFechaInforme } from '../../utils/financialMetrics';
 import PipelineRangeRunner from '../../components/financials/PipelineRangeRunner';
-
-// ── Estado badge ────────────────────────────────────────────────
-const EstadoBadge: React.FC<{ estado: string }> = ({ estado }) => {
-  const styles: Record<string, string> = {
-    PROCESADO: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
-    PENDIENTE: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-    DESCARGADO: 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
-    ERROR: 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-  };
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${styles[estado] ?? 'bg-gray-100 text-gray-600'}`}>
-      {estado}
-    </span>
-  );
-};
+import ReportHistoryTable from '../../components/financials/ReportHistoryTable';
 
 // ── Info Row ────────────────────────────────────────────────────
 const InfoRow: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
@@ -36,7 +21,6 @@ const CompanyDetail: React.FC = () => {
   const navigate = useNavigate();
   const { notify, confirm } = useUIFeedback();
   const empresaId = Number(id);
-  const [page, setPage] = useState(1);
 
   // Edición de empresa
   const [editing, setEditing] = useState(false);
@@ -52,30 +36,28 @@ const CompanyDetail: React.FC = () => {
     [empresaId]
   );
 
-  // 2. Historial de reportes
+  // 2. Historial de reportes (todos, sin paginar — ReportHistoryTable filtra/pagina client-side)
   const fetchReportes = useCallback(
-    () => getReportesByEmpresa(empresaId, { page, page_size: 10 }),
-    [empresaId, page]
+    () => getAllReportes({ empresa: empresaId }),
+    [empresaId]
   );
 
-  const { data: reportesData, isLoading: repLoading, refetch: refetchReportes } = useApi<PaginatedResponse<ReporteFinanciero>>(
+  const { data: reportesData, isLoading: repLoading, refetch: refetchReportes } = useApi<ReporteFinanciero[]>(
     fetchReportes,
     [fetchReportes]
   );
 
   // 3. Lista para navegación rápida (Quick Selector)
   const { data: allCompanies } = useApi<PaginatedResponse<Empresa>>(
-    () => getEmpresas({ page_size: 100 }), 
+    () => getEmpresas({ page_size: 100 }),
     []
   );
 
-  const reportes = reportesData?.results ?? [];
-  const totalReportes = reportesData?.count ?? 0;
-  const totalPages = Math.ceil(totalReportes / 10);
+  const reportes = reportesData ?? [];
+  const totalReportes = reportes.length;
 
   const handleCompanyChange = (newId: string) => {
     navigate(`/admin/companies/${newId}`);
-    setPage(1);
   };
 
   const startEditing = () => {
@@ -297,67 +279,20 @@ const CompanyDetail: React.FC = () => {
 
         {/* Report History */}
         <div className="lg:col-span-2 space-y-6">
-            <div className="rounded-3xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
-                <div className="px-8 py-6 border-b border-gray-50 dark:border-gray-700 flex justify-between items-center">
+            <div className="rounded-3xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden p-8">
+                <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Historial de Reportes</h3>
                     <span className="text-[10px] font-bold text-gray-400">{totalReportes} registros encontrados</span>
                 </div>
-                
-                <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-gray-50 dark:bg-gray-900/50 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                            <tr>
-                                <th className="px-8 py-4">Gestión</th>
-                                <th className="px-8 py-4 text-center">Periodo</th>
-                                <th className="px-8 py-4">Estado</th>
-                                <th className="px-8 py-4">Fecha del Informe</th>
-                                <th className="px-8 py-4 text-right">Archivo</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gray-50 dark:divide-gray-700/50">
-                            {repLoading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} className="animate-pulse"><td colSpan={5} className="px-8 py-5"><div className="h-4 w-full bg-gray-100 dark:bg-gray-700 rounded" /></td></tr>
-                                ))
-                            ) : reportes.length === 0 ? (
-                                <tr><td colSpan={5} className="px-8 py-20 text-center text-gray-400 italic">No hay reportes financieros registrados para esta empresa.</td></tr>
-                            ) : (
-                                reportes.map((r) => (
-                                    <tr key={r.id_reporte} className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-all">
-                                        <td className="px-8 py-5 font-bold text-gray-900 dark:text-white">{r.gestion}</td>
-                                        <td className="px-8 py-5 text-center">
-                                            <span className="px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-700 text-[10px] font-bold text-gray-500">
-                                                {r.trimestre ? `T${r.trimestre}` : 'ANUAL'}
-                                            </span>
-                                        </td>
-                                        <td className="px-8 py-5"><EstadoBadge estado={r.estado_procesamiento} /></td>
-                                        <td className="px-8 py-5 text-xs text-gray-500">
-                                            {formatFechaInforme(r)}
-                                        </td>
-                                        <td className="px-8 py-5 text-right">
-                                            {r.url_pdf ? (
-                                                <a href={r.url_pdf} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-brand-500 hover:text-brand-600 font-bold text-xs underline decoration-2 underline-offset-4">
-                                                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-                                                    PDF
-                                                </a>
-                                            ) : '—'}
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
 
-                {/* Pagination */}
-                {!repLoading && totalPages > 1 && (
-                    <div className="px-8 py-5 bg-gray-50/50 dark:bg-gray-900/30 border-t border-gray-50 dark:border-gray-700 flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-gray-400">Página {page} de {totalPages}</span>
-                        <div className="flex gap-2">
-                            <button disabled={page <= 1} onClick={() => setPage(p => p - 1)} className="px-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:shadow-md transition-all">Anterior</button>
-                            <button disabled={page >= totalPages} onClick={() => setPage(p => p + 1)} className="px-4 py-2 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[10px] font-black uppercase tracking-widest disabled:opacity-30 hover:shadow-md transition-all">Siguiente</button>
-                        </div>
+                {repLoading ? (
+                    <div className="space-y-2">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <div key={i} className="h-10 w-full animate-pulse rounded-lg bg-gray-100 dark:bg-gray-700" />
+                        ))}
                     </div>
+                ) : (
+                    <ReportHistoryTable reports={reportes} />
                 )}
             </div>
         </div>

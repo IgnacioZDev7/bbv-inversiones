@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
+import { useAuth } from '../../context/AuthContext';
 import { getCurrentUser, completarPerfil, cambiarPassword } from '../../services/apiServices';
 import type { CompleteProfilePayload } from '../../services/apiServices';
 import type { Usuario } from '../../types/api';
@@ -47,6 +48,7 @@ function ProfileAvatar({ avatar, onAvatarChange }: { avatar: string | null; onAv
 
 export default function CompleteProfile() {
   const { notify } = useUIFeedback();
+  const { refreshUser } = useAuth();
   const { data: user, isLoading: userLoading } = useApi<Usuario>(getCurrentUser, []);
 
   const [avatar, setAvatar] = useState<string | null>(() => localStorage.getItem(AVATAR_KEY));
@@ -84,6 +86,7 @@ export default function CompleteProfile() {
     setSaveError(null);
     try {
       await completarPerfil(formData);
+      await refreshUser();
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (e: any) {

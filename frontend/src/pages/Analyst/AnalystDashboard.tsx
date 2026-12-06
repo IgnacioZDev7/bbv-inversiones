@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData } from '../../services/apiServices';
+import { getDashboardData, exportDashboard } from '../../services/apiServices';
+import ExportButtons from '../../components/common/ExportButtons';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip,
 } from 'recharts';
@@ -87,14 +88,17 @@ export default function AnalystDashboard() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
-        <h1 className="mt-1 text-2xl font-bold">
-          <GradientText>Dashboard de análisis</GradientText>
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
-          Visión general del estado de procesamiento y acceso rápido a empresas.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
+          <h1 className="mt-1 text-2xl font-bold">
+            <GradientText>Dashboard de análisis</GradientText>
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
+            Visión general del estado de procesamiento y acceso rápido a empresas.
+          </p>
+        </div>
+        <ExportButtons onExport={exportDashboard} disabled={isLoading} />
       </div>
 
       {/* Stats */}

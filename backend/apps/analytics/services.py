@@ -1,5 +1,6 @@
 from decimal import Decimal
 from apps.analytics.models import CatalogoIndicador, IndicadorFinanciero, ValorIndicador
+from apps.analytics.svm_service import predict_financial_health
 from apps.financials.models import ReporteFinanciero
 from django.db import transaction
 
@@ -301,6 +302,29 @@ class SimulationService:
         health_score = calculate_financial_health_score(liq_val, end_val, cp_val, sol_val)
         health_label = classify_health_score(health_score)
 
+        # ── Predicción SVM (modelo entrenado externamente, ver apps/analytics/svm_service.py) ──
+        # Usa exclusivamente los 6 indicadores ya calculados arriba por
+        # compute_indicators(); no recalcula ninguna fórmula. Si falta algún
+        # indicador (ej. empresa sin periodo anterior válido) o el modelo no
+        # está disponible, svm_prediction queda en None sin afectar el resto
+        # de la simulación (CAGR, ROI, proyecciones, P25/P75 no se tocan).
+        svm_result = predict_financial_health({
+            "liquidez_corriente": indicators.get("liquidez_corriente", {}).get("valor"),
+            "endeudamiento": indicators.get("endeudamiento", {}).get("valor"),
+            "solvencia": indicators.get("solvencia", {}).get("valor"),
+            "endeudamiento_patrimonial": indicators.get("endeudamiento_patrimonial", {}).get("valor"),
+            "crecimiento_patrimonial": indicators.get("crecimiento_patrimonial", {}).get("valor"),
+            "crecimiento_activos": indicators.get("crecimiento_activos", {}).get("valor"),
+        })
+        svm_prediction = (
+            {
+                "clasificacion": svm_result["clasificacion_svm"],
+                "confianza": svm_result["confianza_svm"],
+            }
+            if svm_result is not None
+            else None
+        )
+
         return {
             "cagr": round(capped_cagr, 4),
             "volatility": round(capped_vol, 4),
@@ -315,6 +339,7 @@ class SimulationService:
             "indicators": indicators,
             "health_score": health_score,
             "health_label": health_label,
+            "svm_prediction": svm_prediction,
         }
 
 

@@ -131,7 +131,7 @@ export default function CompanyDetail() {
   return (
     <>
       <PageMeta
-        title={`${empresa?.nombre ?? 'Entidad'} | BBV Inversiones`}
+        title={`${empresa?.nombre ?? 'Entidad'} | GEDECON S.R.L.`}
         description="Terminal de Análisis Financiero"
       />
 

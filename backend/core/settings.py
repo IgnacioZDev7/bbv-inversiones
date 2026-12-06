@@ -111,6 +111,8 @@ MIDDLEWARE = [
 
 # CORS Configuración
 CORS_ALLOW_ALL_ORIGINS = True # Ajustar en producción
+# Expose the filename header so the browser can read it on blob downloads.
+CORS_EXPOSE_HEADERS = ['Content-Disposition']
 
 # SimpleJWT y REST Framework
 from datetime import timedelta
@@ -212,6 +214,9 @@ STATIC_ROOT = BASE_DIR / 'static'
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# Destination of the JSON dumps produced by `manage.py backup_db`.
+BACKUPS_DIR = BASE_DIR.parent / 'scripts' / 'backups'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

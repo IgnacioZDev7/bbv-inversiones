@@ -5,12 +5,16 @@ from allauth.socialaccount.signals import social_account_added
 from .models import Usuario, PerfilUsuario
 
 @receiver(post_save, sender=Usuario)
-def create_user_profile(sender, instance, created, **kwargs):
+def create_user_profile(sender, instance, created, raw=False, **kwargs):
     """
     Crea automáticamente el PerfilUsuario y asigna el grupo 'Inversionista'
     al registrar un nuevo usuario (tanto manual como social).
+
+    `raw=True` indica que el objeto proviene de una fixture (loaddata, p. ej.
+    `manage.py restore_db`). En ese caso el perfil ya viene en el respaldo, y
+    crearlo aquí rompería la restauración por clave duplicada.
     """
-    if created:
+    if created and not raw:
         # Crear Perfil (get_or_create para mayor seguridad)
         PerfilUsuario.objects.get_or_create(usuario=instance)
         

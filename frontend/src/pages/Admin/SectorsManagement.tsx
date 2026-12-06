@@ -1,9 +1,11 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import apiClient from '../../api/client';
-import { createSector, updateSector, deleteSector } from '../../services/apiServices';
-import type { PaginatedResponse, SectorEmpresa } from '../../types/api';
+import { createSector, updateSector, deleteSector, getAllSectores } from '../../services/apiServices';
+import type { SectorEmpresa } from '../../types/api';
+
+const PAGE_SIZE = 10;
 
 const StatusBadge: React.FC<{ activo: boolean }> = ({ activo }) => (
   <span
@@ -31,21 +33,37 @@ const SkeletonRow: React.FC = () => (
 const SectorsManagement: React.FC = () => {
   const { notify, confirm } = useUIFeedback();
   const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [estadoFilter, setEstadoFilter] = useState('');
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const fetchSectores = useCallback(
-    () => apiClient.get<PaginatedResponse<SectorEmpresa>>('/sectores/', { params: { page } }).then((r) => r.data),
-    [page]
+  const { data: allSectores, isLoading, error, refetch } = useApi<SectorEmpresa[]>(
+    () => getAllSectores(),
+    []
   );
 
-  const { data, isLoading, error, refetch } = useApi<PaginatedResponse<SectorEmpresa>>(fetchSectores, [fetchSectores]);
+  const filteredSectores = useMemo(() => {
+    let list = allSectores ?? [];
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((s) => s.nombre.toLowerCase().includes(q));
+    }
+    if (estadoFilter) {
+      list = list.filter((s) => (estadoFilter === 'activo' ? s.activo : !s.activo));
+    }
+    return list;
+  }, [allSectores, search, estadoFilter]);
 
-  const sectores = data?.results ?? [];
-  const totalCount = data?.count ?? 0;
-  const totalPages = Math.ceil(totalCount / 10);
+  useEffect(() => {
+    setPage(1);
+  }, [search, estadoFilter]);
+
+  const totalCount = filteredSectores.length;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const sectores = filteredSectores.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,6 +128,25 @@ const SectorsManagement: React.FC = () => {
         </div>
       )}
 
+      <div className="flex flex-col sm:flex-row gap-3 bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <input
+          type="text"
+          placeholder="Buscar sector por nombre..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
+        />
+        <select
+          value={estadoFilter}
+          onChange={(e) => setEstadoFilter(e.target.value)}
+          className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500/20 outline-none transition-all sm:w-48"
+        >
+          <option value="">Todos los estados</option>
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+
       <form onSubmit={handleCreate} className="bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm space-y-4">
         <h2 className="text-sm font-bold text-gray-900 dark:text-white">Nuevo Sector</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -163,7 +200,7 @@ const SectorsManagement: React.FC = () => {
                 ? (
                   <tr>
                     <td colSpan={5} className="px-6 py-12 text-center text-sm text-gray-400 italic">
-                      No hay sectores registrados.
+                      {search || estadoFilter ? 'No hay sectores que coincidan con los filtros.' : 'No hay sectores registrados.'}
                     </td>
                   </tr>
                 )

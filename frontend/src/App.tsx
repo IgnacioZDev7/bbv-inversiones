@@ -1,6 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router";
 import SignIn from "./pages/AuthPages/SignIn";
-import SignUp from "./pages/AuthPages/SignUp";
 import Unauthorized from "./pages/AuthPages/Unauthorized";
 import NotFound from "./pages/OtherPage/NotFound";
 import AppLayout from "./layout/AppLayout";
@@ -14,7 +13,7 @@ import { CompanyDetail } from "./pages/CompanyDetail";
 import ChatPage from "./pages/Chat/ChatPage";
 
 // Admin
-import { AdminDashboard, UsersManagement, CompaniesManagement, SectorsManagement, ProcessAudit } from "./pages/Admin";
+import { AdminDashboard, UsersManagement, CompaniesManagement, SectorsManagement, ProcessAudit, BackupsManagement } from "./pages/Admin";
 import AdminCompanyDetail from "./pages/Admin/CompanyDetail";
 // Analyst
 import { AnalystDashboard, AnalystCompanies, FinancialReports, ManualPipeline } from "./pages/Analyst";
@@ -32,7 +31,6 @@ export default function App() {
         <ScrollToTop />
         <Routes>
           <Route path="/signin" element={<SignIn />} />
-          <Route path="/signup" element={<SignUp />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
           {/* Public company detail - accessible to all authenticated users */}
@@ -52,6 +50,7 @@ export default function App() {
               <Route path="/admin/companies/:id" element={<AdminCompanyDetail />} />
               <Route path="/admin/sectors" element={<SectorsManagement />} />
               <Route path="/admin/audit" element={<ProcessAudit />} />
+              <Route path="/admin/backups" element={<BackupsManagement />} />
             </Route>
 
             {/* Analyst */}
