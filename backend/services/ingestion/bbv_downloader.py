@@ -43,20 +43,13 @@ class BBVDownloader:
                 f"{gestion}{mes_str}_{codigo_bbv}_EEFF_BG.pdf",
             ]
 
-        # 1. Patrones esperados (prioridad alta)
-        mes_num = MESES[trimestre]
-        candidates.extend(get_historical_patterns(mes_num))
+        # Solo fechas del MISMO trimestre. El fallback anterior probaba fechas de
+        # otros trimestres y llegó a guardar un PDF de 2023-03-31 como NUT 2021-T1;
+        # además, el pipeline valida la fecha del encabezado y rechaza el archivo
+        # si no corresponde al periodo pedido.
+        candidates.extend(get_historical_patterns(MESES[trimestre]))
         candidates.extend(get_patterns_for_dates(FECHAS_ESPERADAS[trimestre]))
-        
-        # 2. Fallback: otras fechas del año por si se equivocaron al nombrar el archivo
-        fallback_fechas = []
-        for t, fechas in FECHAS_ESPERADAS.items():
-            if t != trimestre:
-                fallback_fechas.extend(fechas)
-                candidates.extend(get_historical_patterns(MESES[t]))
-                
-        candidates.extend(get_patterns_for_dates(fallback_fechas))
-        
+
         return candidates
 
     def download_report(self, codigo_bbv: str, gestion: int, trimestre: int) -> dict:

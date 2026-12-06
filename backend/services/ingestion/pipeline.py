@@ -1,10 +1,15 @@
 from django.utils import timezone
 from apps.financials.models import Empresa, ReporteFinanciero
 from apps.processing.models import ProcesoCarga
-from apps.analytics.models import IndicadorFinanciero, ValorIndicador, CatalogoIndicador
 from services.ingestion.bbv_downloader import BBVDownloader
 from services.ingestion.pdf_parser import PDFParser
 from services.ingestion.cleaners import DataCleaner
+from services.ingestion.procesamiento import (
+    armar_datos_json,
+    guardar_reporte_procesado,
+    marcar_error,
+    validar_periodo,
+)
 from services.analytics.indicator_engine import IndicatorEngine
 
 class FinancialPipeline:
@@ -71,63 +76,44 @@ class FinancialPipeline:
             reporte.save()
             self._actualizar_proceso(proceso_desc)
             
-            # 2: Extracción
+            # 2: Extracción y validación del periodo del encabezado
             proceso_extr = self._crear_proceso(empresa, reporte, "extraccion")
             parse_result = self.parser.parse(reporte.ruta_archivo)
-            
+
             if not parse_result['success']:
                 self._actualizar_proceso(proceso_extr, parse_result.get('error'))
                 self._actualizar_proceso(proceso_carga_completa, "Falla extracción.")
-                reporte.estado_procesamiento = "ERROR"
-                reporte.mensaje_error = parse_result.get('error')
-                reporte.save()
+                marcar_error(reporte, parse_result.get('error'))
                 return parse_result
-                
-            reporte.fecha_publicacion = parse_result.get('fecha_publicacion')
-            reporte.datos_extraidos_json = parse_result.get('valores_brutos')
-            reporte.save()
+
+            rechazo = validar_periodo(parse_result, gestion, trimestre)
+            if rechazo:
+                self._actualizar_proceso(proceso_extr, rechazo)
+                self._actualizar_proceso(proceso_carga_completa, "PDF de otro periodo.")
+                marcar_error(reporte, rechazo)
+                return {'success': False, 'error': rechazo, 'rechazado_por_fecha': True}
+
             self._actualizar_proceso(proceso_extr)
 
             # 3: Limpieza
             proceso_limp = self._crear_proceso(empresa, reporte, "limpieza")
-            clean_result = self.cleaner.clean(parse_result['valores_brutos'])
+            clean_result = self.cleaner.clean(parse_result['valores_brutos'], cuentas=parse_result['cuentas'])
             if not clean_result['success']:
                 self._actualizar_proceso(proceso_limp, clean_result.get('error'))
                 self._actualizar_proceso(proceso_carga_completa, "Falla limpieza.")
-                reporte.estado_procesamiento = "ERROR"
-                reporte.mensaje_error = clean_result.get('error')
-                reporte.save()
+                marcar_error(reporte, clean_result.get('error'), datos_json=armar_datos_json(parse_result))
                 return clean_result
-                
+
             self._actualizar_proceso(proceso_limp)
-            valores_limpios = clean_result['valores_limpios']
-            
+
             # 4: Cálculo de Indicadores
             proceso_calc = self._crear_proceso(empresa, reporte, "calculo")
-            calc_result = self.engine.calculate(valores_limpios)
+            calc_result = self.engine.calculate(clean_result['valores_limpios'])
             self._actualizar_proceso(proceso_calc)
-            
-            # 5: Guardar en Base de Datos (Estructura de Analytics)
-            reporte.estado_procesamiento = "PROCESADO"
-            reporte.save()
-            
-            # Crear cabecera de indicadores
-            indicador_master, _ = IndicadorFinanciero.objects.get_or_create(reporte=reporte)
-            
-            # Guardar cada valor calculado
-            indicadores_finales = {**valores_limpios, **calc_result['indicators']}
-            for codigo, valor in indicadores_finales.items():
-                if valor is not None:
-                    catalogo, _ = CatalogoIndicador.objects.get_or_create(
-                        codigo=codigo.upper(),
-                        defaults={'nombre': codigo.replace('_', ' ').title()}
-                    )
-                    ValorIndicador.objects.update_or_create(
-                        indicador=indicador_master,
-                        catalogo_indicador=catalogo,
-                        defaults={'valor': valor}
-                    )
-            
+
+            # 5: Guardar en Base de Datos (totales, unidad, cuentas e indicadores)
+            guardar_reporte_procesado(reporte, parse_result, clean_result, calc_result)
+
             self._actualizar_proceso(proceso_carga_completa)
             return {
                 'success': True, 

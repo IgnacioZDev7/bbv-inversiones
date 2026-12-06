@@ -35,12 +35,16 @@ class TestAnalysisEngine:
         assert indicador.reporte == reporte
         
         # Verificar Liquidez Corriente (200k / 100k = 2.0)
-        liq = ValorIndicador.objects.get(indicador=indicador, catalogo_indicador__codigo="LIQ_CORR")
+        liq = ValorIndicador.objects.get(indicador=indicador, catalogo_indicador__codigo="LIQUIDEZ_CORRIENTE")
         assert liq.valor == Decimal("2.0")
-        
+
         # Verificar Endeudamiento (400k / 1M = 0.4)
-        end = ValorIndicador.objects.get(indicador=indicador, catalogo_indicador__codigo="END")
+        end = ValorIndicador.objects.get(indicador=indicador, catalogo_indicador__codigo="ENDEUDAMIENTO")
         assert end.valor == Decimal("0.4")
+
+        # Los totales del balance se conservan como indicadores TOTAL_*
+        total = ValorIndicador.objects.get(indicador=indicador, catalogo_indicador__codigo="TOTAL_ACTIVO")
+        assert total.valor == Decimal("1000000")
 
     def test_score_logic(self, base_data):
         empresa, reporte = base_data

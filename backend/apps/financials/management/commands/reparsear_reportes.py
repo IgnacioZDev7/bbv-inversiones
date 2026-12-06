@@ -1,107 +1,71 @@
 import os
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
-from apps.analytics.models import CatalogoIndicador, IndicadorFinanciero, ValorIndicador
-from apps.financials.models import ReporteFinanciero
+from apps.financials.models import Empresa, ReporteFinanciero
+from services.analytics.indicator_engine import IndicatorEngine
 from services.ingestion.cleaners import DataCleaner
 from services.ingestion.pdf_parser import PDFParser
-from services.analytics.indicator_engine import IndicatorEngine
+from services.ingestion.procesamiento import PROCESADO, RECHAZADO_FECHA, procesar_pdf
 
 
 class Command(BaseCommand):
     """
-    Re-extrae los totales de los PDF ya descargados (sin volver a descargarlos)
-    usando el parser corregido (ver services/ingestion/pdf_parser.py) y actualiza
-    los reportes cuyo total_activo cambie de forma significativa.
+    Reprocesa desde disco (sin volver a descargar) todos los PDF guardados con
+    el parser actual: actualiza cuentas, totales, unidad e indicadores y aplica
+    la validación de fecha del encabezado. Es idempotente: correrlo varias
+    veces deja el mismo resultado.
 
-    Corrige el bug histórico que inflaba ~100x los valores de los reportes con
-    decimales (formato "1,732,228.26"), porque el parser anterior eliminaba el
-    punto decimal junto con las comas de miles.
+    Si el PDF no corresponde al (gestión, trimestre) del reporte, este queda en
+    ERROR y se borran sus cuentas e indicadores. Con --dry-run no se escribe
+    nada en la base de datos.
     """
 
-    help = "Re-parsea localmente los PDF ya descargados y corrige datos_extraidos_json."
+    help = "Reprocesa desde disco los PDF ya descargados con el parser actual."
 
     def add_arguments(self, parser):
-        parser.add_argument("--dry-run", action="store_true", help="Solo muestra qué cambiaría, sin guardar.")
+        parser.add_argument("--dry-run", action="store_true", help="Solo muestra qué pasaría, sin guardar.")
+        parser.add_argument("--empresa", help="Código BBV de la empresa (p. ej. DIN).")
 
     def handle(self, *args, **options):
         dry_run = options["dry_run"]
-        pdf_parser = PDFParser()
-        cleaner = DataCleaner()
-        engine = IndicatorEngine()
+        codigo = (options.get("empresa") or "").strip().upper()
 
-        reportes = ReporteFinanciero.objects.filter(
-            estado_procesamiento="PROCESADO", ruta_archivo__isnull=False
-        ).exclude(ruta_archivo="").select_related("empresa").order_by(
-            "empresa__codigo_bbv", "gestion", "trimestre"
-        )
+        reportes = ReporteFinanciero.objects.filter(ruta_archivo__isnull=False).exclude(
+            ruta_archivo=""
+        ).select_related("empresa").order_by("empresa__codigo_bbv", "gestion", "trimestre")
 
-        total = reportes.count()
-        cambiados = 0
-        sin_cambio = 0
-        errores = 0
+        if codigo:
+            if not Empresa.objects.filter(codigo_bbv=codigo).exists():
+                raise CommandError(f"No existe una empresa con código {codigo}.")
+            reportes = reportes.filter(empresa__codigo_bbv=codigo)
 
-        for reporte in reportes:
-            etiqueta = f"{reporte.empresa.codigo_bbv} {reporte.gestion}T{reporte.trimestre}"
+        componentes = {"parser": PDFParser(), "cleaner": DataCleaner(), "engine": IndicatorEngine()}
+        procesados = rechazados = errores = 0
+
+        for reporte in reportes.iterator():
+            etiqueta = f"{reporte.empresa.codigo_bbv} {reporte.gestion}-T{reporte.trimestre}"
 
             if not os.path.exists(reporte.ruta_archivo):
                 self.stderr.write(f"[FALTA PDF] {etiqueta} -> {reporte.ruta_archivo}")
                 errores += 1
                 continue
 
-            parse_result = pdf_parser.parse(reporte.ruta_archivo)
-            if not parse_result["success"]:
-                self.stderr.write(f"[ERROR PARSE] {etiqueta} -> {parse_result.get('error')}")
+            resultado = procesar_pdf(reporte, reporte.ruta_archivo, guardar=not dry_run, **componentes)
+
+            if resultado["estado"] == PROCESADO:
+                procesados += 1
+                observaciones = resultado["clean_result"]["observaciones"]
+                if observaciones:
+                    self.stdout.write(f"[OBSERVADO] {etiqueta}: {len(observaciones)} observación(es)")
+            elif resultado["estado"] == RECHAZADO_FECHA:
+                rechazados += 1
+                self.stdout.write(self.style.WARNING(f"[RECHAZADO] {etiqueta}: {resultado['error']}"))
+            else:
                 errores += 1
-                continue
-
-            nuevos_valores = parse_result["valores_brutos"]
-            viejo_activo = (reporte.datos_extraidos_json or {}).get("total_activo")
-            nuevo_activo = nuevos_valores.get("total_activo")
-
-            if viejo_activo and nuevo_activo and abs(viejo_activo - nuevo_activo) < 1:
-                sin_cambio += 1
-                continue
-
-            clean_result = cleaner.clean(nuevos_valores)
-            if not clean_result["success"]:
-                self.stderr.write(f"[ERROR LIMPIEZA] {etiqueta} -> {clean_result.get('error')}")
-                errores += 1
-                continue
-
-            valores_limpios = clean_result["valores_limpios"]
-            calc_result = engine.calculate(valores_limpios)
-
-            self.stdout.write(
-                f"[CAMBIO] {etiqueta}: total_activo {viejo_activo} -> {nuevo_activo}"
-            )
-            cambiados += 1
-
-            if dry_run:
-                continue
-
-            nueva_fecha = parse_result.get("fecha_publicacion")
-            if nueva_fecha:
-                reporte.fecha_publicacion = nueva_fecha
-            reporte.datos_extraidos_json = nuevos_valores
-            reporte.save()
-
-            indicador_master, _ = IndicadorFinanciero.objects.get_or_create(reporte=reporte)
-            indicadores_finales = {**valores_limpios, **calc_result["indicators"]}
-            for codigo, valor in indicadores_finales.items():
-                if valor is not None:
-                    catalogo, _ = CatalogoIndicador.objects.get_or_create(
-                        codigo=codigo.upper(),
-                        defaults={"nombre": codigo.replace("_", " ").title()},
-                    )
-                    ValorIndicador.objects.update_or_create(
-                        indicador=indicador_master,
-                        catalogo_indicador=catalogo,
-                        defaults={"valor": valor},
-                    )
+                self.stderr.write(f"[ERROR] {etiqueta}: {resultado['error']}")
 
         self.stdout.write(self.style.SUCCESS(
-            f"Total: {total} | Cambiados: {cambiados} | Sin cambio: {sin_cambio} | Errores: {errores}"
+            f"Procesados: {procesados} | Rechazados por fecha: {rechazados} | Errores: {errores}"
             + (" (DRY RUN, nada se guardó)" if dry_run else "")
         ))

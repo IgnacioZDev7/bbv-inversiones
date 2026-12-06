@@ -151,11 +151,57 @@ class ReporteFinanciero(models.Model):
         null=True
     )
 
+    UNIDADES = (
+        ("MILES_BS", "Miles de bolivianos"),
+    )
+
+    # Unidad declarada en el encabezado del PDF; los montos se guardan tal cual
+    # (sin convertir). Nula si el encabezado no la declara.
+    unidad = models.CharField(
+        max_length=20,
+        choices=UNIDADES,
+        blank=True,
+        null=True
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "reporte_financiero"
+        unique_together = ("empresa", "gestion", "trimestre")
 
     def __str__(self):
         return f"{self.empresa.nombre} - {self.gestion}"
+
+
+class CuentaReporte(models.Model):
+    """Cuenta del balance general extraída del PDF (código del plan de cuentas BBV)."""
+
+    id_cuenta = models.AutoField(primary_key=True)
+
+    reporte = models.ForeignKey(
+        ReporteFinanciero,
+        on_delete=models.CASCADE,
+        related_name="cuentas"
+    )
+
+    # 7 dígitos desde 2024; 5 en los PDF históricos y 4 en algunos emisores.
+    codigo = models.CharField(max_length=7)
+
+    nombre = models.CharField(max_length=255)
+
+    # En la unidad del reporte (ReporteFinanciero.unidad), con signo.
+    valor = models.DecimalField(max_digits=20, decimal_places=2)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "cuenta_reporte"
+        unique_together = ("reporte", "codigo")
+        indexes = [models.Index(fields=["codigo"], name="cuenta_reporte_codigo_idx")]
+        ordering = ["reporte", "codigo"]
+
+    def __str__(self):
+        return f"{self.codigo} - {self.nombre}: {self.valor}"

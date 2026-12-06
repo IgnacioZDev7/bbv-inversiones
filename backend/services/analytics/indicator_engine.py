@@ -2,6 +2,9 @@ class IndicatorEngine:
     def calculate(self, datos_limpios):
         """
         Calcula indicadores financieros básicos.
+
+        Las claves devueltas se traducen a códigos de catálogo con
+        services.analytics.codigos_indicadores.codigo_de_clave.
         """
 
         indicators = {}
@@ -21,6 +24,10 @@ class IndicatorEngine:
             indicators["liquidez_corriente"] = (
                 activo_corriente / pasivo_corriente
             )
+
+        # Capital de Trabajo
+        if activo_corriente is not None and pasivo_corriente is not None:
+            indicators["capital_trabajo"] = activo_corriente - pasivo_corriente
 
         # Endeudamiento (Pasivo / Activo)
         if (

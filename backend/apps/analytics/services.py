@@ -1,8 +1,12 @@
 from decimal import Decimal
-from apps.analytics.models import CatalogoIndicador, IndicadorFinanciero, ValorIndicador
+from apps.analytics.models import CatalogoIndicador, IndicadorFinanciero
 from apps.analytics.svm_service import predict_financial_health
 from apps.financials.models import ReporteFinanciero
 from django.db import transaction
+from services.analytics.codigos_indicadores import CATALOGO_INDICADORES
+from services.analytics.indicator_engine import IndicatorEngine
+from services.analytics.persistencia_indicadores import guardar_indicadores
+from services.ingestion.cleaners import CAMPOS_TOTALES
 
 
 def calculate_financial_health_score(liquidez, endeudamiento, crecimiento_patrimonial, solvencia=None):
@@ -34,75 +38,45 @@ class AnalysisEngine:
     Motor de análisis financiero encargado de calcular y persistir indicadores.
     """
 
-    INDICADORES_CONFIG = [
-        {"codigo": "LIQ_CORR", "nombre": "Liquidez Corriente", "formula": "Activo Corriente / Pasivo Corriente"},
-        {"codigo": "CAP_TRAB", "nombre": "Capital de Trabajo", "formula": "Activo Corriente - Pasivo Corriente"},
-        {"codigo": "END", "nombre": "Ratio de Endeudamiento", "formula": "Pasivo Total / Activo Total"},
-        {"codigo": "PAT", "nombre": "Patrimonio Total", "formula": "Patrimonio Neto"},
-    ]
-
     def initialize_catalog(self):
         """
-        Asegura que el catálogo de indicadores esté poblado.
+        Asegura que el catálogo de indicadores esté poblado con los códigos
+        unificados (services.analytics.codigos_indicadores).
         """
-        existing = set(CatalogoIndicador.objects.values_list("codigo", flat=True))
-        for config in self.INDICADORES_CONFIG:
-            if config["codigo"] not in existing:
-                CatalogoIndicador.objects.create(
-                    codigo=config["codigo"],
-                    nombre=config["nombre"],
-                    formula=config["formula"]
-                )
+        for codigo, definicion in CATALOGO_INDICADORES.items():
+            CatalogoIndicador.objects.get_or_create(
+                codigo=codigo,
+                defaults={"nombre": definicion["nombre"], "formula": definicion["formula"]},
+            )
 
     @transaction.atomic
     def process_report(self, reporte_id: int):
         """
-        Calcula todos los indicadores para un reporte específico.
+        Recalcula los indicadores de un reporte a partir de sus totales.
+
+        No borra nada de lo que guardó el pipeline (TOTAL_*, cuentas): solo
+        inserta o actualiza valores con los mismos códigos que el pipeline.
         """
         reporte = ReporteFinanciero.objects.get(pk=reporte_id)
         if reporte.estado_procesamiento != "PROCESADO" or not reporte.datos_extraidos_json:
             return None
 
-        # 1. Asegurar catálogo inicializado
-        self.initialize_catalog()
-
-        # 2. Crear o resetear el contenedor de indicadores
-        indicador_base, _ = IndicadorFinanciero.objects.get_or_create(reporte=reporte)
-        indicador_base.valores.all().delete()
-
-        # 3. Extraer datos (Balance General)
+        # 1. Totales del balance general guardados por el pipeline
         d = reporte.datos_extraidos_json
-        activo = Decimal(str(d.get("total_activo") or 0))
-        pasivo = Decimal(str(d.get("total_pasivo") or 0))
-        patrimonio = Decimal(str(d.get("total_patrimonio") or 0))
-        ac = Decimal(str(d.get("total_activo_corriente") or 0))
-        pc = Decimal(str(d.get("total_pasivo_corriente") or 0))
+        totales = {campo: d.get(campo) for campo in CAMPOS_TOTALES}
 
-        # 4. Cálculos
-        liq = ac / pc if pc > 0 else Decimal(0)
-        end = pasivo / activo if activo > 0 else Decimal(0)
-        calculos = {
-            "LIQ_CORR": liq,
-            "CAP_TRAB": ac - pc,
-            "END": end,
-            "PAT": patrimonio,
-        }
+        # 2. Cálculos (mismo motor que el pipeline) y persistencia sin borrado
+        indicadores = IndicatorEngine().calculate(totales)["indicators"]
+        indicador_base = guardar_indicadores(reporte, totales, indicadores)
 
-        # 5. Persistencia
-        for codigo, valor in calculos.items():
-            catalogo = CatalogoIndicador.objects.get(codigo=codigo)
-            ValorIndicador.objects.create(
-                indicador=indicador_base,
-                catalogo_indicador=catalogo,
-                valor=valor
-            )
-
-        # 6. Calcular score financiero global centralizado
+        # 3. Calcular score financiero global centralizado
+        activo = float(d.get("total_activo") or 0)
+        pasivo = float(d.get("total_pasivo") or 0)
         score = calculate_financial_health_score(
-            liquidez=float(liq),
-            endeudamiento=float(end),
+            liquidez=float(indicadores.get("liquidez_corriente", 0)),
+            endeudamiento=float(indicadores.get("endeudamiento", 0)),
             crecimiento_patrimonial=0,
-            solvencia=float(activo / pasivo) if pasivo > 0 else 0
+            solvencia=activo / pasivo if pasivo > 0 else 0
         )
         indicador_base.score_financiero = Decimal(score)
         indicador_base.save()
