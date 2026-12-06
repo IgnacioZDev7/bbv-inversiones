@@ -6,7 +6,7 @@ from apps.financials.models import Empresa, ReporteFinanciero
 from services.analytics.indicator_engine import IndicatorEngine
 from services.ingestion.cleaners import DataCleaner
 from services.ingestion.pdf_parser import PDFParser
-from services.ingestion.procesamiento import PROCESADO, RECHAZADO_FECHA, procesar_pdf
+from services.ingestion.procesamiento import PROCESADO, RECHAZADO_FECHA, REVISION, procesar_pdf
 
 
 class Command(BaseCommand):
@@ -17,8 +17,10 @@ class Command(BaseCommand):
     veces deja el mismo resultado.
 
     Si el PDF no corresponde al (gestión, trimestre) del reporte, este queda en
-    ERROR y se borran sus cuentas e indicadores. Con --dry-run no se escribe
-    nada en la base de datos.
+    ERROR y se borran sus cuentas e indicadores. Si el pasivo total es negativo
+    o la ecuación contable no cuadra, queda EN REVISIÓN con los valores
+    originales y sin indicadores. Con --dry-run no se escribe nada en la base
+    de datos.
     """
 
     help = "Reprocesa desde disco los PDF ya descargados con el parser actual."
@@ -41,7 +43,7 @@ class Command(BaseCommand):
             reportes = reportes.filter(empresa__codigo_bbv=codigo)
 
         componentes = {"parser": PDFParser(), "cleaner": DataCleaner(), "engine": IndicatorEngine()}
-        procesados = rechazados = errores = 0
+        procesados = en_revision = rechazados = errores = 0
 
         for reporte in reportes.iterator():
             etiqueta = f"{reporte.empresa.codigo_bbv} {reporte.gestion}-T{reporte.trimestre}"
@@ -58,6 +60,13 @@ class Command(BaseCommand):
                 observaciones = resultado["clean_result"]["observaciones"]
                 if observaciones:
                     self.stdout.write(f"[OBSERVADO] {etiqueta}: {len(observaciones)} observación(es)")
+            elif resultado["estado"] == REVISION:
+                en_revision += 1
+                sugerencias = resultado["clean_result"]["sugerencias"]
+                self.stdout.write(self.style.WARNING(
+                    f"[REVISION] {etiqueta}: {resultado['error']}"
+                    + (f" Sugerencia: {sugerencias[0]['descripcion']}" if sugerencias else "")
+                ))
             elif resultado["estado"] == RECHAZADO_FECHA:
                 rechazados += 1
                 self.stdout.write(self.style.WARNING(f"[RECHAZADO] {etiqueta}: {resultado['error']}"))
@@ -66,6 +75,7 @@ class Command(BaseCommand):
                 self.stderr.write(f"[ERROR] {etiqueta}: {resultado['error']}")
 
         self.stdout.write(self.style.SUCCESS(
-            f"Procesados: {procesados} | Rechazados por fecha: {rechazados} | Errores: {errores}"
+            f"Procesados: {procesados} | En revisión: {en_revision} | "
+            f"Rechazados por fecha: {rechazados} | Errores: {errores}"
             + (" (DRY RUN, nada se guardó)" if dry_run else "")
         ))

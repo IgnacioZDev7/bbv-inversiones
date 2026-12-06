@@ -77,6 +77,9 @@ class ReporteFinanciero(models.Model):
         ("PENDIENTE", "Pendiente"),
         ("DESCARGADO", "Descargado"),
         ("PROCESADO", "Procesado"),
+        # Pasivo total negativo o ecuación contable descuadrada: se conservan
+        # los valores del PDF, sin indicadores, hasta una revisión manual.
+        ("REVISION", "En revisión"),
         ("ERROR", "Error"),
     )
 

@@ -33,7 +33,7 @@ export interface Empresa {
   updated_at: string;
 }
 
-export type EstadoProcesamiento = 'PENDIENTE' | 'DESCARGADO' | 'PROCESADO' | 'ERROR';
+export type EstadoProcesamiento = 'PENDIENTE' | 'DESCARGADO' | 'PROCESADO' | 'REVISION' | 'ERROR';
 export type TipoPeriodo = 'TRIMESTRAL' | 'ANUAL';
 
 export interface ReporteFinanciero {

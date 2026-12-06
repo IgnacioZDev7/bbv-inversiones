@@ -6,8 +6,11 @@ from services.ingestion.pdf_parser import PDFParser
 from services.ingestion.cleaners import DataCleaner
 from services.ingestion.procesamiento import (
     armar_datos_json,
+    guardar_reporte_en_revision,
     guardar_reporte_procesado,
     marcar_error,
+    mensaje_de_revision,
+    requiere_revision,
     validar_periodo,
 )
 from services.analytics.indicator_engine import IndicatorEngine
@@ -103,6 +106,20 @@ class FinancialPipeline:
                 self._actualizar_proceso(proceso_carga_completa, "Falla limpieza.")
                 marcar_error(reporte, clean_result.get('error'), datos_json=armar_datos_json(parse_result))
                 return clean_result
+
+            if requiere_revision(clean_result):
+                # Pasivo negativo o balance descuadrado: se guardan los valores
+                # originales del PDF, sin indicadores, para revisión manual.
+                motivo = mensaje_de_revision(clean_result)
+                self._actualizar_proceso(proceso_limp, motivo)
+                self._actualizar_proceso(proceso_carga_completa, "Reporte en revisión.")
+                guardar_reporte_en_revision(reporte, parse_result, clean_result)
+                return {
+                    'success': False,
+                    'en_revision': True,
+                    'report_id': reporte.id_reporte,
+                    'error': motivo,
+                }
 
             self._actualizar_proceso(proceso_limp)
 

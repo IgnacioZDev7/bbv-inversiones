@@ -36,13 +36,17 @@ class TestLimpieza:
         assert "1100000" in resultado["observaciones"][0]
         assert "revisión" in resultado["observaciones"][0]
 
-    def test_balance_descuadrado_falla(self):
+    def test_balance_descuadrado_queda_para_revision_sin_error(self):
         descuadrado = {**TOTALES_CUADRADOS, "total_patrimonio": 700.0}
         resultado = DataCleaner().clean(descuadrado, cuentas=[])
-        assert resultado["success"] is False
-        assert "Balance inconsistente" in resultado["error"]
+        assert resultado["success"] is True
+        assert any("no cuadra" in motivo for motivo in resultado["motivos_revision"])
 
-    def test_pasivo_y_patrimonio_con_signo_negativo_se_normalizan_y_observan(self):
+    def test_activo_total_nulo_sigue_siendo_error(self):
+        resultado = DataCleaner().clean({**TOTALES_CUADRADOS, "total_activo": 0.0}, cuentas=[])
+        assert resultado["success"] is False
+
+    def test_pasivo_y_patrimonio_con_signo_negativo_conservan_el_valor_del_pdf(self):
         # Formato MSC 2025-T3: saldos acreedores con signo menos (A + P + Pat = 0).
         acreedores = {
             "total_activo_corriente": 344973.0,
@@ -56,12 +60,9 @@ class TestLimpieza:
         resultado = DataCleaner().clean(acreedores, cuentas=[])
         assert resultado["success"] is True
         limpios = resultado["valores_limpios"]
-        assert limpios["total_pasivo"] == 2530487.0
-        assert limpios["total_pasivo_corriente"] == 704243.0
-        assert limpios["total_pasivo_no_corriente"] == 1826244.0
-        assert limpios["total_patrimonio"] == 6253425.0
-        assert limpios["total_activo"] == 8783912.0
-        assert any("signo" in obs for obs in resultado["observaciones"])
+        assert limpios == acreedores
+        assert resultado["motivos_revision"]
+        assert resultado["sugerencias"]
 
     def test_sin_cuentas_es_compatible(self):
         resultado = DataCleaner().clean(TOTALES_CUADRADOS)
