@@ -19,7 +19,7 @@ import AdminCompanyDetail from "./pages/Admin/CompanyDetail";
 import { AnalystDashboard, AnalystCompanies, FinancialReports, ManualPipeline } from "./pages/Analyst";
 import Indicators from "./pages/Analyst/Indicators";
 // Auditor
-import { AuditorDashboard, ProcessHistory, GeneratedReports, Logs } from "./pages/Auditor";
+import { AuditorDashboard, ProcessHistory, GeneratedReports, BitacoraAuditoria } from "./pages/Auditor";
 // Investor
 import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Recommendations } from "./pages/Investor";
 // Proyección financiera (reemplaza al antiguo Simulador IA en la navegación)
@@ -70,7 +70,11 @@ export default function App() {
               <Route path="/auditor" element={<AuditorDashboard />} />
               <Route path="/auditor/history" element={<ProcessHistory />} />
               <Route path="/auditor/reports" element={<GeneratedReports />} />
-              <Route path="/auditor/logs" element={<Logs />} />
+            </Route>
+
+            {/* Bitácora de auditoría: Administrador y Auditor (GET /api/auditoria/) */}
+            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Auditor']} />}>
+              <Route path="/auditor/logs" element={<BitacoraAuditoria />} />
             </Route>
 
             {/* Investor */}

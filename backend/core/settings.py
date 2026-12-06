@@ -126,6 +126,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    # Contexto de auditoría (usuario, IP, origen) de cada petición; ver apps/audit/contexto.py
+    'apps.audit.middleware.AuditoriaMiddleware',
 ]
 
 # CORS: solo los orígenes declarados (por defecto, el frontend local de Vite).

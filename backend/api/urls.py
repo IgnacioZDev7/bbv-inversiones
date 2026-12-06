@@ -2,6 +2,7 @@ from django.urls import path, include, re_path
 from rest_framework.routers import DefaultRouter
 from api.views.financials import EmpresaViewSet, SectorEmpresaViewSet, ReporteFinancieroViewSet
 from api.views.accounts import UsuarioViewSet
+from api.views.auditoria import BitacoraViewSet
 from api.views.analytics import IndicadorViewSet, SimulacionViewSet, RecomendacionViewSet
 from api.views.biometrics import VerifyIdentityView, LivenessDetectionView, DocumentValidationView, PoseVerificationView
 from api.views.chat import ChatView
@@ -28,6 +29,8 @@ router.register(r'reportes', ReporteFinancieroViewSet, basename='reporte')
 router.register(r'indicadores', IndicadorViewSet, basename='indicador')
 router.register(r'simulator', SimulacionViewSet, basename='simulacion')
 router.register(r'recomendaciones', RecomendacionViewSet, basename='recomendacion')
+# Bitácora de auditoría — solo lectura, Administrador y Auditor
+router.register(r'auditoria', BitacoraViewSet, basename='auditoria')
 
 urlpatterns = [
     path('', include(router.urls)),

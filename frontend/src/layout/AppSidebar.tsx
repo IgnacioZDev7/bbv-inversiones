@@ -248,6 +248,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Reportes", path: "/analyst/reports" },
       { name: "Pipeline", path: "/analyst/pipeline" },
       { name: "Auditoría", path: "/admin/audit" },
+      { name: "Bitácora", path: "/auditor/logs", tooltip: "Altas, bajas, modificaciones y eventos de seguridad" },
       { name: "Respaldos", path: "/admin/backups", tooltip: "Generar y descargar respaldos de la base de datos" },
     ],
   },
@@ -271,7 +272,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Dashboard", path: "/auditor" },
       { name: "Historial", path: "/auditor/history" },
       { name: "Reportes", path: "/auditor/reports" },
-      { name: "Logs", path: "/auditor/logs" },
+      { name: "Bitácora", path: "/auditor/logs" },
     ],
   },
   {

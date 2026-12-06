@@ -135,7 +135,7 @@ export default function AuditorDashboard() {
             {[
               { label: 'Historial de procesos', path: '/auditor/process-history' },
               { label: 'Reportes generados', path: '/auditor/generated-reports' },
-              { label: 'Logs del sistema', path: '/auditor/logs' },
+              { label: 'Bitácora del sistema', path: '/auditor/logs' },
             ].map((link) => (
               <button
                 key={link.path}

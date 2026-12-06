@@ -1,0 +1,77 @@
+"""Consulta de la bitácora de auditoría (solo lectura; Administrador y Auditor)."""
+import django_filters
+from django.db.models import Q
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.viewsets import ReadOnlyModelViewSet
+
+from api.serializers.auditoria import BitacoraDetalleSerializer, BitacoraListaSerializer
+from apps.audit.models import BitacoraSistema
+from core.permissions import CanViewAudit
+
+
+class BitacoraFilter(django_filters.FilterSet):
+    """Filtros de /api/auditoria/.
+
+    usuario: id numérico o texto (username guardado en la fila).
+    desde / hasta: fechas YYYY-MM-DD, inclusivas, en la zona horaria del sistema.
+    texto: busca en tabla, id de registro, descripción y usuario.
+    """
+
+    usuario = django_filters.CharFilter(method="filtrar_usuario")
+    tabla = django_filters.CharFilter(field_name="tabla")
+    accion = django_filters.ChoiceFilter(field_name="accion", choices=BitacoraSistema.Accion.choices)
+    origen = django_filters.ChoiceFilter(field_name="origen", choices=BitacoraSistema.Origen.choices)
+    registro = django_filters.CharFilter(field_name="id_registro")
+    desde = django_filters.DateFilter(field_name="fecha", lookup_expr="date__gte")
+    hasta = django_filters.DateFilter(field_name="fecha", lookup_expr="date__lte")
+    texto = django_filters.CharFilter(method="filtrar_texto")
+
+    class Meta:
+        model = BitacoraSistema
+        fields = []
+
+    def filtrar_usuario(self, queryset, name, value):
+        value = value.strip()
+        if not value:
+            return queryset
+        if value.isdigit():
+            return queryset.filter(usuario_id=int(value))
+        return queryset.filter(usuario_nombre__icontains=value)
+
+    def filtrar_texto(self, queryset, name, value):
+        value = value.strip()
+        if not value:
+            return queryset
+        return queryset.filter(
+            Q(tabla__icontains=value)
+            | Q(id_registro__icontains=value)
+            | Q(descripcion__icontains=value)
+            | Q(usuario_nombre__icontains=value)
+        )
+
+
+class BitacoraViewSet(ReadOnlyModelViewSet):
+    """GET /api/auditoria/ (paginado), /api/auditoria/{id}/ y /api/auditoria/opciones/."""
+
+    queryset = BitacoraSistema.objects.all().order_by("-fecha", "-id_bitacora")
+    permission_classes = [IsAuthenticated, CanViewAudit]
+    filterset_class = BitacoraFilter
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return BitacoraDetalleSerializer
+        return BitacoraListaSerializer
+
+    @action(detail=False, methods=["get"])
+    def opciones(self, request):
+        """Valores para los desplegables de filtros."""
+        tablas = (
+            BitacoraSistema.objects.order_by("tabla").values_list("tabla", flat=True).distinct()
+        )
+        return Response({
+            "tablas": list(tablas),
+            "acciones": [{"valor": v, "etiqueta": e} for v, e in BitacoraSistema.Accion.choices],
+            "origenes": [{"valor": v, "etiqueta": e} for v, e in BitacoraSistema.Origen.choices],
+        })

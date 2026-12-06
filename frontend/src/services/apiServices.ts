@@ -33,6 +33,12 @@ import type {
   RespuestaReentrenar,
   EstadoReentrenamiento,
 } from '../types/proyeccion';
+import type {
+  DetalleBitacora,
+  EntradaBitacora,
+  FiltrosBitacora,
+  OpcionesBitacora,
+} from '../types/auditoria';
 
 // Las funciones getAll* piden páginas del tamaño máximo que admite el backend
 // (core.pagination.StandardPagination.max_page_size) para no multiplicar las
@@ -527,3 +533,22 @@ export const downloadBackup = (nombre: string): Promise<string> =>
       responseType: 'blob',
     })
     .then((r) => saveBlobResponse(r, nombre));
+
+// ──────────────────────────────────────────────────────────────
+// BITÁCORA DE AUDITORÍA (solo lectura; Administrador y Auditor)
+// ──────────────────────────────────────────────────────────────
+
+/** Quita los filtros vacíos para no enviar `?tabla=&accion=`. */
+const sinVacios = (params: Record<string, string | number | undefined>) =>
+  Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
+
+export const getBitacora = (filtros: FiltrosBitacora & { page?: number; page_size?: number }) =>
+  apiClient
+    .get<PaginatedResponse<EntradaBitacora>>('/auditoria/', { params: sinVacios({ ...filtros }) })
+    .then((r) => r.data);
+
+export const getEntradaBitacora = (id: number) =>
+  apiClient.get<DetalleBitacora>(`/auditoria/${id}/`).then((r) => r.data);
+
+export const getOpcionesBitacora = () =>
+  apiClient.get<OpcionesBitacora>('/auditoria/opciones/').then((r) => r.data);

@@ -44,11 +44,16 @@ export const formatoPorcentaje = (
 export const formatoFraccion = (valor: number | null | undefined, decimales = 1): string =>
   esNumero(valor) ? formatoPorcentaje(valor * 100, { decimales }) : SIN_DATO;
 
-export const formatoFechaHora = (iso: string | null | undefined): string => {
+/** Fecha y hora local (es-BO); con `conSegundos` agrega los segundos. */
+export const formatoFechaHora = (
+  iso: string | null | undefined,
+  { conSegundos = false }: { conSegundos?: boolean } = {},
+): string => {
   if (!iso) return SIN_DATO;
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return SIN_DATO;
   return fecha.toLocaleString('es-BO', {
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    ...(conSegundos ? { second: '2-digit' } : {}),
   });
 };

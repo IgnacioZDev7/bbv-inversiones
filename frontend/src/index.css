@@ -846,3 +846,16 @@ span.flatpickr-weekday,
   animation: ripple-effect 0.6s ease-out;
   pointer-events: none;
 }
+
+/* Diálogos modales nativos (<dialog> + showModal()): el scroll dentro del
+   diálogo o sobre el fondo no se encadena a la página de atrás. */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(16 24 40 / 0.5);
+  backdrop-filter: blur(4px);
+}

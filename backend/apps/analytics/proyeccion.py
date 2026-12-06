@@ -18,6 +18,7 @@ ml.proyeccion.produccion.evaluar_campeon_retador):
 Corre en un hilo (el proyecto no usa Celery) y se registra en
 EjecucionTarea; solo puede haber un reentrenamiento en curso.
 """
+import contextvars
 import importlib.util
 import json
 import logging
@@ -32,6 +33,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Usuario
 from apps.analytics.models import VersionModeloProyeccion
+from apps.audit.contexto import ORIGEN_PIPELINE, contexto_auditoria
 from apps.audit.models import EjecucionTarea, TareaProgramada
 from apps.audit.services import ESTADO_EN_PROCESO, ESTADO_ERROR, ESTADO_EXITOSO
 from apps.financials.models import Empresa
@@ -213,8 +215,11 @@ def crear_ejecucion():
 
 
 def _lanzar_en_hilo(id_ejecucion, id_usuario):
+    # Los hilos no heredan las ContextVar: se copia el contexto de auditoría
+    # (usuario, IP) de la petición que lanzó el reentrenamiento.
+    contexto = contextvars.copy_context()
     hilo = threading.Thread(
-        target=ejecutar_reentrenamiento, args=(id_ejecucion, id_usuario),
+        target=contexto.run, args=(ejecutar_reentrenamiento, id_ejecucion, id_usuario),
         name=f"reentrenamiento-proyeccion-{id_ejecucion}", daemon=True,
     )
     hilo.start()
@@ -256,7 +261,16 @@ def _entrenar_retadora(campeona):
 
 
 def ejecutar_reentrenamiento(id_ejecucion, id_usuario, cerrar_conexion=True):
-    """Cuerpo del hilo: entrena, decide y deja el resultado en la ejecución."""
+    """Cuerpo del hilo: entrena, decide y deja el resultado en la ejecución.
+    Los cambios quedan en la bitácora a nombre de quien lanzó el
+    reentrenamiento, con origen pipeline."""
+    with contexto_auditoria(usuario=id_usuario, origen=ORIGEN_PIPELINE):
+        _ejecutar_reentrenamiento(id_ejecucion, id_usuario)
+    if cerrar_conexion:
+        connection.close()
+
+
+def _ejecutar_reentrenamiento(id_ejecucion, id_usuario):
     try:
         usuario = Usuario.objects.filter(pk=id_usuario).first()
         actual = version_activa(con_pesos=True)
@@ -283,8 +297,6 @@ def ejecutar_reentrenamiento(id_ejecucion, id_usuario, cerrar_conexion=True):
         resultado = {"error": f"{type(error).__name__}: {error}"}
     if not _cerrar_ejecucion(id_ejecucion, estado, resultado):
         logger.warning("La ejecución %s ya no estaba EN_PROCESO; no se sobrescribe su estado.", id_ejecucion)
-    if cerrar_conexion:
-        connection.close()
 
 
 def ejecucion_de_reentrenamiento(id_ejecucion):
