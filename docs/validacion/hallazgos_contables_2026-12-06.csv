@@ -1,0 +1,201 @@
+﻿empresa,gestion,trimestre,tipo,severidad,valor_observado,detalle
+BIT,2016,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2016,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2017,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2017,2,VARIACION_ATIPICA,REVISION,-68.47,total_activo pasó de 35097.0 (2017-T1) a 11066.0: -68.47 % (umbral ±50 %).
+BIT,2017,2,VARIACION_ATIPICA,REVISION,-84.73,total_pasivo pasó de 28818.0 (2017-T1) a 4401.0: -84.73 % (umbral ±50 %).
+BIT,2017,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2017,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2017,4,VARIACION_ATIPICA,REVISION,73.28,total_activo pasó de 9958.0 (2017-T3) a 17255.0: 73.28 % (umbral ±50 %).
+BIT,2017,4,VARIACION_ATIPICA,REVISION,184.16,total_pasivo pasó de 3522.0 (2017-T3) a 10008.0: 184.16 % (umbral ±50 %).
+BIT,2017,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2018,1,VARIACION_ATIPICA,REVISION,-67.23,total_pasivo pasó de 10008.0 (2017-T4) a 3280.0: -67.23 % (umbral ±50 %).
+BIT,2018,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2018,2,VARIACION_ATIPICA,REVISION,369.83,total_activo pasó de 10043.0 (2018-T1) a 47185.0: 369.83 % (umbral ±50 %).
+BIT,2018,2,VARIACION_ATIPICA,REVISION,1128.87,total_pasivo pasó de 3280.0 (2018-T1) a 40307.0: 1128.87 % (umbral ±50 %).
+BIT,2018,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2018,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2018,4,VARIACION_ATIPICA,REVISION,-61.48,total_activo pasó de 50254.0 (2018-T3) a 19360.0: -61.48 % (umbral ±50 %).
+BIT,2018,4,VARIACION_ATIPICA,REVISION,-72.53,total_pasivo pasó de 43267.0 (2018-T3) a 11887.0: -72.53 % (umbral ±50 %).
+BIT,2018,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2019,1,VARIACION_ATIPICA,REVISION,-58.56,total_activo pasó de 19360.0 (2018-T4) a 8023.0: -58.56 % (umbral ±50 %).
+BIT,2019,1,VARIACION_ATIPICA,REVISION,-79.66,total_pasivo pasó de 11887.0 (2018-T4) a 2418.0: -79.66 % (umbral ±50 %).
+BIT,2019,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2019,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2019,3,VARIACION_ATIPICA,REVISION,-79.24,total_pasivo pasó de 2004.0 (2019-T2) a 416.0: -79.24 % (umbral ±50 %).
+BIT,2019,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2019,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2020,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2020,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2020,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2020,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2021,1,VARIACION_ATIPICA,REVISION,464.57,total_activo pasó de 4711.0 (2020-T4) a 26597.0: 464.57 % (umbral ±50 %).
+BIT,2021,1,VARIACION_ATIPICA,REVISION,4586.61,total_pasivo pasó de 478.0 (2020-T4) a 22402.0: 4586.61 % (umbral ±50 %).
+BIT,2021,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2021,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2021,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2021,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2022,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2022,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2022,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2022,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2023,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2023,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2023,3,VARIACION_ATIPICA,REVISION,-52.49,total_activo pasó de 12487.0 (2023-T2) a 5932.0: -52.49 % (umbral ±50 %).
+BIT,2023,3,VARIACION_ATIPICA,REVISION,-77.24,total_pasivo pasó de 8366.0 (2023-T2) a 1904.0: -77.24 % (umbral ±50 %).
+BIT,2023,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2023,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2024,1,VARIACION_ATIPICA,REVISION,-85.10,total_pasivo pasó de 1248.0 (2023-T4) a 186.0: -85.10 % (umbral ±50 %).
+BIT,2024,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2024,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2024,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2024,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2025,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2025,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2025,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2025,4,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2026,1,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2026,2,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BIT,2026,3,VARIACION_ATIPICA,REVISION,52.29,total_pasivo pasó de 109.0 (2026-T2) a 166.0: 52.29 % (umbral ±50 %).
+BIT,2026,3,TOTAL_FALTANTE,REVISION,1,Totales nulos o ausentes: total_pasivo_no_corriente.
+BPC,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+BPC,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+BPC,2016,1,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+BPC,2016,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+BPC,2026,2,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2026-T1; no se compara la variación con 2025-T4.
+CJN,2026,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+CJN,2026,3,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+CMI,2026,3,VARIACION_ATIPICA,REVISION,79.12,total_patrimonio pasó de 71387.12 (2026-T2) a 127866.54: 79.12 % (umbral ±50 %).
+COR,2015,1,VARIACION_ATIPICA,REVISION,144.05,total_pasivo pasó de 159518.0 (2014-T4) a 389311.0: 144.05 % (umbral ±50 %).
+COR,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+COR,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+COR,2016,1,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+COR,2017,3,VARIACION_ATIPICA,REVISION,77.77,total_pasivo pasó de 326506.0 (2017-T2) a 580436.0: 77.77 % (umbral ±50 %).
+COR,2021,3,ACTIVO_NEGATIVO,REVISION,-119.00,Cuenta de activo 11600 (Gastos Pagados por Adelantado) con valor negativo -119.00.
+COR,2022,4,ACTIVO_NEGATIVO,REVISION,-3698.00,Cuenta de activo 11400 (Anticipo a Proveedores) con valor negativo -3698.00.
+COR,2023,1,ACTIVO_NEGATIVO,REVISION,-7303.00,Cuenta de activo 11400 (Anticipo a Proveedores) con valor negativo -7303.00.
+COR,2026,3,ACTIVO_NEGATIVO,REVISION,-251.42,Cuenta de activo 1040000 (Anticipo a Proveedores) con valor negativo -251.42.
+DIN,2019,3,ACTIVO_NEGATIVO,REVISION,-1387.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -1387.00.
+DIN,2019,4,ACTIVO_NEGATIVO,REVISION,-1387.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -1387.00.
+DIN,2020,1,ACTIVO_NEGATIVO,REVISION,-5611.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5611.00.
+DIN,2020,2,ACTIVO_NEGATIVO,REVISION,-5611.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5611.00.
+DIN,2020,3,ACTIVO_NEGATIVO,REVISION,-5611.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5611.00.
+DIN,2020,4,ACTIVO_NEGATIVO,REVISION,-5611.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5611.00.
+DIN,2021,1,ACTIVO_NEGATIVO,REVISION,-4214.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -4214.00.
+DIN,2021,2,ACTIVO_NEGATIVO,REVISION,-4214.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -4214.00.
+DIN,2021,3,ACTIVO_NEGATIVO,REVISION,-4214.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -4214.00.
+DIN,2021,4,ACTIVO_NEGATIVO,REVISION,-4214.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -4214.00.
+DIN,2022,2,ACTIVO_NEGATIVO,REVISION,-2569.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2569.00.
+DIN,2022,3,ACTIVO_NEGATIVO,REVISION,-2569.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2569.00.
+DIN,2022,4,ACTIVO_NEGATIVO,REVISION,-2569.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2569.00.
+DIN,2023,1,ACTIVO_NEGATIVO,REVISION,-2581.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2581.00.
+DIN,2023,2,ACTIVO_NEGATIVO,REVISION,-2581.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2581.00.
+DIN,2023,3,ACTIVO_NEGATIVO,REVISION,-2581.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2581.00.
+DIN,2023,4,ACTIVO_NEGATIVO,REVISION,-2581.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -2581.00.
+DIN,2024,1,ACTIVO_NEGATIVO,REVISION,-5369.08,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5369.08.
+DIN,2024,2,ACTIVO_NEGATIVO,REVISION,-5545.31,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5545.31.
+DIN,2024,3,ACTIVO_NEGATIVO,REVISION,-5545.31,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5545.31.
+DIN,2024,4,ACTIVO_NEGATIVO,REVISION,-5545.31,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -5545.31.
+DIN,2025,1,ACTIVO_NEGATIVO,REVISION,-10923.58,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -10923.58.
+DIN,2025,2,ACTIVO_NEGATIVO,REVISION,-10923.58,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -10923.58.
+DIN,2025,3,ACTIVO_NEGATIVO,REVISION,-10923.58,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -10923.58.
+DIN,2025,4,ACTIVO_NEGATIVO,REVISION,-12198.38,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -12198.38.
+DIN,2026,1,ACTIVO_NEGATIVO,REVISION,-11604.75,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -11604.75.
+DIN,2026,2,ACTIVO_NEGATIVO,REVISION,-12566.43,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -12566.43.
+DIN,2026,3,ACTIVO_NEGATIVO,REVISION,-12457.96,Cuenta de activo 1100000 (Cuentas por Cobrar a Largo Plazo) con valor negativo -12457.96.
+EFO,2013,4,VARIACION_ATIPICA,REVISION,57.40,total_pasivo pasó de 190991.0 (2013-T3) a 300612.0: 57.40 % (umbral ±50 %).
+EFO,2023,1,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2022-T4; no se compara la variación con 2022-T3.
+EMT,2024,3,VARIACION_ATIPICA,REVISION,87.09,total_activo pasó de 329263.56 (2024-T2) a 616005.93: 87.09 % (umbral ±50 %).
+EMT,2024,3,VARIACION_ATIPICA,REVISION,213.27,total_pasivo pasó de 122460.63 (2024-T2) a 383634.16: 213.27 % (umbral ±50 %).
+EMT,2026,3,VARIACION_ATIPICA,REVISION,-78.51,total_patrimonio pasó de 177898.74 (2026-T2) a 38222.55: -78.51 % (umbral ±50 %).
+EPA,2014,2,VARIACION_ATIPICA,REVISION,52.01,total_pasivo pasó de 3364701.0 (2014-T1) a 5114845.0: 52.01 % (umbral ±50 %).
+EPA,2026,2,VARIACION_ATIPICA,REVISION,52.69,total_pasivo pasó de 1260329.91 (2026-T1) a 1924366.04: 52.69 % (umbral ±50 %).
+EPE,2015,3,VARIACION_ATIPICA,REVISION,97.03,total_pasivo pasó de 78849.0 (2015-T2) a 155359.0: 97.03 % (umbral ±50 %).
+EPE,2023,4,HUECO_SERIE,REVISION,2,"Sin reporte procesado en 2023-T2, 2023-T3; no se compara la variación con 2023-T1."
+FBF,2026,2,ACTIVO_NEGATIVO,REVISION,-93541.49,Cuenta de activo 1070000 (Otros Activos a Corto Plazo) con valor negativo -93541.49.
+FCA,2018,4,VARIACION_ATIPICA,REVISION,53.94,total_pasivo pasó de 97831.0 (2018-T3) a 150603.0: 53.94 % (umbral ±50 %).
+FCA,2018,4,ACTIVO_NEGATIVO,REVISION,-314.00,Cuenta de activo 12300 (Cuentas por Cobrar a Largo Plazo) con valor negativo -314.00.
+FIN,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+FIN,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+FIN,2019,2,VARIACION_ATIPICA,REVISION,64.79,total_patrimonio pasó de 1004353.0 (2019-T1) a 1655075.0: 64.79 % (umbral ±50 %).
+FIN,2019,3,VARIACION_ATIPICA,REVISION,74.97,total_pasivo pasó de 1118434.0 (2019-T2) a 1956880.0: 74.97 % (umbral ±50 %).
+FIN,2021,2,VARIACION_ATIPICA,REVISION,56.01,total_activo pasó de 3177257.0 (2021-T1) a 4956890.0: 56.01 % (umbral ±50 %).
+FIN,2021,2,VARIACION_ATIPICA,REVISION,113.83,total_pasivo pasó de 1626015.0 (2021-T1) a 3476935.0: 113.83 % (umbral ±50 %).
+FIN,2024,4,VARIACION_ATIPICA,REVISION,-60.18,total_activo pasó de 5176632.65 (2024-T3) a 2061373.45: -60.18 % (umbral ±50 %).
+FIN,2024,4,VARIACION_ATIPICA,REVISION,-53.16,total_pasivo pasó de 2734561.96 (2024-T3) a 1280961.5: -53.16 % (umbral ±50 %).
+FIN,2024,4,VARIACION_ATIPICA,REVISION,-68.04,total_patrimonio pasó de 2442070.69 (2024-T3) a 780411.96: -68.04 % (umbral ±50 %).
+FIN,2025,1,VARIACION_ATIPICA,REVISION,75.77,total_activo pasó de 2061373.45 (2024-T4) a 3623279.61: 75.77 % (umbral ±50 %).
+FIN,2025,1,VARIACION_ATIPICA,REVISION,53.36,total_pasivo pasó de 1280961.5 (2024-T4) a 1964511.68: 53.36 % (umbral ±50 %).
+FIN,2025,1,VARIACION_ATIPICA,REVISION,112.55,total_patrimonio pasó de 780411.96 (2024-T4) a 1658767.93: 112.55 % (umbral ±50 %).
+FIN,2025,2,VARIACION_ATIPICA,REVISION,85.16,total_pasivo pasó de 1964511.68 (2025-T1) a 3637521.1: 85.16 % (umbral ±50 %).
+GNI,2025,4,VARIACION_ATIPICA,REVISION,55.03,total_pasivo pasó de 146322.4 (2025-T3) a 226845.46: 55.03 % (umbral ±50 %).
+GRB,2014,2,VARIACION_ATIPICA,REVISION,63.21,total_pasivo pasó de 573469.0 (2014-T1) a 935935.0: 63.21 % (umbral ±50 %).
+GRB,2015,2,VARIACION_ATIPICA,REVISION,56.79,total_pasivo pasó de 557368.0 (2015-T1) a 873896.0: 56.79 % (umbral ±50 %).
+GRB,2016,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GRB,2018,1,VARIACION_ATIPICA,REVISION,108.42,total_pasivo pasó de 306701.0 (2017-T4) a 639225.0: 108.42 % (umbral ±50 %).
+GRB,2021,1,HUECO_SERIE,REVISION,7,"Sin reporte procesado en 2019-T2, 2019-T3, 2019-T4, 2020-T1, 2020-T2, 2020-T3, 2020-T4; no se compara la variación con 2019-T1."
+GRB,2024,2,HUECO_SERIE,REVISION,5,"Sin reporte procesado en 2023-T1, 2023-T2, 2023-T3, 2023-T4, 2024-T1; no se compara la variación con 2022-T4."
+GUA,2014,1,VARIACION_ATIPICA,REVISION,100.15,total_activo pasó de 2196285.0 (2013-T4) a 4395762.0: 100.15 % (umbral ±50 %).
+GUA,2014,1,VARIACION_ATIPICA,REVISION,94.23,total_pasivo pasó de 905778.0 (2013-T4) a 1759255.0: 94.23 % (umbral ±50 %).
+GUA,2014,1,VARIACION_ATIPICA,REVISION,104.30,total_patrimonio pasó de 1290507.0 (2013-T4) a 2636508.0: 104.30 % (umbral ±50 %).
+GUA,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GUA,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GUA,2016,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GYE,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GYE,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GYE,2016,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GYE,2017,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+GYE,2024,3,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2024-T2; no se compara la variación con 2024-T1.
+HLT,2015,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+HLT,2015,4,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+HLT,2016,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+MSC,2025,2,ACTIVO_NEGATIVO,REVISION,-2485212.00,Cuenta de activo 1240 ((Depreciación Acumulada del Activo Fijo)) con valor negativo -2485212.00.
+MSC,2025,2,ACTIVO_NEGATIVO,REVISION,-57200.00,Cuenta de activo 1260 ((Amortización Acumulada del Activo Intangible)) con valor negativo -57200.00.
+MSC,2025,3,ACTIVO_NEGATIVO,REVISION,-2485128.00,Cuenta de activo 1240 ((Depreciación Acumulada del Activo Fijo)) con valor negativo -2485128.00.
+MSC,2025,3,ACTIVO_NEGATIVO,REVISION,-57200.00,Cuenta de activo 1260 ((Amortización Acumulada del Activo Intangible)) con valor negativo -57200.00.
+NUT,2013,2,VARIACION_ATIPICA,REVISION,130.16,total_activo pasó de 308016.0 (2013-T1) a 708925.0: 130.16 % (umbral ±50 %).
+NUT,2013,2,VARIACION_ATIPICA,REVISION,112.28,total_pasivo pasó de 244128.0 (2013-T1) a 518226.0: 112.28 % (umbral ±50 %).
+NUT,2013,2,VARIACION_ATIPICA,REVISION,198.49,total_patrimonio pasó de 63888.0 (2013-T1) a 190698.0: 198.49 % (umbral ±50 %).
+NUT,2014,2,VARIACION_ATIPICA,REVISION,50.08,total_activo pasó de 615228.0 (2014-T1) a 923307.0: 50.08 % (umbral ±50 %).
+NUT,2014,2,VARIACION_ATIPICA,REVISION,69.91,total_pasivo pasó de 425853.0 (2014-T1) a 723550.0: 69.91 % (umbral ±50 %).
+NUT,2019,2,VARIACION_ATIPICA,REVISION,75.44,total_patrimonio pasó de 264464.0 (2019-T1) a 463966.0: 75.44 % (umbral ±50 %).
+NUT,2021,2,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2021-T1; no se compara la variación con 2020-T4.
+PAR,2023,3,VARIACION_ATIPICA,REVISION,63.76,total_pasivo pasó de 388820.0 (2023-T2) a 636745.0: 63.76 % (umbral ±50 %).
+PIN,2023,3,ACTIVO_NEGATIVO,REVISION,-157.00,Cuenta de activo 12100 (Inversiones a Largo Plazo) con valor negativo -157.00.
+PIN,2023,4,ACTIVO_NEGATIVO,REVISION,-803.00,Cuenta de activo 12100 (Inversiones a Largo Plazo) con valor negativo -803.00.
+PIN,2024,3,VARIACION_ATIPICA,REVISION,107.10,total_pasivo pasó de 11647.86 (2024-T2) a 24123.14: 107.10 % (umbral ±50 %).
+PIN,2026,1,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2025-T4; no se compara la variación con 2025-T3.
+PLR,2013,3,VARIACION_ATIPICA,REVISION,-52.39,total_pasivo pasó de 133939.0 (2013-T2) a 63764.0: -52.39 % (umbral ±50 %).
+PLR,2017,4,VARIACION_ATIPICA,REVISION,74.15,total_pasivo pasó de 52725.0 (2017-T3) a 91823.0: 74.15 % (umbral ±50 %).
+PLR,2018,2,VARIACION_ATIPICA,REVISION,65.99,total_pasivo pasó de 93809.0 (2018-T1) a 155713.0: 65.99 % (umbral ±50 %).
+PLR,2019,2,VARIACION_ATIPICA,REVISION,99.75,total_pasivo pasó de 81011.0 (2019-T1) a 161822.0: 99.75 % (umbral ±50 %).
+PLR,2021,2,VARIACION_ATIPICA,REVISION,50.16,total_pasivo pasó de 166328.0 (2021-T1) a 249751.0: 50.16 % (umbral ±50 %).
+PLR,2024,2,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2024-T1; no se compara la variación con 2023-T4.
+PLR,2024,3,VARIACION_ATIPICA,REVISION,82.28,total_pasivo pasó de 107385.71 (2024-T2) a 195747.86: 82.28 % (umbral ±50 %).
+POL,2019,3,VARIACION_ATIPICA,REVISION,61.37,total_patrimonio pasó de 138691.0 (2019-T2) a 223800.0: 61.37 % (umbral ±50 %).
+PTF,2026,3,VARIACION_ATIPICA,REVISION,54.21,total_patrimonio pasó de 102035.49 (2026-T2) a 157353.9: 54.21 % (umbral ±50 %).
+SOF,2022,3,HUECO_SERIE,REVISION,2,"Sin reporte procesado en 2022-T1, 2022-T2; no se compara la variación con 2021-T4."
+TCB,2023,1,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2022-T4; no se compara la variación con 2022-T3.
+TCB,2024,2,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2024-T1; no se compara la variación con 2023-T4.
+TDE,2020,4,ACTIVO_NEGATIVO,REVISION,-2448.00,Cuenta de activo 12200 (Inversiones en Empresas Relacionadas y/o Vinculadas) con valor negativo -2448.00.
+TDE,2021,1,ACTIVO_NEGATIVO,REVISION,-2448.00,Cuenta de activo 12200 (Inversiones en Empresas Relacionadas y/o Vinculadas) con valor negativo -2448.00.
+TDE,2021,2,ACTIVO_NEGATIVO,REVISION,-2448.00,Cuenta de activo 12200 (Inversiones en Empresas Relacionadas y/o Vinculadas) con valor negativo -2448.00.
+TRD,2017,2,TOTAL_FALTANTE,REVISION,4,"Totales nulos o ausentes: total_activo_corriente, total_activo_no_corriente, total_pasivo_corriente, total_pasivo_no_corriente."
+TYS,2023,1,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2022-T4; no se compara la variación con 2022-T3.
+VAH,2013,2,VARIACION_ATIPICA,REVISION,123.95,total_pasivo pasó de 27490.0 (2013-T1) a 61565.0: 123.95 % (umbral ±50 %).
+VAH,2016,1,VARIACION_ATIPICA,REVISION,57.78,total_pasivo pasó de 50491.0 (2015-T4) a 79664.0: 57.78 % (umbral ±50 %).
+VAH,2019,1,VARIACION_ATIPICA,REVISION,78.75,total_pasivo pasó de 47190.0 (2018-T4) a 84353.0: 78.75 % (umbral ±50 %).
+VAH,2019,2,VARIACION_ATIPICA,REVISION,-50.05,total_pasivo pasó de 84353.0 (2019-T1) a 42133.0: -50.05 % (umbral ±50 %).
+VAH,2020,1,VARIACION_ATIPICA,REVISION,63.82,total_pasivo pasó de 33704.0 (2019-T4) a 55213.0: 63.82 % (umbral ±50 %).
+VAH,2020,4,VARIACION_ATIPICA,REVISION,71.37,total_pasivo pasó de 38347.0 (2020-T3) a 65714.0: 71.37 % (umbral ±50 %).
+VAH,2022,1,VARIACION_ATIPICA,REVISION,84.80,total_pasivo pasó de 28098.0 (2021-T4) a 51926.0: 84.80 % (umbral ±50 %).
+VAH,2022,4,VARIACION_ATIPICA,REVISION,884.80,total_pasivo pasó de 29616.0 (2022-T3) a 291657.0: 884.80 % (umbral ±50 %).
+VAH,2023,3,VARIACION_ATIPICA,REVISION,-89.66,total_pasivo pasó de 310983.0 (2023-T2) a 32169.0: -89.66 % (umbral ±50 %).
+VAH,2024,2,HUECO_SERIE,REVISION,1,Sin reporte procesado en 2024-T1; no se compara la variación con 2023-T4.
+VAH,2024,3,VARIACION_ATIPICA,REVISION,68.55,total_pasivo pasó de 97607.78 (2024-T2) a 164514.23: 68.55 % (umbral ±50 %).
+VAH,2024,4,VARIACION_ATIPICA,REVISION,-78.74,total_pasivo pasó de 164514.23 (2024-T3) a 34970.07: -78.74 % (umbral ±50 %).
+VAH,2025,1,VARIACION_ATIPICA,REVISION,131.83,total_pasivo pasó de 34970.07 (2024-T4) a 81069.85: 131.83 % (umbral ±50 %).
+VAH,2025,2,VARIACION_ATIPICA,REVISION,-57.48,total_pasivo pasó de 81069.85 (2025-T1) a 34469.74: -57.48 % (umbral ±50 %).
+VAH,2025,3,VARIACION_ATIPICA,REVISION,103.99,total_pasivo pasó de 34469.74 (2025-T2) a 70313.58: 103.99 % (umbral ±50 %).
+VAH,2026,2,VARIACION_ATIPICA,REVISION,185.74,total_pasivo pasó de 54489.11 (2026-T1) a 155694.67: 185.74 % (umbral ±50 %).
+VAH,2026,3,VARIACION_ATIPICA,REVISION,92.78,total_pasivo pasó de 155694.67 (2026-T2) a 300147.68: 92.78 % (umbral ±50 %).

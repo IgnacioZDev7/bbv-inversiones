@@ -19,6 +19,14 @@ CAMPOS_PASIVO_Y_PATRIMONIO = (
 # (11100, 1010000, 1110...).
 PREFIJO_CUENTAS_ACTIVO = '1'
 
+# Tolerancia por redondeos en la ecuación contable (en la unidad del reporte).
+TOLERANCIA_CONTABLE = 1
+
+
+def descuadre_contable(activo, pasivo, patrimonio):
+    """Activo − (Pasivo + Patrimonio); cero en un balance cuadrado."""
+    return activo - (pasivo + patrimonio)
+
 
 class DataCleaner:
     def __init__(self, multiplier=1):
@@ -47,7 +55,7 @@ class DataCleaner:
         patrimonio = cleaned.get('total_patrimonio')
         if None in (activo, pasivo, patrimonio) or pasivo >= 0 or patrimonio >= 0:
             return []
-        if abs(activo + pasivo + patrimonio) > 1:
+        if abs(activo + pasivo + patrimonio) > TOLERANCIA_CONTABLE:
             return []
         for campo in CAMPOS_PASIVO_Y_PATRIMONIO:
             if cleaned.get(campo) is not None:
@@ -92,13 +100,9 @@ class DataCleaner:
             total_pasivo is not None and
             total_patrimonio is not None
         ):
-            diferencia = abs(
-                total_activo -
-                (total_pasivo + total_patrimonio)
-            )
+            diferencia = abs(descuadre_contable(total_activo, total_pasivo, total_patrimonio))
 
-            # Tolerancia para redondeos
-            if diferencia > 1:
+            if diferencia > TOLERANCIA_CONTABLE:
                 return {
                     'success': False,
                     'error': (
