@@ -1,0 +1,282 @@
+{
+  "version": "v1",
+  "fecha_entrenamiento": "2026-12-06T02:16:03",
+  "origen_entrenamiento": "2025-T4",
+  "datos_hasta": "2025-T4",
+  "arquitectura": {
+    "tipo": "mlp",
+    "descripcion": "MLP: rezagos aplanados + extras -> 2 capas ocultas ReLU + dropout -> H*3",
+    "oculto": 64,
+    "entradas": {
+      "rezagos": "6 x 3 variaciones logarítmicas (activo, pasivo, patrimonio)",
+      "extras": "trimestre del año del primer trimestre pronosticado (one-hot 4) + sector (one-hot)"
+    },
+    "salidas": "4 horizontes x 3 variables (pronóstico directo)"
+  },
+  "hiperparametros": {
+    "tipo": "mlp",
+    "ventana": 6,
+    "oculto": 64,
+    "dropout": 0.1,
+    "tasa_aprendizaje": 0.001,
+    "decaimiento_pesos": 0.0001,
+    "tamano_lote": 128,
+    "epocas_maximas": 300,
+    "paciencia": 30,
+    "perdida": "L1 enmascarada sobre objetivos escalados",
+    "recorte_entrada": 5.0
+  },
+  "ventana": 6,
+  "horizonte": 4,
+  "variables": [
+    "activo",
+    "pasivo",
+    "patrimonio"
+  ],
+  "sectores": [
+    "Agroindustrial",
+    "Comercio",
+    "Construcción",
+    "Eléctricas",
+    "Industrial",
+    "Minero",
+    "Municipios",
+    "Petroleras",
+    "Servicios",
+    "Transporte"
+  ],
+  "semillas": [
+    20261206,
+    20261207,
+    20261208
+  ],
+  "epocas_por_semilla": [
+    21,
+    31,
+    48
+  ],
+  "puntaje_validacion_interna": 0.048384385528422724,
+  "criterio_seleccion": "mínimo MAE medio de la variación (celdas h x variable) en la validación interna O-3..O",
+  "n_ventanas_entrenamiento": 1412,
+  "escalado": "robusto por variable (mediana, IQR/1.349), ajustado solo con entrenamiento",
+  "incertidumbre": {
+    "metodo": "cuantiles 10/90 de residuos acumulados (suma de variaciones 1..h) en la validación interna",
+    "bandas": {
+      "1": {
+        "activo": {
+          "acumulado": [
+            -0.039672804928305994,
+            0.07041176890376723
+          ],
+          "paso": [
+            -0.039672804928305994,
+            0.07041176890376723
+          ],
+          "n": 147
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.09871467329607897,
+            0.12147567896280266
+          ],
+          "paso": [
+            -0.09871467329607897,
+            0.12147567896280266
+          ],
+          "n": 147
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.03748609697866928,
+            0.06318870040944119
+          ],
+          "paso": [
+            -0.03748609697866928,
+            0.06318870040944119
+          ],
+          "n": 147
+        }
+      },
+      "2": {
+        "activo": {
+          "acumulado": [
+            -0.04152547783195193,
+            0.10567571712575557
+          ],
+          "paso": [
+            -0.03539671109202884,
+            0.08141655101192731
+          ],
+          "n": 108
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.12571878416174997,
+            0.16534794675555792
+          ],
+          "paso": [
+            -0.09898228970536403,
+            0.1188469213938848
+          ],
+          "n": 108
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.034373061377073744,
+            0.11197906706185738
+          ],
+          "paso": [
+            -0.02740795675017184,
+            0.06974178784123615
+          ],
+          "n": 108
+        }
+      },
+      "3": {
+        "activo": {
+          "acumulado": [
+            -0.0630646721758406,
+            0.18640399505455016
+          ],
+          "paso": [
+            -0.04143623889396411,
+            0.053290134908157226
+          ],
+          "n": 71
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.14111807120832792,
+            0.2212873018359185
+          ],
+          "paso": [
+            -0.09710742258665171,
+            0.08568265510233411
+          ],
+          "n": 71
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.030944192370433873,
+            0.15383198573031576
+          ],
+          "paso": [
+            -0.022462325207303097,
+            0.07765569867082356
+          ],
+          "n": 71
+        }
+      },
+      "4": {
+        "activo": {
+          "acumulado": [
+            -0.07636102471295075,
+            0.18314125416527574
+          ],
+          "paso": [
+            -0.04761316580896439,
+            0.06824235461368319
+          ],
+          "n": 35
+        },
+        "pasivo": {
+          "acumulado": [
+            -0.15414313353445494,
+            0.2795847343837382
+          ],
+          "paso": [
+            -0.07853220816876832,
+            0.10998455674804716
+          ],
+          "n": 35
+        },
+        "patrimonio": {
+          "acumulado": [
+            -0.03154635649358485,
+            0.16230429942148947
+          ],
+          "paso": [
+            -0.02736419770820582,
+            0.066261998537169
+          ],
+          "n": 35
+        }
+      }
+    }
+  },
+  "snapshot": {
+    "ruta": "backend/data/proyeccion/snapshot_reportes_procesados.csv",
+    "sha256": "2c5b40491d279aa500739cdec9734950eaf512ed041e19db3008a6ec3d6c2433"
+  },
+  "universo": {
+    "excluidas": [
+      "BIT",
+      "CJN"
+    ],
+    "no_evaluadas_2026": [
+      "AGU",
+      "MSC"
+    ],
+    "empresas": [
+      "AGU",
+      "BPC",
+      "CMI",
+      "COR",
+      "CTM",
+      "DIN",
+      "DMT",
+      "DTC",
+      "EEO",
+      "EFO",
+      "ELF",
+      "ELP",
+      "EMT",
+      "EPA",
+      "EPE",
+      "FAN",
+      "FBF",
+      "FCA",
+      "FCZ",
+      "FIN",
+      "GNI",
+      "GRB",
+      "GUA",
+      "GYE",
+      "HLT",
+      "ICT",
+      "IEL",
+      "IOL",
+      "ITA",
+      "JSF",
+      "MDS",
+      "MSC",
+      "MSL",
+      "NIB",
+      "NUT",
+      "NXS",
+      "PAR",
+      "PCH",
+      "PIN",
+      "PLR",
+      "POL",
+      "PTF",
+      "SBC",
+      "SOF",
+      "TAE",
+      "TCB",
+      "TDE",
+      "TRD",
+      "TSM",
+      "TYS",
+      "VAH",
+      "VID"
+    ]
+  },
+  "versiones": {
+    "python": "3.11.8",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.4.4",
+    "pandas": "3.0.2",
+    "matplotlib": "3.11.2"
+  }
+}

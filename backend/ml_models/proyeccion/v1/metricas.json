@@ -1,0 +1,3796 @@
+{
+  "criterio": "docs/ml/criterio_aceptacion.md",
+  "veredicto": {
+    "cumple": false,
+    "principal": "2025-T4",
+    "gana_principal": true,
+    "robustez_ganados": 1,
+    "robustez_total": 3,
+    "detalle": {
+      "2025-T4": {
+        "mae_red": 0.05056502565633245,
+        "mejor_referencia": "naive",
+        "mae_mejor_referencia": 0.05277575353282888,
+        "mejora": true
+      },
+      "2022-T4": {
+        "mae_red": 0.05513594661369677,
+        "mejor_referencia": "naive",
+        "mae_mejor_referencia": 0.05508859469841177,
+        "mejora": false
+      },
+      "2023-T4": {
+        "mae_red": 0.0435528586389336,
+        "mejor_referencia": "naive",
+        "mae_mejor_referencia": 0.04215623148238379,
+        "mejora": false
+      },
+      "2024-T4": {
+        "mae_red": 0.05071830702469444,
+        "mejor_referencia": "naive",
+        "mae_mejor_referencia": 0.0525534918796953,
+        "mejora": true
+      }
+    }
+  },
+  "snapshot_sha256": "2c5b40491d279aa500739cdec9734950eaf512ed041e19db3008a6ec3d6c2433",
+  "datos": {
+    "ruta_snapshot": "backend/data/proyeccion/snapshot_reportes_procesados.csv",
+    "hash": "2c5b40491d279aa500739cdec9734950eaf512ed041e19db3008a6ec3d6c2433",
+    "reportes_snapshot": 2013,
+    "reportes_universo": 1970,
+    "n_empresas": 52,
+    "n_sectores": 10,
+    "sectores": [
+      "Agroindustrial",
+      "Comercio",
+      "Construcción",
+      "Eléctricas",
+      "Industrial",
+      "Minero",
+      "Municipios",
+      "Petroleras",
+      "Servicios",
+      "Transporte"
+    ],
+    "primer_trimestre": "2013-T1",
+    "ultimo_trimestre": "2026-T3",
+    "huecos": 26,
+    "no_positivas": {
+      "activo": 0,
+      "pasivo": 0,
+      "patrimonio": 0
+    },
+    "variaciones_validas": 1904,
+    "ventana_maxima": 6
+  },
+  "origenes": {
+    "2025-T4": {
+      "seleccion": [
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o32",
+          "puntaje_validacion": 0.0501824737888967,
+          "epocas_por_semilla": [
+            32,
+            113,
+            37
+          ],
+          "n_ventanas_entrenamiento_interno": 1361,
+          "n_ventanas_validacion": 163
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o64",
+          "puntaje_validacion": 0.050190057285024105,
+          "epocas_por_semilla": [
+            19,
+            18,
+            30
+          ],
+          "n_ventanas_entrenamiento_interno": 1361,
+          "n_ventanas_validacion": 163
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o32",
+          "puntaje_validacion": 0.04856456781450066,
+          "epocas_por_semilla": [
+            23,
+            57,
+            43
+          ],
+          "n_ventanas_entrenamiento_interno": 1265,
+          "n_ventanas_validacion": 147
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o64",
+          "puntaje_validacion": 0.048384385528422724,
+          "epocas_por_semilla": [
+            21,
+            31,
+            48
+          ],
+          "n_ventanas_entrenamiento_interno": 1265,
+          "n_ventanas_validacion": 147
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o16",
+          "puntaje_validacion": 0.050318214190774285,
+          "epocas_por_semilla": [
+            64,
+            22,
+            40
+          ],
+          "n_ventanas_entrenamiento_interno": 1361,
+          "n_ventanas_validacion": 163
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o32",
+          "puntaje_validacion": 0.05042893521375547,
+          "epocas_por_semilla": [
+            30,
+            33,
+            30
+          ],
+          "n_ventanas_entrenamiento_interno": 1361,
+          "n_ventanas_validacion": 163
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o16",
+          "puntaje_validacion": 0.04897580975162418,
+          "epocas_por_semilla": [
+            43,
+            101,
+            56
+          ],
+          "n_ventanas_entrenamiento_interno": 1265,
+          "n_ventanas_validacion": 147
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o32",
+          "puntaje_validacion": 0.04876285243501808,
+          "epocas_por_semilla": [
+            49,
+            53,
+            35
+          ],
+          "n_ventanas_entrenamiento_interno": 1265,
+          "n_ventanas_validacion": 147
+        }
+      ],
+      "elegido": "mlp_v6_o64",
+      "mejor_por_familia": {
+        "mlp": "mlp_v6_o64",
+        "gru": "gru_v6_o32"
+      },
+      "n_ventanas_entrenamiento_final": {
+        "mlp": 1412,
+        "gru": 1412
+      },
+      "empresas_evaluadas": [
+        "BPC",
+        "CMI",
+        "COR",
+        "CTM",
+        "DIN",
+        "DMT",
+        "EEO",
+        "EFO",
+        "ELF",
+        "ELP",
+        "EMT",
+        "EPA",
+        "EPE",
+        "FBF",
+        "FCA",
+        "FIN",
+        "GNI",
+        "GRB",
+        "GUA",
+        "HLT",
+        "ICT",
+        "IEL",
+        "IOL",
+        "ITA",
+        "JSF",
+        "NIB",
+        "NUT",
+        "NXS",
+        "PAR",
+        "PCH",
+        "PLR",
+        "POL",
+        "PTF",
+        "SBC",
+        "SOF",
+        "TAE",
+        "TCB",
+        "TDE",
+        "TRD",
+        "TYS",
+        "VAH",
+        "VID"
+      ],
+      "mae_variacion_h1_promedio": {
+        "red": 0.05056502565633245,
+        "mlp": 0.05056502565633245,
+        "gru": 0.05087240836968316,
+        "naive": 0.05277575353282888,
+        "naive_estacional": 0.07089713630814497,
+        "promedio_4": 0.06165251774647188
+      },
+      "metricas": {
+        "red": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03692146257450263,
+              "n_variacion": 41,
+              "mae_nivel_bs": 62815689.57440702,
+              "smape_nivel": 3.690503227380199,
+              "n_nivel": 41,
+              "cobertura_banda": 0.7560975609756098
+            },
+            "pasivo": {
+              "mae_variacion": 0.0654458499934236,
+              "n_variacion": 41,
+              "mae_nivel_bs": 58319626.286772855,
+              "smape_nivel": 6.536094058147107,
+              "n_nivel": 41,
+              "cobertura_banda": 0.8536585365853658
+            },
+            "patrimonio": {
+              "mae_variacion": 0.049327764401071145,
+              "n_variacion": 41,
+              "mae_nivel_bs": 49528344.1837038,
+              "smape_nivel": 4.925959801381759,
+              "n_nivel": 41,
+              "cobertura_banda": 0.6341463414634146
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06127342759564323,
+              "n_variacion": 41,
+              "mae_nivel_bs": 161560082.79276493,
+              "smape_nivel": 6.9887597305844995,
+              "n_nivel": 42,
+              "cobertura_banda": 0.5952380952380952
+            },
+            "pasivo": {
+              "mae_variacion": 0.1238140918145102,
+              "n_variacion": 41,
+              "mae_nivel_bs": 111332071.47626345,
+              "smape_nivel": 13.277142377238205,
+              "n_nivel": 42,
+              "cobertura_banda": 0.7142857142857143
+            },
+            "patrimonio": {
+              "mae_variacion": 0.07325679461149644,
+              "n_variacion": 41,
+              "mae_nivel_bs": 76257996.82903776,
+              "smape_nivel": 8.51455723727373,
+              "n_nivel": 42,
+              "cobertura_banda": 0.6190476190476191
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.05939722603559682,
+              "n_variacion": 41,
+              "mae_nivel_bs": 300254319.1505196,
+              "smape_nivel": 11.445086876372685,
+              "n_nivel": 41,
+              "cobertura_banda": 0.6341463414634146
+            },
+            "pasivo": {
+              "mae_variacion": 0.0939853848776807,
+              "n_variacion": 41,
+              "mae_nivel_bs": 171971462.17874467,
+              "smape_nivel": 18.643743728844004,
+              "n_nivel": 41,
+              "cobertura_banda": 0.7073170731707317
+            },
+            "patrimonio": {
+              "mae_variacion": 0.12983212341186764,
+              "n_variacion": 41,
+              "mae_nivel_bs": 160493476.51917684,
+              "smape_nivel": 17.221148527867715,
+              "n_nivel": 41,
+              "cobertura_banda": 0.4878048780487805
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        },
+        "mlp": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03692146257450263,
+              "n_variacion": 41,
+              "mae_nivel_bs": 62815689.57440702,
+              "smape_nivel": 3.690503227380199,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.0654458499934236,
+              "n_variacion": 41,
+              "mae_nivel_bs": 58319626.286772855,
+              "smape_nivel": 6.536094058147107,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.049327764401071145,
+              "n_variacion": 41,
+              "mae_nivel_bs": 49528344.1837038,
+              "smape_nivel": 4.925959801381759,
+              "n_nivel": 41
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06127342759564323,
+              "n_variacion": 41,
+              "mae_nivel_bs": 161560082.79276493,
+              "smape_nivel": 6.9887597305844995,
+              "n_nivel": 42
+            },
+            "pasivo": {
+              "mae_variacion": 0.1238140918145102,
+              "n_variacion": 41,
+              "mae_nivel_bs": 111332071.47626345,
+              "smape_nivel": 13.277142377238205,
+              "n_nivel": 42
+            },
+            "patrimonio": {
+              "mae_variacion": 0.07325679461149644,
+              "n_variacion": 41,
+              "mae_nivel_bs": 76257996.82903776,
+              "smape_nivel": 8.51455723727373,
+              "n_nivel": 42
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.05939722603559682,
+              "n_variacion": 41,
+              "mae_nivel_bs": 300254319.1505196,
+              "smape_nivel": 11.445086876372685,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.0939853848776807,
+              "n_variacion": 41,
+              "mae_nivel_bs": 171971462.17874467,
+              "smape_nivel": 18.643743728844004,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.12983212341186764,
+              "n_variacion": 41,
+              "mae_nivel_bs": 160493476.51917684,
+              "smape_nivel": 17.221148527867715,
+              "n_nivel": 41
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        },
+        "gru": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.035695841326769256,
+              "n_variacion": 41,
+              "mae_nivel_bs": 61307309.44601638,
+              "smape_nivel": 3.567902867743803,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.06308202776258778,
+              "n_variacion": 41,
+              "mae_nivel_bs": 58067064.64518962,
+              "smape_nivel": 6.299713915408102,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05383935601969244,
+              "n_variacion": 41,
+              "mae_nivel_bs": 56164303.65449101,
+              "smape_nivel": 5.374194350653763,
+              "n_nivel": 41
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06106337602234526,
+              "n_variacion": 41,
+              "mae_nivel_bs": 166384374.0081973,
+              "smape_nivel": 7.030251312465803,
+              "n_nivel": 42
+            },
+            "pasivo": {
+              "mae_variacion": 0.12495891806576427,
+              "n_variacion": 41,
+              "mae_nivel_bs": 112749599.7832297,
+              "smape_nivel": 12.985838730434399,
+              "n_nivel": 42
+            },
+            "patrimonio": {
+              "mae_variacion": 0.07284951424591604,
+              "n_variacion": 41,
+              "mae_nivel_bs": 76496655.40071556,
+              "smape_nivel": 8.801450695982375,
+              "n_nivel": 42
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.06119189669671938,
+              "n_variacion": 41,
+              "mae_nivel_bs": 298081710.4701419,
+              "smape_nivel": 11.42146388282005,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.09976047232877605,
+              "n_variacion": 41,
+              "mae_nivel_bs": 175885746.95130193,
+              "smape_nivel": 18.5496514763464,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.12888773742611867,
+              "n_variacion": 41,
+              "mae_nivel_bs": 152020276.442474,
+              "smape_nivel": 16.84873853061036,
+              "n_nivel": 41
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        },
+        "naive": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03778613602463307,
+              "n_variacion": 41,
+              "mae_nivel_bs": 67674291.7073171,
+              "smape_nivel": 3.777070003325711,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.06827289306470279,
+              "n_variacion": 41,
+              "mae_nivel_bs": 59868499.75609756,
+              "smape_nivel": 6.81833141482377,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05226823150915078,
+              "n_variacion": 41,
+              "mae_nivel_bs": 54870674.87804878,
+              "smape_nivel": 5.218817239854009,
+              "n_nivel": 41
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06197710345690113,
+              "n_variacion": 41,
+              "mae_nivel_bs": 181771264.52380955,
+              "smape_nivel": 7.5968093763801345,
+              "n_nivel": 42
+            },
+            "pasivo": {
+              "mae_variacion": 0.12619590076413204,
+              "n_variacion": 41,
+              "mae_nivel_bs": 122422214.28571428,
+              "smape_nivel": 13.863137051474045,
+              "n_nivel": 42
+            },
+            "patrimonio": {
+              "mae_variacion": 0.07813955942164454,
+              "n_variacion": 41,
+              "mae_nivel_bs": 77940344.76190476,
+              "smape_nivel": 8.591298365245471,
+              "n_nivel": 42
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.06900663243918209,
+              "n_variacion": 41,
+              "mae_nivel_bs": 320802190.24390244,
+              "smape_nivel": 12.377430990601027,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.10228037623173966,
+              "n_variacion": 41,
+              "mae_nivel_bs": 183343728.29268292,
+              "smape_nivel": 19.582653014564283,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.13957592246113926,
+              "n_variacion": 41,
+              "mae_nivel_bs": 171345197.31707317,
+              "smape_nivel": 18.212946575614822,
+              "n_nivel": 41
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        },
+        "naive_estacional": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.05435661391554044,
+              "n_variacion": 41,
+              "mae_nivel_bs": 156642910.27166945,
+              "smape_nivel": 5.384532340218901,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.09879035125672837,
+              "n_variacion": 41,
+              "mae_nivel_bs": 109438093.77553786,
+              "smape_nivel": 9.785933699501182,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.059544443752166075,
+              "n_variacion": 41,
+              "mae_nivel_bs": 91819050.42360136,
+              "smape_nivel": 5.89594079200843,
+              "n_nivel": 41
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06707992396995487,
+              "n_variacion": 41,
+              "mae_nivel_bs": 303303860.87863666,
+              "smape_nivel": 8.860512357946568,
+              "n_nivel": 42
+            },
+            "pasivo": {
+              "mae_variacion": 0.15044933849230427,
+              "n_variacion": 41,
+              "mae_nivel_bs": 232806176.69074693,
+              "smape_nivel": 16.30266886047905,
+              "n_nivel": 42
+            },
+            "patrimonio": {
+              "mae_variacion": 0.080618751527499,
+              "n_variacion": 41,
+              "mae_nivel_bs": 127344073.47357495,
+              "smape_nivel": 11.182091317305439,
+              "n_nivel": 42
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.060309134096171335,
+              "n_variacion": 41,
+              "mae_nivel_bs": 401865721.35172856,
+              "smape_nivel": 12.669766474151405,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.10094731493801559,
+              "n_variacion": 41,
+              "mae_nivel_bs": 296091091.7464086,
+              "smape_nivel": 23.114858511330404,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.1250381494082455,
+              "n_variacion": 41,
+              "mae_nivel_bs": 185408748.12319866,
+              "smape_nivel": 19.35994717162376,
+              "n_nivel": 41
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        },
+        "promedio_4": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.044242261414884104,
+              "n_variacion": 41,
+              "mae_nivel_bs": 99210393.44666304,
+              "smape_nivel": 4.417591661698873,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.07868802171512561,
+              "n_variacion": 41,
+              "mae_nivel_bs": 84755532.36981627,
+              "smape_nivel": 7.848700561005486,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.062027270109405945,
+              "n_variacion": 41,
+              "mae_nivel_bs": 54470061.98614755,
+              "smape_nivel": 6.188136744772442,
+              "n_nivel": 41
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.05954802988628075,
+              "n_variacion": 41,
+              "mae_nivel_bs": 192248109.94462103,
+              "smape_nivel": 7.8483561617664135,
+              "n_nivel": 42
+            },
+            "pasivo": {
+              "mae_variacion": 0.12440012300760805,
+              "n_variacion": 41,
+              "mae_nivel_bs": 109284755.5224572,
+              "smape_nivel": 13.787228772387797,
+              "n_nivel": 42
+            },
+            "patrimonio": {
+              "mae_variacion": 0.08443537284644849,
+              "n_variacion": 41,
+              "mae_nivel_bs": 103035672.60353084,
+              "smape_nivel": 10.739872988939258,
+              "n_nivel": 42
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.06459930864140974,
+              "n_variacion": 41,
+              "mae_nivel_bs": 348858334.32600284,
+              "smape_nivel": 11.516889008183897,
+              "n_nivel": 41
+            },
+            "pasivo": {
+              "mae_variacion": 0.11205298180111391,
+              "n_variacion": 41,
+              "mae_nivel_bs": 234034314.59154403,
+              "smape_nivel": 21.08383741815828,
+              "n_nivel": 41
+            },
+            "patrimonio": {
+              "mae_variacion": 0.13167047608817678,
+              "n_variacion": 41,
+              "mae_nivel_bs": 177951809.82419127,
+              "smape_nivel": 18.352792699395128,
+              "n_nivel": 41
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "pasivo": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            },
+            "patrimonio": {
+              "mae_variacion": null,
+              "n_variacion": 0,
+              "mae_nivel_bs": null,
+              "smape_nivel": null,
+              "n_nivel": 0
+            }
+          }
+        }
+      },
+      "bandas_red": {
+        "1": {
+          "activo": {
+            "acumulado": [
+              -0.039672804928305994,
+              0.07041176890376723
+            ],
+            "paso": [
+              -0.039672804928305994,
+              0.07041176890376723
+            ],
+            "n": 147
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.09871467329607897,
+              0.12147567896280266
+            ],
+            "paso": [
+              -0.09871467329607897,
+              0.12147567896280266
+            ],
+            "n": 147
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.03748609697866928,
+              0.06318870040944119
+            ],
+            "paso": [
+              -0.03748609697866928,
+              0.06318870040944119
+            ],
+            "n": 147
+          }
+        },
+        "2": {
+          "activo": {
+            "acumulado": [
+              -0.04152547783195193,
+              0.10567571712575557
+            ],
+            "paso": [
+              -0.03539671109202884,
+              0.08141655101192731
+            ],
+            "n": 108
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.12571878416174997,
+              0.16534794675555792
+            ],
+            "paso": [
+              -0.09898228970536403,
+              0.1188469213938848
+            ],
+            "n": 108
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.034373061377073744,
+              0.11197906706185738
+            ],
+            "paso": [
+              -0.02740795675017184,
+              0.06974178784123615
+            ],
+            "n": 108
+          }
+        },
+        "3": {
+          "activo": {
+            "acumulado": [
+              -0.0630646721758406,
+              0.18640399505455016
+            ],
+            "paso": [
+              -0.04143623889396411,
+              0.053290134908157226
+            ],
+            "n": 71
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.14111807120832792,
+              0.2212873018359185
+            ],
+            "paso": [
+              -0.09710742258665171,
+              0.08568265510233411
+            ],
+            "n": 71
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.030944192370433873,
+              0.15383198573031576
+            ],
+            "paso": [
+              -0.022462325207303097,
+              0.07765569867082356
+            ],
+            "n": 71
+          }
+        },
+        "4": {
+          "activo": {
+            "acumulado": [
+              -0.07636102471295075,
+              0.18314125416527574
+            ],
+            "paso": [
+              -0.04761316580896439,
+              0.06824235461368319
+            ],
+            "n": 35
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.15414313353445494,
+              0.2795847343837382
+            ],
+            "paso": [
+              -0.07853220816876832,
+              0.10998455674804716
+            ],
+            "n": 35
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.03154635649358485,
+              0.16230429942148947
+            ],
+            "paso": [
+              -0.02736419770820582,
+              0.066261998537169
+            ],
+            "n": 35
+          }
+        }
+      }
+    },
+    "2022-T4": {
+      "seleccion": [
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o32",
+          "puntaje_validacion": 0.05305271157934934,
+          "epocas_por_semilla": [
+            9,
+            14,
+            13
+          ],
+          "n_ventanas_entrenamiento_interno": 923,
+          "n_ventanas_validacion": 153
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o64",
+          "puntaje_validacion": 0.05296011966713051,
+          "epocas_por_semilla": [
+            4,
+            7,
+            7
+          ],
+          "n_ventanas_entrenamiento_interno": 923,
+          "n_ventanas_validacion": 153
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o32",
+          "puntaje_validacion": 0.052485482803575005,
+          "epocas_por_semilla": [
+            7,
+            8,
+            9
+          ],
+          "n_ventanas_entrenamiento_interno": 844,
+          "n_ventanas_validacion": 144
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o64",
+          "puntaje_validacion": 0.05250520222531722,
+          "epocas_por_semilla": [
+            6,
+            4,
+            1
+          ],
+          "n_ventanas_entrenamiento_interno": 844,
+          "n_ventanas_validacion": 144
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o16",
+          "puntaje_validacion": 0.05281441324087119,
+          "epocas_por_semilla": [
+            26,
+            27,
+            19
+          ],
+          "n_ventanas_entrenamiento_interno": 923,
+          "n_ventanas_validacion": 153
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o32",
+          "puntaje_validacion": 0.05298721098433457,
+          "epocas_por_semilla": [
+            9,
+            14,
+            13
+          ],
+          "n_ventanas_entrenamiento_interno": 923,
+          "n_ventanas_validacion": 153
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o16",
+          "puntaje_validacion": 0.05229543249229366,
+          "epocas_por_semilla": [
+            71,
+            22,
+            21
+          ],
+          "n_ventanas_entrenamiento_interno": 844,
+          "n_ventanas_validacion": 144
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o32",
+          "puntaje_validacion": 0.052435648718341686,
+          "epocas_por_semilla": [
+            8,
+            21,
+            25
+          ],
+          "n_ventanas_entrenamiento_interno": 844,
+          "n_ventanas_validacion": 144
+        }
+      ],
+      "elegido": "gru_v6_o16",
+      "mejor_por_familia": {
+        "mlp": "mlp_v6_o32",
+        "gru": "gru_v6_o16"
+      },
+      "n_ventanas_entrenamiento_final": {
+        "mlp": 988,
+        "gru": 988
+      },
+      "empresas_evaluadas": [
+        "BPC",
+        "CMI",
+        "COR",
+        "CTM",
+        "DIN",
+        "DMT",
+        "EEO",
+        "ELF",
+        "ELP",
+        "EPA",
+        "EPE",
+        "FCA",
+        "FIN",
+        "GNI",
+        "GRB",
+        "GUA",
+        "GYE",
+        "HLT",
+        "ICT",
+        "IEL",
+        "IOL",
+        "ITA",
+        "JSF",
+        "NIB",
+        "NUT",
+        "PAR",
+        "PCH",
+        "PIN",
+        "PLR",
+        "POL",
+        "PTF",
+        "SBC",
+        "TAE",
+        "TDE",
+        "TRD",
+        "VAH",
+        "VID"
+      ],
+      "mae_variacion_h1_promedio": {
+        "red": 0.05513594661369677,
+        "mlp": 0.0549938269864964,
+        "gru": 0.05513594661369677,
+        "naive": 0.05508859469841177,
+        "naive_estacional": 0.05810770391875073,
+        "promedio_4": 0.058638594455689114
+      },
+      "metricas": {
+        "red": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03807536302979134,
+              "n_variacion": 36,
+              "mae_nivel_bs": 53345510.847162515,
+              "smape_nivel": 3.8052654442321665,
+              "n_nivel": 36,
+              "cobertura_banda": 0.6666666666666666
+            },
+            "pasivo": {
+              "mae_variacion": 0.09248005536202644,
+              "n_variacion": 36,
+              "mae_nivel_bs": 59810984.68287846,
+              "smape_nivel": 9.210208850983996,
+              "n_nivel": 36,
+              "cobertura_banda": 0.7222222222222222
+            },
+            "patrimonio": {
+              "mae_variacion": 0.034852421449272544,
+              "n_variacion": 36,
+              "mae_nivel_bs": 28666230.29718332,
+              "smape_nivel": 3.483431203151284,
+              "n_nivel": 36,
+              "cobertura_banda": 0.6944444444444444
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.028121675456698744,
+              "n_variacion": 35,
+              "mae_nivel_bs": 86436415.17472629,
+              "smape_nivel": 4.813953882119605,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7142857142857143
+            },
+            "pasivo": {
+              "mae_variacion": 0.05805745866626125,
+              "n_variacion": 35,
+              "mae_nivel_bs": 75317314.80850425,
+              "smape_nivel": 10.879765383310092,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8285714285714286
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03191154641303128,
+              "n_variacion": 35,
+              "mae_nivel_bs": 50454507.59410738,
+              "smape_nivel": 4.808218755404639,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7714285714285715
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.035351620755442674,
+              "n_variacion": 35,
+              "mae_nivel_bs": 100357834.87205543,
+              "smape_nivel": 5.936602891576772,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8285714285714286
+            },
+            "pasivo": {
+              "mae_variacion": 0.13303501058563375,
+              "n_variacion": 35,
+              "mae_nivel_bs": 73177082.03015196,
+              "smape_nivel": 16.336458191001725,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8571428571428571
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03500634257492292,
+              "n_variacion": 35,
+              "mae_nivel_bs": 63386988.44733215,
+              "smape_nivel": 5.653426990195015,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.03264504893681206,
+              "n_variacion": 35,
+              "mae_nivel_bs": 96610546.55291376,
+              "smape_nivel": 6.143246545732671,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8055555555555556
+            },
+            "pasivo": {
+              "mae_variacion": 0.06716149472812387,
+              "n_variacion": 35,
+              "mae_nivel_bs": 77180019.87630722,
+              "smape_nivel": 16.504227609845078,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8055555555555556
+            },
+            "patrimonio": {
+              "mae_variacion": 0.023005323131920205,
+              "n_variacion": 35,
+              "mae_nivel_bs": 66433900.81471888,
+              "smape_nivel": 5.299229863949746,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8888888888888888
+            }
+          }
+        },
+        "mlp": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03749306292344641,
+              "n_variacion": 36,
+              "mae_nivel_bs": 51251800.59375567,
+              "smape_nivel": 3.747201798818133,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09343359566336246,
+              "n_variacion": 36,
+              "mae_nivel_bs": 62771609.62721133,
+              "smape_nivel": 9.306466560815469,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.034054822372680336,
+              "n_variacion": 36,
+              "mae_nivel_bs": 27159791.65837938,
+              "smape_nivel": 3.4037903127240345,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.030021941293997958,
+              "n_variacion": 35,
+              "mae_nivel_bs": 87537716.0935061,
+              "smape_nivel": 4.954069274985431,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.05939492107574873,
+              "n_variacion": 35,
+              "mae_nivel_bs": 78180213.94956857,
+              "smape_nivel": 11.304252390555208,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03363771400477616,
+              "n_variacion": 35,
+              "mae_nivel_bs": 49377333.36299431,
+              "smape_nivel": 4.665873705419265,
+              "n_nivel": 35
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.036358291171243694,
+              "n_variacion": 35,
+              "mae_nivel_bs": 101128648.84797768,
+              "smape_nivel": 6.123620117021051,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.13215998951267613,
+              "n_variacion": 35,
+              "mae_nivel_bs": 77412006.24409313,
+              "smape_nivel": 16.74271375587961,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.035991264512885895,
+              "n_variacion": 35,
+              "mae_nivel_bs": 62374342.603541836,
+              "smape_nivel": 5.400137902133522,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.031456874491516684,
+              "n_variacion": 35,
+              "mae_nivel_bs": 98978774.69125278,
+              "smape_nivel": 6.174397026638848,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.06443817403755056,
+              "n_variacion": 35,
+              "mae_nivel_bs": 74010673.93809624,
+              "smape_nivel": 16.489102014963137,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02469549410179849,
+              "n_variacion": 35,
+              "mae_nivel_bs": 65107945.47659837,
+              "smape_nivel": 5.101716995392433,
+              "n_nivel": 36
+            }
+          }
+        },
+        "gru": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03807536302979134,
+              "n_variacion": 36,
+              "mae_nivel_bs": 53345510.847162515,
+              "smape_nivel": 3.8052654442321665,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09248005536202644,
+              "n_variacion": 36,
+              "mae_nivel_bs": 59810984.68287846,
+              "smape_nivel": 9.210208850983996,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.034852421449272544,
+              "n_variacion": 36,
+              "mae_nivel_bs": 28666230.29718332,
+              "smape_nivel": 3.483431203151284,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.028121675456698744,
+              "n_variacion": 35,
+              "mae_nivel_bs": 86436415.17472629,
+              "smape_nivel": 4.813953882119605,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.05805745866626125,
+              "n_variacion": 35,
+              "mae_nivel_bs": 75317314.80850425,
+              "smape_nivel": 10.879765383310092,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03191154641303128,
+              "n_variacion": 35,
+              "mae_nivel_bs": 50454507.59410738,
+              "smape_nivel": 4.808218755404639,
+              "n_nivel": 35
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.035351620755442674,
+              "n_variacion": 35,
+              "mae_nivel_bs": 100357834.87205543,
+              "smape_nivel": 5.936602891576772,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.13303501058563375,
+              "n_variacion": 35,
+              "mae_nivel_bs": 73177082.03015196,
+              "smape_nivel": 16.336458191001725,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03500634257492292,
+              "n_variacion": 35,
+              "mae_nivel_bs": 63386988.44733215,
+              "smape_nivel": 5.653426990195015,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.03264504893681206,
+              "n_variacion": 35,
+              "mae_nivel_bs": 96610546.55291376,
+              "smape_nivel": 6.143246545732671,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.06716149472812387,
+              "n_variacion": 35,
+              "mae_nivel_bs": 77180019.87630722,
+              "smape_nivel": 16.504227609845078,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.023005323131920205,
+              "n_variacion": 35,
+              "mae_nivel_bs": 66433900.81471888,
+              "smape_nivel": 5.299229863949746,
+              "n_nivel": 36
+            }
+          }
+        },
+        "naive": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03914048907194378,
+              "n_variacion": 36,
+              "mae_nivel_bs": 56337638.88888889,
+              "smape_nivel": 3.911601142041866,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09409139641352833,
+              "n_variacion": 36,
+              "mae_nivel_bs": 63987583.333333336,
+              "smape_nivel": 9.371111106534345,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.032033898609763224,
+              "n_variacion": 36,
+              "mae_nivel_bs": 24410472.222222224,
+              "smape_nivel": 3.2017000069972164,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.030812732563206924,
+              "n_variacion": 35,
+              "mae_nivel_bs": 92053057.14285715,
+              "smape_nivel": 5.4510779645805485,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.05955913918030154,
+              "n_variacion": 35,
+              "mae_nivel_bs": 80156057.14285715,
+              "smape_nivel": 11.598628549494912,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03513743768895724,
+              "n_variacion": 35,
+              "mae_nivel_bs": 45294971.428571425,
+              "smape_nivel": 4.663925752859263,
+              "n_nivel": 35
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.03589110686843683,
+              "n_variacion": 35,
+              "mae_nivel_bs": 98911400.0,
+              "smape_nivel": 6.742753547109692,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.13427406338103098,
+              "n_variacion": 35,
+              "mae_nivel_bs": 79617142.85714285,
+              "smape_nivel": 17.028227210253597,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03576238331141017,
+              "n_variacion": 35,
+              "mae_nivel_bs": 54413828.571428575,
+              "smape_nivel": 5.141213017441096,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.030058393544073813,
+              "n_variacion": 35,
+              "mae_nivel_bs": 93222722.22222222,
+              "smape_nivel": 6.620076919304509,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.06473941099731971,
+              "n_variacion": 35,
+              "mae_nivel_bs": 74978583.33333333,
+              "smape_nivel": 16.735673847471784,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02646753585326894,
+              "n_variacion": 35,
+              "mae_nivel_bs": 67802972.22222222,
+              "smape_nivel": 5.6267592275850316,
+              "n_nivel": 36
+            }
+          }
+        },
+        "naive_estacional": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03691366282326665,
+              "n_variacion": 36,
+              "mae_nivel_bs": 64454184.658330575,
+              "smape_nivel": 3.6879232488979694,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09492814294277489,
+              "n_variacion": 36,
+              "mae_nivel_bs": 83023259.61836018,
+              "smape_nivel": 9.455002996168895,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.042481305990210674,
+              "n_variacion": 36,
+              "mae_nivel_bs": 57055890.639439195,
+              "smape_nivel": 4.245644668364864,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.04826854254420262,
+              "n_variacion": 35,
+              "mae_nivel_bs": 130679988.29504484,
+              "smape_nivel": 6.741748163076172,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.10148689919486127,
+              "n_variacion": 35,
+              "mae_nivel_bs": 146659147.08766213,
+              "smape_nivel": 14.429084974549635,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.036345527861768694,
+              "n_variacion": 35,
+              "mae_nivel_bs": 111241056.49495795,
+              "smape_nivel": 5.635129034667176,
+              "n_nivel": 35
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.043509449996769055,
+              "n_variacion": 35,
+              "mae_nivel_bs": 157281571.8680056,
+              "smape_nivel": 7.751073447772439,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.15541898348108704,
+              "n_variacion": 35,
+              "mae_nivel_bs": 115634944.19535577,
+              "smape_nivel": 20.66518892316624,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02914406459107076,
+              "n_variacion": 35,
+              "mae_nivel_bs": 116288801.16380629,
+              "smape_nivel": 7.156776893187258,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.04754588064837996,
+              "n_variacion": 35,
+              "mae_nivel_bs": 168590820.96177873,
+              "smape_nivel": 9.412332474542412,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.14820868023555728,
+              "n_variacion": 35,
+              "mae_nivel_bs": 166172693.56481084,
+              "smape_nivel": 21.50414640187167,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03150279941863081,
+              "n_variacion": 35,
+              "mae_nivel_bs": 129360235.97294442,
+              "smape_nivel": 7.202712100811098,
+              "n_nivel": 36
+            }
+          }
+        },
+        "promedio_4": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.04339318301736786,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73429487.44955763,
+              "smape_nivel": 4.336454943462763,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09380680648042874,
+              "n_variacion": 36,
+              "mae_nivel_bs": 64365476.613571286,
+              "smape_nivel": 9.354462481576428,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03871579386927074,
+              "n_variacion": 36,
+              "mae_nivel_bs": 53981974.830995746,
+              "smape_nivel": 3.8693611968754613,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.03318669730613294,
+              "n_variacion": 35,
+              "mae_nivel_bs": 113689670.48113993,
+              "smape_nivel": 5.374983813803184,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.08556659691549257,
+              "n_variacion": 35,
+              "mae_nivel_bs": 100097346.15289347,
+              "smape_nivel": 14.53709488996239,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03320403368280137,
+              "n_variacion": 35,
+              "mae_nivel_bs": 72803355.7789504,
+              "smape_nivel": 4.577232632755126,
+              "n_nivel": 35
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.041394839494394216,
+              "n_variacion": 35,
+              "mae_nivel_bs": 148444850.1522514,
+              "smape_nivel": 7.371580705648882,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.16350152843905558,
+              "n_variacion": 35,
+              "mae_nivel_bs": 128898529.2888737,
+              "smape_nivel": 19.483109620752572,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03991059932762992,
+              "n_variacion": 35,
+              "mae_nivel_bs": 103334699.04558428,
+              "smape_nivel": 5.7468275512694476,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.04368861266188936,
+              "n_variacion": 35,
+              "mae_nivel_bs": 168590820.96177873,
+              "smape_nivel": 9.412332474542412,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09202337648988831,
+              "n_variacion": 35,
+              "mae_nivel_bs": 166172693.56481084,
+              "smape_nivel": 21.50414640187167,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.0292087983924002,
+              "n_variacion": 35,
+              "mae_nivel_bs": 129360235.97294442,
+              "smape_nivel": 7.202712100811098,
+              "n_nivel": 36
+            }
+          }
+        }
+      },
+      "bandas_red": {
+        "1": {
+          "activo": {
+            "acumulado": [
+              -0.04135375803427876,
+              0.05849869719956263
+            ],
+            "paso": [
+              -0.04135375803427876,
+              0.05849869719956263
+            ],
+            "n": 144
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.08406455971945533,
+              0.14675779224165708
+            ],
+            "paso": [
+              -0.08406455971945533,
+              0.14675779224165708
+            ],
+            "n": 144
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.04595986359523546,
+              0.05264612212469522
+            ],
+            "paso": [
+              -0.04595986359523546,
+              0.05264612212469522
+            ],
+            "n": 144
+          }
+        },
+        "2": {
+          "activo": {
+            "acumulado": [
+              -0.04721614552029759,
+              0.09474646859694816
+            ],
+            "paso": [
+              -0.04120053803090286,
+              0.06122509901589433
+            ],
+            "n": 104
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.11651647394211924,
+              0.20591036463988327
+            ],
+            "paso": [
+              -0.08247996736920424,
+              0.10400317059904202
+            ],
+            "n": 104
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.07321102760735797,
+              0.079631521220133
+            ],
+            "paso": [
+              -0.0365137782916989,
+              0.05312392359428138
+            ],
+            "n": 104
+          }
+        },
+        "3": {
+          "activo": {
+            "acumulado": [
+              -0.07056787708059697,
+              0.1353288539155786
+            ],
+            "paso": [
+              -0.032183781236290544,
+              0.04651025442467022
+            ],
+            "n": 68
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.15498281313873272,
+              0.30620988840426083
+            ],
+            "paso": [
+              -0.06375885277628056,
+              0.0905922468187725
+            ],
+            "n": 68
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.08958659766752021,
+              0.10239580682183445
+            ],
+            "paso": [
+              -0.030208139677060625,
+              0.05381667525009892
+            ],
+            "n": 68
+          }
+        },
+        "4": {
+          "activo": {
+            "acumulado": [
+              -0.0738567577502555,
+              0.13973872322970454
+            ],
+            "paso": [
+              -0.030286086118086135,
+              0.04750179783143066
+            ],
+            "n": 32
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.184710509610384,
+              0.3463611056824233
+            ],
+            "paso": [
+              -0.06437916100984227,
+              0.08395952038956206
+            ],
+            "n": 32
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.09802039601364541,
+              0.12946516372186972
+            ],
+            "paso": [
+              -0.029403399965398494,
+              0.05718844124890419
+            ],
+            "n": 32
+          }
+        }
+      }
+    },
+    "2023-T4": {
+      "seleccion": [
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o32",
+          "puntaje_validacion": 0.048059343926215324,
+          "epocas_por_semilla": [
+            37,
+            78,
+            13
+          ],
+          "n_ventanas_entrenamiento_interno": 1076,
+          "n_ventanas_validacion": 142
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o64",
+          "puntaje_validacion": 0.04796051125020259,
+          "epocas_por_semilla": [
+            19,
+            25,
+            25
+          ],
+          "n_ventanas_entrenamiento_interno": 1076,
+          "n_ventanas_validacion": 142
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o32",
+          "puntaje_validacion": 0.048161167847978685,
+          "epocas_por_semilla": [
+            45,
+            36,
+            41
+          ],
+          "n_ventanas_entrenamiento_interno": 988,
+          "n_ventanas_validacion": 141
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o64",
+          "puntaje_validacion": 0.04811159251901892,
+          "epocas_por_semilla": [
+            25,
+            28,
+            24
+          ],
+          "n_ventanas_entrenamiento_interno": 988,
+          "n_ventanas_validacion": 141
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o16",
+          "puntaje_validacion": 0.048499187914718106,
+          "epocas_por_semilla": [
+            40,
+            69,
+            46
+          ],
+          "n_ventanas_entrenamiento_interno": 1076,
+          "n_ventanas_validacion": 142
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o32",
+          "puntaje_validacion": 0.04826896291551435,
+          "epocas_por_semilla": [
+            72,
+            41,
+            57
+          ],
+          "n_ventanas_entrenamiento_interno": 1076,
+          "n_ventanas_validacion": 142
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o16",
+          "puntaje_validacion": 0.048773418173369776,
+          "epocas_por_semilla": [
+            10,
+            52,
+            9
+          ],
+          "n_ventanas_entrenamiento_interno": 988,
+          "n_ventanas_validacion": 141
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o32",
+          "puntaje_validacion": 0.04857708871591616,
+          "epocas_por_semilla": [
+            50,
+            38,
+            5
+          ],
+          "n_ventanas_entrenamiento_interno": 988,
+          "n_ventanas_validacion": 141
+        }
+      ],
+      "elegido": "mlp_v4_o64",
+      "mejor_por_familia": {
+        "mlp": "mlp_v4_o64",
+        "gru": "gru_v4_o32"
+      },
+      "n_ventanas_entrenamiento_final": {
+        "mlp": 1218,
+        "gru": 1218
+      },
+      "empresas_evaluadas": [
+        "BPC",
+        "CMI",
+        "COR",
+        "CTM",
+        "DIN",
+        "DMT",
+        "EEO",
+        "ELF",
+        "ELP",
+        "EPA",
+        "FCA",
+        "FIN",
+        "GNI",
+        "GUA",
+        "GYE",
+        "HLT",
+        "ICT",
+        "IEL",
+        "IOL",
+        "ITA",
+        "JSF",
+        "NIB",
+        "NUT",
+        "PAR",
+        "PCH",
+        "PIN",
+        "PLR",
+        "POL",
+        "PTF",
+        "SBC",
+        "TAE",
+        "TDE",
+        "TRD",
+        "VAH",
+        "VID"
+      ],
+      "mae_variacion_h1_promedio": {
+        "red": 0.0435528586389336,
+        "mlp": 0.0435528586389336,
+        "gru": 0.04531903210561703,
+        "naive": 0.04215623148238379,
+        "naive_estacional": 0.05955497653698134,
+        "promedio_4": 0.04687505663976754
+      },
+      "metricas": {
+        "red": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.02777319329664712,
+              "n_variacion": 33,
+              "mae_nivel_bs": 54243747.10624399,
+              "smape_nivel": 2.776292608979452,
+              "n_nivel": 33,
+              "cobertura_banda": 0.7575757575757576
+            },
+            "pasivo": {
+              "mae_variacion": 0.06663704629617115,
+              "n_variacion": 33,
+              "mae_nivel_bs": 47449444.765831485,
+              "smape_nivel": 6.654648508481231,
+              "n_nivel": 33,
+              "cobertura_banda": 0.7878787878787878
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03624833632398252,
+              "n_variacion": 33,
+              "mae_nivel_bs": 40413115.32316514,
+              "smape_nivel": 3.6205846710562235,
+              "n_nivel": 33,
+              "cobertura_banda": 0.7272727272727273
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.027101838060762808,
+              "n_variacion": 32,
+              "mae_nivel_bs": 93294870.80413625,
+              "smape_nivel": 4.266022566925095,
+              "n_nivel": 34,
+              "cobertura_banda": 0.7647058823529411
+            },
+            "pasivo": {
+              "mae_variacion": 0.056814038084159704,
+              "n_variacion": 32,
+              "mae_nivel_bs": 55718641.34290291,
+              "smape_nivel": 9.730597242883286,
+              "n_nivel": 34,
+              "cobertura_banda": 0.7352941176470589
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02876659445594445,
+              "n_variacion": 32,
+              "mae_nivel_bs": 78736997.61776438,
+              "smape_nivel": 4.868238027029129,
+              "n_nivel": 34,
+              "cobertura_banda": 0.7058823529411765
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.04156255131141011,
+              "n_variacion": 34,
+              "mae_nivel_bs": 183546667.41006455,
+              "smape_nivel": 6.528357853451,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7142857142857143
+            },
+            "pasivo": {
+              "mae_variacion": 0.09517551944103282,
+              "n_variacion": 34,
+              "mae_nivel_bs": 60622530.48309581,
+              "smape_nivel": 14.795856348884485,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7142857142857143
+            },
+            "patrimonio": {
+              "mae_variacion": 0.044635803610657186,
+              "n_variacion": 34,
+              "mae_nivel_bs": 171310086.06976238,
+              "smape_nivel": 6.8744178711241,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.055408460484619663,
+              "n_variacion": 35,
+              "mae_nivel_bs": 303705174.53899246,
+              "smape_nivel": 9.675929050826582,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7142857142857143
+            },
+            "pasivo": {
+              "mae_variacion": 0.13842628638890722,
+              "n_variacion": 35,
+              "mae_nivel_bs": 138515897.20902312,
+              "smape_nivel": 15.899530930085362,
+              "n_nivel": 35,
+              "cobertura_banda": 0.6285714285714286
+            },
+            "patrimonio": {
+              "mae_variacion": 0.06550206914890262,
+              "n_variacion": 35,
+              "mae_nivel_bs": 210462388.47809777,
+              "smape_nivel": 9.25259947333422,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7142857142857143
+            }
+          }
+        },
+        "mlp": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.02777319329664712,
+              "n_variacion": 33,
+              "mae_nivel_bs": 54243747.10624399,
+              "smape_nivel": 2.776292608979452,
+              "n_nivel": 33
+            },
+            "pasivo": {
+              "mae_variacion": 0.06663704629617115,
+              "n_variacion": 33,
+              "mae_nivel_bs": 47449444.765831485,
+              "smape_nivel": 6.654648508481231,
+              "n_nivel": 33
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03624833632398252,
+              "n_variacion": 33,
+              "mae_nivel_bs": 40413115.32316514,
+              "smape_nivel": 3.6205846710562235,
+              "n_nivel": 33
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.027101838060762808,
+              "n_variacion": 32,
+              "mae_nivel_bs": 93294870.80413625,
+              "smape_nivel": 4.266022566925095,
+              "n_nivel": 34
+            },
+            "pasivo": {
+              "mae_variacion": 0.056814038084159704,
+              "n_variacion": 32,
+              "mae_nivel_bs": 55718641.34290291,
+              "smape_nivel": 9.730597242883286,
+              "n_nivel": 34
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02876659445594445,
+              "n_variacion": 32,
+              "mae_nivel_bs": 78736997.61776438,
+              "smape_nivel": 4.868238027029129,
+              "n_nivel": 34
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.04156255131141011,
+              "n_variacion": 34,
+              "mae_nivel_bs": 183546667.41006455,
+              "smape_nivel": 6.528357853451,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.09517551944103282,
+              "n_variacion": 34,
+              "mae_nivel_bs": 60622530.48309581,
+              "smape_nivel": 14.795856348884485,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.044635803610657186,
+              "n_variacion": 34,
+              "mae_nivel_bs": 171310086.06976238,
+              "smape_nivel": 6.8744178711241,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.055408460484619663,
+              "n_variacion": 35,
+              "mae_nivel_bs": 303705174.53899246,
+              "smape_nivel": 9.675929050826582,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.13842628638890722,
+              "n_variacion": 35,
+              "mae_nivel_bs": 138515897.20902312,
+              "smape_nivel": 15.899530930085362,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.06550206914890262,
+              "n_variacion": 35,
+              "mae_nivel_bs": 210462388.47809777,
+              "smape_nivel": 9.25259947333422,
+              "n_nivel": 35
+            }
+          }
+        },
+        "gru": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.02847371859493747,
+              "n_variacion": 33,
+              "mae_nivel_bs": 53551907.55458505,
+              "smape_nivel": 2.8463408780773256,
+              "n_nivel": 33
+            },
+            "pasivo": {
+              "mae_variacion": 0.06810166668231743,
+              "n_variacion": 33,
+              "mae_nivel_bs": 51183019.26146391,
+              "smape_nivel": 6.802070525470361,
+              "n_nivel": 33
+            },
+            "patrimonio": {
+              "mae_variacion": 0.0393817110395962,
+              "n_variacion": 33,
+              "mae_nivel_bs": 44379039.89670117,
+              "smape_nivel": 3.933699838761542,
+              "n_nivel": 33
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.028522352028950954,
+              "n_variacion": 32,
+              "mae_nivel_bs": 94643344.33373144,
+              "smape_nivel": 4.584042790840246,
+              "n_nivel": 34
+            },
+            "pasivo": {
+              "mae_variacion": 0.06001843996186533,
+              "n_variacion": 32,
+              "mae_nivel_bs": 61501230.534358315,
+              "smape_nivel": 10.640728223585977,
+              "n_nivel": 34
+            },
+            "patrimonio": {
+              "mae_variacion": 0.02861193722934189,
+              "n_variacion": 32,
+              "mae_nivel_bs": 80261763.660664,
+              "smape_nivel": 5.113070098192613,
+              "n_nivel": 34
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.04087275186803838,
+              "n_variacion": 34,
+              "mae_nivel_bs": 195106097.7371122,
+              "smape_nivel": 7.118933420353364,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.09547606849269799,
+              "n_variacion": 34,
+              "mae_nivel_bs": 70166120.2849539,
+              "smape_nivel": 15.480849996657343,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.045345505907999954,
+              "n_variacion": 34,
+              "mae_nivel_bs": 173784398.35119817,
+              "smape_nivel": 7.220221319946915,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.05757917157752875,
+              "n_variacion": 35,
+              "mae_nivel_bs": 313641316.64908075,
+              "smape_nivel": 10.119208213048873,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.14040603861034265,
+              "n_variacion": 35,
+              "mae_nivel_bs": 141491304.73468706,
+              "smape_nivel": 16.176878220148094,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.06461561375637156,
+              "n_variacion": 35,
+              "mae_nivel_bs": 215135432.4704482,
+              "smape_nivel": 9.522826435249161,
+              "n_nivel": 35
+            }
+          }
+        },
+        "naive": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.02305847788095101,
+              "n_variacion": 33,
+              "mae_nivel_bs": 43973583.63636363,
+              "smape_nivel": 2.304827021283791,
+              "n_nivel": 33
+            },
+            "pasivo": {
+              "mae_variacion": 0.06471280663611044,
+              "n_variacion": 33,
+              "mae_nivel_bs": 44467573.333333336,
+              "smape_nivel": 6.463715995906501,
+              "n_nivel": 33
+            },
+            "patrimonio": {
+              "mae_variacion": 0.0386974099300899,
+              "n_variacion": 33,
+              "mae_nivel_bs": 44678040.303030305,
+              "smape_nivel": 3.8654726905597956,
+              "n_nivel": 33
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.02463071504786695,
+              "n_variacion": 32,
+              "mae_nivel_bs": 80880135.88235295,
+              "smape_nivel": 3.454538011357175,
+              "n_nivel": 34
+            },
+            "pasivo": {
+              "mae_variacion": 0.05580554044614115,
+              "n_variacion": 32,
+              "mae_nivel_bs": 56026422.058823526,
+              "smape_nivel": 10.225494598686966,
+              "n_nivel": 34
+            },
+            "patrimonio": {
+              "mae_variacion": 0.029871217457599273,
+              "n_variacion": 32,
+              "mae_nivel_bs": 74604768.23529412,
+              "smape_nivel": 4.702592228926906,
+              "n_nivel": 34
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.042483110677268794,
+              "n_variacion": 34,
+              "mae_nivel_bs": 178101298.85714287,
+              "smape_nivel": 6.207779398067456,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.09716128053984495,
+              "n_variacion": 34,
+              "mae_nivel_bs": 59386004.85714286,
+              "smape_nivel": 14.55035489223159,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05276025771024101,
+              "n_variacion": 34,
+              "mae_nivel_bs": 174963488.0,
+              "smape_nivel": 7.109403156326708,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.05881881650858815,
+              "n_variacion": 35,
+              "mae_nivel_bs": 304930559.4285714,
+              "smape_nivel": 10.059755796269648,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.13986421124016,
+              "n_variacion": 35,
+              "mae_nivel_bs": 138350382.57142857,
+              "smape_nivel": 15.698345582147896,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.06945975186206257,
+              "n_variacion": 35,
+              "mae_nivel_bs": 209588261.42857143,
+              "smape_nivel": 9.899906361158173,
+              "n_nivel": 35
+            }
+          }
+        },
+        "naive_estacional": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.049034211823799946,
+              "n_variacion": 33,
+              "mae_nivel_bs": 88253946.34836636,
+              "smape_nivel": 4.898919256283043,
+              "n_nivel": 33
+            },
+            "pasivo": {
+              "mae_variacion": 0.10046532650151552,
+              "n_variacion": 33,
+              "mae_nivel_bs": 68843635.77116166,
+              "smape_nivel": 9.989033004762538,
+              "n_nivel": 33
+            },
+            "patrimonio": {
+              "mae_variacion": 0.029165391285628568,
+              "n_variacion": 33,
+              "mae_nivel_bs": 32873862.702453658,
+              "smape_nivel": 2.91279292619387,
+              "n_nivel": 33
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.03654680832464284,
+              "n_variacion": 32,
+              "mae_nivel_bs": 136387355.1632346,
+              "smape_nivel": 6.646254767441913,
+              "n_nivel": 34
+            },
+            "pasivo": {
+              "mae_variacion": 0.0708617429991848,
+              "n_variacion": 32,
+              "mae_nivel_bs": 93751365.55143891,
+              "smape_nivel": 14.298821946957146,
+              "n_nivel": 34
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03970339704073937,
+              "n_variacion": 32,
+              "mae_nivel_bs": 97521649.76405188,
+              "smape_nivel": 5.227142120737402,
+              "n_nivel": 34
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.053222838655131936,
+              "n_variacion": 34,
+              "mae_nivel_bs": 215507960.16256547,
+              "smape_nivel": 9.121652492703486,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.18549216112970726,
+              "n_variacion": 34,
+              "mae_nivel_bs": 112521440.21435978,
+              "smape_nivel": 22.638680920433615,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.048007507961229746,
+              "n_variacion": 34,
+              "mae_nivel_bs": 176459609.9652853,
+              "smape_nivel": 7.43614905565444,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.06466006579206357,
+              "n_variacion": 35,
+              "mae_nivel_bs": 318359945.0893854,
+              "smape_nivel": 10.89740998952209,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.14822390499142063,
+              "n_variacion": 35,
+              "mae_nivel_bs": 142851889.5225759,
+              "smape_nivel": 23.25554373580078,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.07003339941316096,
+              "n_variacion": 35,
+              "mae_nivel_bs": 220251057.03675094,
+              "smape_nivel": 10.54399793399408,
+              "n_nivel": 35
+            }
+          }
+        },
+        "promedio_4": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.02723831175761178,
+              "n_variacion": 33,
+              "mae_nivel_bs": 49050803.45481533,
+              "smape_nivel": 2.723115268571511,
+              "n_nivel": 33
+            },
+            "pasivo": {
+              "mae_variacion": 0.07125738528542314,
+              "n_variacion": 33,
+              "mae_nivel_bs": 45008175.723850414,
+              "smape_nivel": 7.116032920484483,
+              "n_nivel": 33
+            },
+            "patrimonio": {
+              "mae_variacion": 0.042129472876267726,
+              "n_variacion": 33,
+              "mae_nivel_bs": 46594043.794614926,
+              "smape_nivel": 4.206570764091062,
+              "n_nivel": 33
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.03245452835903832,
+              "n_variacion": 32,
+              "mae_nivel_bs": 102379423.1431786,
+              "smape_nivel": 4.72175912870916,
+              "n_nivel": 34
+            },
+            "pasivo": {
+              "mae_variacion": 0.06231754533963335,
+              "n_variacion": 32,
+              "mae_nivel_bs": 54297073.538795754,
+              "smape_nivel": 12.28697858265631,
+              "n_nivel": 34
+            },
+            "patrimonio": {
+              "mae_variacion": 0.029760121089932787,
+              "n_variacion": 32,
+              "mae_nivel_bs": 95764946.88041975,
+              "smape_nivel": 5.7466759324475625,
+              "n_nivel": 34
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.04507629421764192,
+              "n_variacion": 34,
+              "mae_nivel_bs": 185272222.24710292,
+              "smape_nivel": 7.58613949500401,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.12710481618526034,
+              "n_variacion": 34,
+              "mae_nivel_bs": 81167324.2907853,
+              "smape_nivel": 20.00889638840315,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.046773924375717674,
+              "n_variacion": 34,
+              "mae_nivel_bs": 178559511.31884775,
+              "smape_nivel": 7.238125417840919,
+              "n_nivel": 35
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.05318344673373734,
+              "n_variacion": 35,
+              "mae_nivel_bs": 318359945.0893854,
+              "smape_nivel": 10.89740998952209,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.12287017631831014,
+              "n_variacion": 35,
+              "mae_nivel_bs": 142851889.5225759,
+              "smape_nivel": 23.25554373580078,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.06982176838347494,
+              "n_variacion": 35,
+              "mae_nivel_bs": 220251057.03675094,
+              "smape_nivel": 10.54399793399408,
+              "n_nivel": 35
+            }
+          }
+        }
+      },
+      "bandas_red": {
+        "1": {
+          "activo": {
+            "acumulado": [
+              -0.04613449641196304,
+              0.07381260826554596
+            ],
+            "paso": [
+              -0.04613449641196304,
+              0.07381260826554596
+            ],
+            "n": 142
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.08605140892584956,
+              0.13039279306995963
+            ],
+            "paso": [
+              -0.08605140892584956,
+              0.13039279306995963
+            ],
+            "n": 142
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.04488443961246152,
+              0.04781021978132976
+            ],
+            "paso": [
+              -0.04488443961246152,
+              0.04781021978132976
+            ],
+            "n": 142
+          }
+        },
+        "2": {
+          "activo": {
+            "acumulado": [
+              -0.04597090123923554,
+              0.10735766571663959
+            ],
+            "paso": [
+              -0.03940195802977879,
+              0.07152446132498233
+            ],
+            "n": 105
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.12043958045770535,
+              0.18244425764354089
+            ],
+            "paso": [
+              -0.0909604092081828,
+              0.11170841364117433
+            ],
+            "n": 105
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.0674360302177435,
+              0.07791750964100397
+            ],
+            "paso": [
+              -0.04407023851631535,
+              0.052522489822426174
+            ],
+            "n": 105
+          }
+        },
+        "3": {
+          "activo": {
+            "acumulado": [
+              -0.05190461278678243,
+              0.117327666628416
+            ],
+            "paso": [
+              -0.04710282682653239,
+              0.06251473408480118
+            ],
+            "n": 70
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.11555377744661272,
+              0.21421396231636153
+            ],
+            "paso": [
+              -0.08124217731383943,
+              0.09531415162571906
+            ],
+            "n": 70
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.07217719343017569,
+              0.08937941917896303
+            ],
+            "paso": [
+              -0.04451342413176825,
+              0.03529534843182145
+            ],
+            "n": 70
+          }
+        },
+        "4": {
+          "activo": {
+            "acumulado": [
+              -0.07169071615299134,
+              0.08596949902427511
+            ],
+            "paso": [
+              -0.06379147282111744,
+              0.03694403956060031
+            ],
+            "n": 35
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.09406375247535732,
+              0.21511445122012005
+            ],
+            "paso": [
+              -0.07648004904062483,
+              0.07972482017039957
+            ],
+            "n": 35
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.060886628611208284,
+              0.07963844929201996
+            ],
+            "paso": [
+              -0.047716708333213925,
+              0.034462211061630096
+            ],
+            "n": 35
+          }
+        }
+      }
+    },
+    "2024-T4": {
+      "seleccion": [
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o32",
+          "puntaje_validacion": 0.05772939919121412,
+          "epocas_por_semilla": [
+            62,
+            50,
+            57
+          ],
+          "n_ventanas_entrenamiento_interno": 1218,
+          "n_ventanas_validacion": 143
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 4,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v4_o64",
+          "puntaje_validacion": 0.05758654935085656,
+          "epocas_por_semilla": [
+            52,
+            39,
+            33
+          ],
+          "n_ventanas_entrenamiento_interno": 1218,
+          "n_ventanas_validacion": 143
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o32",
+          "puntaje_validacion": 0.05973688366457644,
+          "epocas_por_semilla": [
+            108,
+            62,
+            79
+          ],
+          "n_ventanas_entrenamiento_interno": 1129,
+          "n_ventanas_validacion": 136
+        },
+        {
+          "config": {
+            "tipo": "mlp",
+            "ventana": 6,
+            "oculto": 64,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "mlp_v6_o64",
+          "puntaje_validacion": 0.06051036938748524,
+          "epocas_por_semilla": [
+            18,
+            19,
+            27
+          ],
+          "n_ventanas_entrenamiento_interno": 1129,
+          "n_ventanas_validacion": 136
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o16",
+          "puntaje_validacion": 0.05766716641258133,
+          "epocas_por_semilla": [
+            106,
+            71,
+            47
+          ],
+          "n_ventanas_entrenamiento_interno": 1218,
+          "n_ventanas_validacion": 143
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 4,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v4_o32",
+          "puntaje_validacion": 0.05739951738174098,
+          "epocas_por_semilla": [
+            23,
+            65,
+            90
+          ],
+          "n_ventanas_entrenamiento_interno": 1218,
+          "n_ventanas_validacion": 143
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 16,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o16",
+          "puntaje_validacion": 0.059601348458092236,
+          "epocas_por_semilla": [
+            64,
+            68,
+            44
+          ],
+          "n_ventanas_entrenamiento_interno": 1129,
+          "n_ventanas_validacion": 136
+        },
+        {
+          "config": {
+            "tipo": "gru",
+            "ventana": 6,
+            "oculto": 32,
+            "dropout": 0.1,
+            "tasa_aprendizaje": 0.001,
+            "decaimiento_pesos": 0.0001
+          },
+          "nombre": "gru_v6_o32",
+          "puntaje_validacion": 0.059660315275141367,
+          "epocas_por_semilla": [
+            29,
+            33,
+            39
+          ],
+          "n_ventanas_entrenamiento_interno": 1129,
+          "n_ventanas_validacion": 136
+        }
+      ],
+      "elegido": "gru_v4_o32",
+      "mejor_por_familia": {
+        "mlp": "mlp_v4_o64",
+        "gru": "gru_v4_o32"
+      },
+      "n_ventanas_entrenamiento_final": {
+        "mlp": 1361,
+        "gru": 1361
+      },
+      "empresas_evaluadas": [
+        "BPC",
+        "CMI",
+        "COR",
+        "CTM",
+        "DIN",
+        "DMT",
+        "EEO",
+        "EFO",
+        "ELF",
+        "ELP",
+        "EPA",
+        "FCA",
+        "FIN",
+        "GNI",
+        "GUA",
+        "HLT",
+        "ICT",
+        "IEL",
+        "IOL",
+        "ITA",
+        "JSF",
+        "NIB",
+        "NUT",
+        "NXS",
+        "PAR",
+        "PCH",
+        "PIN",
+        "POL",
+        "PTF",
+        "SBC",
+        "SOF",
+        "TAE",
+        "TDE",
+        "TRD",
+        "TYS",
+        "VID"
+      ],
+      "mae_variacion_h1_promedio": {
+        "red": 0.05071830702469444,
+        "mlp": 0.052159858291119,
+        "gru": 0.05071830702469444,
+        "naive": 0.0525534918796953,
+        "naive_estacional": 0.06680143733202204,
+        "promedio_4": 0.0710118661761882
+      },
+      "metricas": {
+        "red": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03794983136421907,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73763767.6321588,
+              "smape_nivel": 3.758315280579115,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8055555555555556
+            },
+            "pasivo": {
+              "mae_variacion": 0.0640012198763851,
+              "n_variacion": 36,
+              "mae_nivel_bs": 63988806.758773565,
+              "smape_nivel": 6.381732015073087,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8333333333333334
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05020386983347916,
+              "n_variacion": 36,
+              "mae_nivel_bs": 56701872.74756645,
+              "smape_nivel": 4.930858762466685,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8333333333333334
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.05599367130869573,
+              "n_variacion": 36,
+              "mae_nivel_bs": 178588493.84874812,
+              "smape_nivel": 7.118984325333981,
+              "n_nivel": 36,
+              "cobertura_banda": 0.75
+            },
+            "pasivo": {
+              "mae_variacion": 0.10311976126195412,
+              "n_variacion": 36,
+              "mae_nivel_bs": 128616821.78219563,
+              "smape_nivel": 10.571100361999216,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8333333333333334
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04337670980966961,
+              "n_variacion": 36,
+              "mae_nivel_bs": 72035361.45182633,
+              "smape_nivel": 6.656505234331579,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8611111111111112
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.03211487940536174,
+              "n_variacion": 36,
+              "mae_nivel_bs": 181560955.84177825,
+              "smape_nivel": 8.401343209107866,
+              "n_nivel": 36,
+              "cobertura_banda": 0.8055555555555556
+            },
+            "pasivo": {
+              "mae_variacion": 0.05855437618057677,
+              "n_variacion": 36,
+              "mae_nivel_bs": 136701424.51363856,
+              "smape_nivel": 12.702214708604624,
+              "n_nivel": 36,
+              "cobertura_banda": 0.7777777777777778
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03554347579955287,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73726308.35321493,
+              "smape_nivel": 7.782847238139415,
+              "n_nivel": 36,
+              "cobertura_banda": 0.7222222222222222
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.037754851395982086,
+              "n_variacion": 35,
+              "mae_nivel_bs": 235180804.5616177,
+              "smape_nivel": 10.755861225685452,
+              "n_nivel": 35,
+              "cobertura_banda": 0.7428571428571429
+            },
+            "pasivo": {
+              "mae_variacion": 0.06048541281447476,
+              "n_variacion": 35,
+              "mae_nivel_bs": 157215253.28022513,
+              "smape_nivel": 15.546842234894722,
+              "n_nivel": 35,
+              "cobertura_banda": 0.8
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04357689359538713,
+              "n_variacion": 35,
+              "mae_nivel_bs": 106196078.62205333,
+              "smape_nivel": 10.151780626746962,
+              "n_nivel": 35,
+              "cobertura_banda": 0.5714285714285714
+            }
+          }
+        },
+        "mlp": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.039117508292077746,
+              "n_variacion": 36,
+              "mae_nivel_bs": 74180482.32675397,
+              "smape_nivel": 3.8729708336345947,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.06803737225818843,
+              "n_variacion": 36,
+              "mae_nivel_bs": 62826472.87436508,
+              "smape_nivel": 6.77828474956716,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04932469432309082,
+              "n_variacion": 36,
+              "mae_nivel_bs": 53241293.977876484,
+              "smape_nivel": 4.841434761389386,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.05341473624998702,
+              "n_variacion": 36,
+              "mae_nivel_bs": 164900615.2744425,
+              "smape_nivel": 6.777852882962122,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.0992086202119483,
+              "n_variacion": 36,
+              "mae_nivel_bs": 126394584.13082378,
+              "smape_nivel": 10.701807448086404,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04195270415796879,
+              "n_variacion": 36,
+              "mae_nivel_bs": 66270245.88169905,
+              "smape_nivel": 6.348140767206358,
+              "n_nivel": 36
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.031067987911958323,
+              "n_variacion": 36,
+              "mae_nivel_bs": 165534183.03565845,
+              "smape_nivel": 7.96375122258583,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.05619422719669238,
+              "n_variacion": 36,
+              "mae_nivel_bs": 131231896.83088152,
+              "smape_nivel": 12.435190468976987,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.033553484399998196,
+              "n_variacion": 36,
+              "mae_nivel_bs": 69655459.77260777,
+              "smape_nivel": 7.651375818688654,
+              "n_nivel": 36
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.039738992537695646,
+              "n_variacion": 35,
+              "mae_nivel_bs": 224312607.2491238,
+              "smape_nivel": 10.577831525815979,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.06469990036850382,
+              "n_variacion": 35,
+              "mae_nivel_bs": 154907650.06550795,
+              "smape_nivel": 15.60118291234269,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04334621175744279,
+              "n_variacion": 35,
+              "mae_nivel_bs": 93928453.8718771,
+              "smape_nivel": 10.026656569876186,
+              "n_nivel": 35
+            }
+          }
+        },
+        "gru": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03794983136421907,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73763767.6321588,
+              "smape_nivel": 3.758315280579115,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.0640012198763851,
+              "n_variacion": 36,
+              "mae_nivel_bs": 63988806.758773565,
+              "smape_nivel": 6.381732015073087,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05020386983347916,
+              "n_variacion": 36,
+              "mae_nivel_bs": 56701872.74756645,
+              "smape_nivel": 4.930858762466685,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.05599367130869573,
+              "n_variacion": 36,
+              "mae_nivel_bs": 178588493.84874812,
+              "smape_nivel": 7.118984325333981,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.10311976126195412,
+              "n_variacion": 36,
+              "mae_nivel_bs": 128616821.78219563,
+              "smape_nivel": 10.571100361999216,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04337670980966961,
+              "n_variacion": 36,
+              "mae_nivel_bs": 72035361.45182633,
+              "smape_nivel": 6.656505234331579,
+              "n_nivel": 36
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.03211487940536174,
+              "n_variacion": 36,
+              "mae_nivel_bs": 181560955.84177825,
+              "smape_nivel": 8.401343209107866,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.05855437618057677,
+              "n_variacion": 36,
+              "mae_nivel_bs": 136701424.51363856,
+              "smape_nivel": 12.702214708604624,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.03554347579955287,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73726308.35321493,
+              "smape_nivel": 7.782847238139415,
+              "n_nivel": 36
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.037754851395982086,
+              "n_variacion": 35,
+              "mae_nivel_bs": 235180804.5616177,
+              "smape_nivel": 10.755861225685452,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.06048541281447476,
+              "n_variacion": 35,
+              "mae_nivel_bs": 157215253.28022513,
+              "smape_nivel": 15.546842234894722,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04357689359538713,
+              "n_variacion": 35,
+              "mae_nivel_bs": 106196078.62205333,
+              "smape_nivel": 10.151780626746962,
+              "n_nivel": 35
+            }
+          }
+        },
+        "naive": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.03946155381518893,
+              "n_variacion": 36,
+              "mae_nivel_bs": 81341349.16666667,
+              "smape_nivel": 3.9049919078867306,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.0665963027604168,
+              "n_variacion": 36,
+              "mae_nivel_bs": 71607101.66666667,
+              "smape_nivel": 6.63593767351932,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.051602619063480175,
+              "n_variacion": 36,
+              "mae_nivel_bs": 57068286.38888889,
+              "smape_nivel": 5.064555517516979,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06035441440503123,
+              "n_variacion": 36,
+              "mae_nivel_bs": 182525286.1111111,
+              "smape_nivel": 7.631895742401163,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.10840052786304334,
+              "n_variacion": 36,
+              "mae_nivel_bs": 134984581.1111111,
+              "smape_nivel": 11.344112967949954,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04919948148953418,
+              "n_variacion": 36,
+              "mae_nivel_bs": 71469731.1111111,
+              "smape_nivel": 7.009542751936185,
+              "n_nivel": 36
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.03407560900586229,
+              "n_variacion": 36,
+              "mae_nivel_bs": 195104394.16666666,
+              "smape_nivel": 9.349069806443708,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.058294364453379384,
+              "n_variacion": 36,
+              "mae_nivel_bs": 140751620.2777778,
+              "smape_nivel": 13.004931781649953,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.042336611626366025,
+              "n_variacion": 36,
+              "mae_nivel_bs": 76725101.1111111,
+              "smape_nivel": 9.16163925167738,
+              "n_nivel": 36
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.03994272421197161,
+              "n_variacion": 35,
+              "mae_nivel_bs": 257390412.0,
+              "smape_nivel": 12.111686996607906,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.059091902289518494,
+              "n_variacion": 35,
+              "mae_nivel_bs": 166668196.2857143,
+              "smape_nivel": 16.424302882875143,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05077448413955348,
+              "n_variacion": 35,
+              "mae_nivel_bs": 114322900.0,
+              "smape_nivel": 12.604086379672266,
+              "n_nivel": 35
+            }
+          }
+        },
+        "naive_estacional": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.04907906417413351,
+              "n_variacion": 36,
+              "mae_nivel_bs": 98337508.62252732,
+              "smape_nivel": 4.859351750169033,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.0928332671247738,
+              "n_variacion": 36,
+              "mae_nivel_bs": 78623889.77399588,
+              "smape_nivel": 9.24002259878458,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.0584919806971588,
+              "n_variacion": 36,
+              "mae_nivel_bs": 73021793.94830796,
+              "smape_nivel": 5.759160689296799,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.048908871810904,
+              "n_variacion": 36,
+              "mae_nivel_bs": 161246580.7573628,
+              "smape_nivel": 7.31519447368068,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09901467891676702,
+              "n_variacion": 36,
+              "mae_nivel_bs": 133411520.35608946,
+              "smape_nivel": 10.616463053983633,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.05174674823146733,
+              "n_variacion": 36,
+              "mae_nivel_bs": 74911746.19044091,
+              "smape_nivel": 7.481135658886491,
+              "n_nivel": 36
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.04747503539798471,
+              "n_variacion": 36,
+              "mae_nivel_bs": 241165966.95450747,
+              "smape_nivel": 10.744365557332177,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.0922053634745171,
+              "n_variacion": 36,
+              "mae_nivel_bs": 161138640.65278995,
+              "smape_nivel": 16.690186392443383,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04191200820964828,
+              "n_variacion": 36,
+              "mae_nivel_bs": 142969123.88501403,
+              "smape_nivel": 9.288243917677312,
+              "n_nivel": 36
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.06661977390592462,
+              "n_variacion": 35,
+              "mae_nivel_bs": 300222061.2701519,
+              "smape_nivel": 14.614845732094544,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.11135374886155211,
+              "n_variacion": 35,
+              "mae_nivel_bs": 203449606.17974427,
+              "smape_nivel": 19.894000009640987,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.08068633473502783,
+              "n_variacion": 35,
+              "mae_nivel_bs": 149552142.53040147,
+              "smape_nivel": 13.268551918980249,
+              "n_nivel": 35
+            }
+          }
+        },
+        "promedio_4": {
+          "1": {
+            "activo": {
+              "mae_variacion": 0.05764932716460812,
+              "n_variacion": 36,
+              "mae_nivel_bs": 119044408.8284004,
+              "smape_nivel": 5.6513270211796245,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.09405602654011534,
+              "n_variacion": 36,
+              "mae_nivel_bs": 94851139.2813062,
+              "smape_nivel": 9.330947951224127,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.0613302448238411,
+              "n_variacion": 36,
+              "mae_nivel_bs": 60232598.94736322,
+              "smape_nivel": 5.911184516806662,
+              "n_nivel": 36
+            }
+          },
+          "2": {
+            "activo": {
+              "mae_variacion": 0.06126196592813027,
+              "n_variacion": 36,
+              "mae_nivel_bs": 218061630.15095973,
+              "smape_nivel": 9.703407843243221,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.10821968874014128,
+              "n_variacion": 36,
+              "mae_nivel_bs": 152534165.18466958,
+              "smape_nivel": 13.954154608288368,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.048257939649732046,
+              "n_variacion": 36,
+              "mae_nivel_bs": 87348636.27118868,
+              "smape_nivel": 7.793562729761823,
+              "n_nivel": 36
+            }
+          },
+          "3": {
+            "activo": {
+              "mae_variacion": 0.040798364064901914,
+              "n_variacion": 36,
+              "mae_nivel_bs": 261638615.0162543,
+              "smape_nivel": 11.79719116538553,
+              "n_nivel": 36
+            },
+            "pasivo": {
+              "mae_variacion": 0.07299291641281122,
+              "n_variacion": 36,
+              "mae_nivel_bs": 179798998.4981695,
+              "smape_nivel": 17.773553056673748,
+              "n_nivel": 36
+            },
+            "patrimonio": {
+              "mae_variacion": 0.04569991159870964,
+              "n_variacion": 36,
+              "mae_nivel_bs": 128086048.28816669,
+              "smape_nivel": 9.893436717488049,
+              "n_nivel": 36
+            }
+          },
+          "4": {
+            "activo": {
+              "mae_variacion": 0.041663235963534745,
+              "n_variacion": 35,
+              "mae_nivel_bs": 300222061.2701519,
+              "smape_nivel": 14.614845732094544,
+              "n_nivel": 35
+            },
+            "pasivo": {
+              "mae_variacion": 0.06412449894590039,
+              "n_variacion": 35,
+              "mae_nivel_bs": 203449606.17974427,
+              "smape_nivel": 19.894000009640987,
+              "n_nivel": 35
+            },
+            "patrimonio": {
+              "mae_variacion": 0.052246367160225696,
+              "n_variacion": 35,
+              "mae_nivel_bs": 149552142.53040147,
+              "smape_nivel": 13.268551918980249,
+              "n_nivel": 35
+            }
+          }
+        }
+      },
+      "bandas_red": {
+        "1": {
+          "activo": {
+            "acumulado": [
+              -0.046463321061242194,
+              0.049534422278134725
+            ],
+            "paso": [
+              -0.046463321061242194,
+              0.049534422278134725
+            ],
+            "n": 143
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.09537117711734143,
+              0.1284489784634033
+            ],
+            "paso": [
+              -0.09537117711734143,
+              0.1284489784634033
+            ],
+            "n": 143
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.057234274640363424,
+              0.05307399129120414
+            ],
+            "paso": [
+              -0.057234274640363424,
+              0.05307399129120414
+            ],
+            "n": 143
+          }
+        },
+        "2": {
+          "activo": {
+            "acumulado": [
+              -0.06574804030088226,
+              0.0825202515098552
+            ],
+            "paso": [
+              -0.03543209684111919,
+              0.06030926334140153
+            ],
+            "n": 106
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.12885117529726364,
+              0.2130699840401455
+            ],
+            "paso": [
+              -0.09347042041709006,
+              0.09989846871056224
+            ],
+            "n": 106
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.09991182994063572,
+              0.0897165611491697
+            ],
+            "paso": [
+              -0.0373294921970178,
+              0.0664263765506668
+            ],
+            "n": 106
+          }
+        },
+        "3": {
+          "activo": {
+            "acumulado": [
+              -0.08610888455288936,
+              0.11529489275235955
+            ],
+            "paso": [
+              -0.02320749564736106,
+              0.06387950084230108
+            ],
+            "n": 70
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.13673235346099372,
+              0.22471724038795066
+            ],
+            "paso": [
+              -0.08828464850035939,
+              0.10258304482089889
+            ],
+            "n": 70
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.13075558491764966,
+              0.1016209615181036
+            ],
+            "paso": [
+              -0.03420261488343968,
+              0.07133989323524245
+            ],
+            "n": 70
+          }
+        },
+        "4": {
+          "activo": {
+            "acumulado": [
+              -0.08513590318630769,
+              0.15798714129342542
+            ],
+            "paso": [
+              -0.029031372223905897,
+              0.06391744689010505
+            ],
+            "n": 34
+          },
+          "pasivo": {
+            "acumulado": [
+              -0.18217764159886174,
+              0.26354457515475815
+            ],
+            "paso": [
+              -0.09800586335723971,
+              0.15549913412773617
+            ],
+            "n": 34
+          },
+          "patrimonio": {
+            "acumulado": [
+              -0.13027195769807745,
+              0.08086322310112598
+            ],
+            "paso": [
+              -0.026863708251970167,
+              0.06545710926934402
+            ],
+            "n": 34
+          }
+        }
+      }
+    }
+  }
+}

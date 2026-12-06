@@ -1,0 +1,6 @@
+# Dependencias de la red neuronal de proyección (backend/ml/proyeccion).
+# Se instalan aparte de base.txt:  pip install -r requirements/ml.txt
+# torch en versión CPU desde el índice oficial de PyTorch.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+matplotlib==3.11.2
