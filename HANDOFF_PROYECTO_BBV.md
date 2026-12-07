@@ -301,6 +301,45 @@ Hecho: diagnóstico, datos (pipeline v2, reproceso, validación contable) e IA (
     - CORS restringido.
     - Límite de peticiones.
   - Auditoría real (sección 1.4): altas, bajas y modificaciones con valor anterior y nuevo.
+- **Estado al cierre del domingo 6/12** (todo en `feat/pipeline-v2`, pusheado):
+  - HECHO — Proyección integrada (backend, pantalla, versiones, champion/challenger).
+  - HECHO — Seguridad crítica (b2863c8, 186cf7e). Pendientes:
+    - `DRF_NUM_PROXIES` en el despliegue (probablemente 1).
+    - La `SECRET_KEY` vieja quedó en el historial de git: considerarla comprometida.
+    - Health check sin `connect_timeout` en la BD.
+    - Throttling en LocMem, por proceso.
+    - Usuarios solo-Google sin forma de fijar contraseña: decidir con el login con usuario y contraseña.
+  - HECHO — Auditoría real (57478d9, cce69e9): bitácora inmutable, `/api/auditoria/`, pantalla "Bitácora del sistema".
+  - HECHO — Matriz de permisos por rol (1caba18):
+    - Lectura, proyección y exportación: todos los roles.
+    - Crear, editar y cambiar estado de empresas, sectores y reportes; recalcular; actualizar reportes: Administrador y Analista.
+    - Borrar empresas, sectores y reportes: solo el Administrador.
+    - Bitácora: Administrador y Auditor.
+    - Usuarios, backups y reentrenamiento: solo el Administrador.
+  - REGLA para la futura Planificación: el Administrador crea y asigna planes; el Analista ve los suyos y actualiza su estado; el Auditor y el Inversionista no la ven.
+  - HECHO — Simulador SVM retirado (339724d, 1b86d83, dafa29c). Se borraron el SVM, los `.pkl`, `CanSimulate` y `build_financial_dataset`; se actualizaron qa-tester y README. El código viejo está en el tag `v1-pre-defensa`.
+    - `score_financiero` y `/recomendaciones/top/` NO usaban el SVM: usan una fórmula fija (35 % liquidez, 35 % endeudamiento, 20 % crecimiento, 10 % solvencia), base para la futura clasificación por reglas (bien / en observación / en riesgo).
+  - HECHO — Retiro de la biometría: endpoints, app, AWS, boto3 y BiometricWizard (ver git log).
+    - El usuario debe quitar de `backend/.env.example`: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_S3_BUCKET_NAME`. Claude no puede editar `.env*` por permisos.
+  - PENDIENTE — Quitar `scikit-learn`, `scipy`, `joblib` y `threadpoolctl` de `backend/requirements/base.txt`. Verificado: nada los importa y `pip show` dice que solo los requiere sklearn.
+  - PENDIENTE — Asistente GEDECON (reemplaza ChatBBV con Gemini):
+    - LLM local con Ollama: 0.40.21 instalado; la PC tiene 16 GB de RAM y GPU Intel Iris Xe, así que corre en CPU.
+    - RAG determinístico, sin tool-calling:
+      - el backend detecta empresas o sector en la pregunta y arma el contexto con datos reales (último trimestre, indicadores, clasificación, variación y proyección v1 con banda y aviso);
+      - el prompt exige solo cifras del contexto, citar el trimestre, decir "no tengo ese dato", no dar asesoría y responder en español.
+    - Respaldo con plantilla fija si Ollama falla o pasa el timeout.
+    - Variables de entorno: `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT`. El usuario debe agregarlas a `.env.example`.
+    - Historial por usuario, borrado al cerrar sesión; códigos de error reales; mantener el límite de peticiones; registrar en la bitácora sin texto con datos personales.
+    - Quitar `google-genai` y `GEMINI_*`.
+    - Tests:
+      - ninguna cifra fuera del contexto, verificado automáticamente sobre las 10 preguntas;
+      - respaldo funcionando con Ollama apagado.
+    - Comparativa de modelos:
+      - el usuario autorizó descargar `qwen3.5:4b`, `gemma4:e2b` y `llama3.2:3b`; las descargas se lanzaron el 6/12;
+      - ya instalado: `qwen2.5:3b`;
+      - medir con 10 preguntas reales calidad, alucinaciones (p. ej. "precio de la acción" debe responder que no tiene el dato) y tiempo; recomendar un modelo con la RAM necesaria.
+  - Hallazgos sobre el ChatBBV actual: envía solo el texto, sin historial ni datos; guarda `localStorage` sin separar por usuario y no lo borra al cerrar sesión; si Gemini falla responde 200 con una disculpa.
+  - Forma de trabajo pedida por el usuario: un solo revisor y solo en cambios críticos (seguridad, datos, modelo); sin revisores en UI o texto; menos agentes en paralelo.
 - **Lunes 7/12:**
   - Despliegue en Render o Railway (sección 1.7).
   - Asistente del pipeline con revisión (sección 1.3).
