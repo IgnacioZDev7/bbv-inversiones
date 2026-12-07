@@ -3,10 +3,8 @@
 Cubren: configuración desde variables de entorno (SECRET_KEY, DEBUG, hosts,
 CORS, CSRF, cabeceras HTTPS), limitación de peticiones (throttling),
 exposición de datos personales en /api/usuarios/, aislamiento de los recursos
-de cada usuario (IDOR), ciclo de vida de los JWT y validación de imágenes
-biométricas.
+de cada usuario (IDOR) y ciclo de vida de los JWT.
 """
-import io
 import json
 import subprocess
 import sys
@@ -17,10 +15,8 @@ import pytest
 from django.conf import settings
 from django.contrib.auth.models import Group
 from django.core.exceptions import ImproperlyConfigured
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import Resolver404, resolve, reverse
-from PIL import Image
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -59,13 +55,6 @@ def _cliente(usuario=None):
     if usuario is not None:
         cliente.force_authenticate(user=usuario)
     return cliente
-
-
-def _imagen(formato="PNG", nombre="imagen.png"):
-    buffer = io.BytesIO()
-    Image.new("RGB", (8, 8), color="white").save(buffer, format=formato)
-    tipo = {"PNG": "image/png", "JPEG": "image/jpeg", "GIF": "image/gif"}[formato]
-    return SimpleUploadedFile(nombre, buffer.getvalue(), content_type=tipo)
 
 
 # Variables del sistema operativo que el intérprete necesita para arrancar
@@ -361,7 +350,7 @@ class TestSettingsDesdeEntorno:
 # ──────────────────────────────────────────────────────────────
 
 ALCANCES_ESPERADOS = {
-    "anon", "user", "login", "token_refresh", "chat", "biometria",
+    "anon", "user", "login", "token_refresh", "chat",
     "proyeccion_reentrenar", "dj_rest_auth",
 }
 
@@ -387,10 +376,6 @@ class TestConfiguracionThrottling:
         ("/api/auth/login/", "login"),
         ("/api/auth/token/refresh/", "token_refresh"),
         ("/api/chat/", "chat"),
-        ("/api/biometrics/verify/", "biometria"),
-        ("/api/biometrics/liveness/", "biometria"),
-        ("/api/biometrics/validate-document/", "biometria"),
-        ("/api/biometrics/verify-poses/", "biometria"),
         ("/api/proyeccion/reentrenar/", "proyeccion_reentrenar"),
     ])
     def test_alcance_de_cada_vista(self, url, alcance):
@@ -570,54 +555,12 @@ class TestCicloDeVidaJWT:
         assert respuesta.status_code == 401
 
 
-# ──────────────────────────────────────────────────────────────
-# 8. Imágenes biométricas
-# ──────────────────────────────────────────────────────────────
-
-@pytest.mark.django_db
-class TestImagenesBiometricas:
-
-    def test_png_valido_se_procesa(self, usuario_a):
-        with mock.patch("api.views.biometrics.detect_liveness", return_value={"alive": True}) as servicio:
-            respuesta = _cliente(usuario_a).post(
-                "/api/biometrics/liveness/", {"selfie_image": _imagen("PNG")}, format="multipart"
-            )
-        assert respuesta.status_code == 200
-        servicio.assert_called_once()
-
-    def test_formato_no_admitido_se_rechaza(self, usuario_a):
-        with mock.patch("api.views.biometrics.detect_liveness") as servicio:
-            respuesta = _cliente(usuario_a).post(
-                "/api/biometrics/liveness/",
-                {"selfie_image": _imagen("GIF", "selfie.gif")},
-                format="multipart",
-            )
-        assert respuesta.status_code == 400
-        assert "selfie_image" in respuesta.data
-        servicio.assert_not_called()
-
-    def test_archivo_que_no_es_imagen_se_rechaza(self, usuario_a):
-        falso = SimpleUploadedFile("selfie.jpg", b"esto no es una imagen", content_type="image/jpeg")
-        with mock.patch("api.views.biometrics.detect_liveness") as servicio:
-            respuesta = _cliente(usuario_a).post(
-                "/api/biometrics/liveness/", {"selfie_image": falso}, format="multipart"
-            )
-        assert respuesta.status_code == 400
-        servicio.assert_not_called()
-
-    def test_imagen_demasiado_grande_se_rechaza(self):
-        from rest_framework.exceptions import ValidationError
-
-        from api.serializers.biometrics import TAMANO_MAXIMO_IMAGEN, validar_imagen_biometrica
-
-        grande = mock.Mock(size=TAMANO_MAXIMO_IMAGEN + 1)
-        grande.image.format = "PNG"
-        with pytest.raises(ValidationError):
-            validar_imagen_biometrica(grande, "La selfie")
+# Las pruebas de validación de imágenes biométricas se retiraron con la
+# biometría; tests/test_retiro_biometria.py verifica que sus rutas dan 404.
 
 
 # ──────────────────────────────────────────────────────────────
-# 9. Perfil propio y cambio de contraseña
+# 8. Perfil propio y cambio de contraseña
 # ──────────────────────────────────────────────────────────────
 
 CLAVE_ORIGINAL = "clave-de-prueba-123"
@@ -751,7 +694,7 @@ class TestContrasenaAlAdministrarUsuarios:
 
 
 # ──────────────────────────────────────────────────────────────
-# 10. Endpoint de salud
+# 9. Endpoint de salud
 # ──────────────────────────────────────────────────────────────
 
 @pytest.mark.django_db

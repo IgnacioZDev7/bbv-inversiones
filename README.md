@@ -15,7 +15,6 @@
 - **Recomendaciones por salud financiera** — Puntaje de salud financiera (liquidez, endeudamiento, crecimiento patrimonial y solvencia) que ordena las empresas recomendadas.
 - **Proyección financiera con red neuronal** — Proyección a 4 trimestres con bandas de incertidumbre por empresa y por sector, panel de validación (predicho vs. real) y reentrenamiento campeona/retadora. Reemplaza al antiguo simulador SVM, que se retiró.
 - **Asistente financiero Gemini** — Chat interactivo con Gemini 2.5 Flash para consultas sobre empresas, indicadores y el mercado.
-- **Verificación facial (AWS Rekognition)** — Biometría facial con detección de suplantación (liveness) para operaciones sensibles.
 - **Dashboards dinámicos** — Visualización interactiva de indicadores financieros, históricos y proyecciones con Recharts y ApexCharts.
 - **Registro de auditoría** — Trazabilidad completa de acciones críticas realizadas en el sistema.
 - **API REST documentada** — Documentación interactiva vía Swagger y Redoc.
@@ -57,7 +56,6 @@
 | PyTorch (CPU) | Red neuronal de la proyección financiera (`requirements/ml.txt`) |
 | NumPy / Pandas | Procesamiento de datos financieros |
 | Google Gemini 2.5 Flash | Chat asistente financiero |
-| AWS Rekognition | Verificación facial y liveness |
 
 ### Infraestructura y herramientas
 | Herramienta | Uso |
@@ -74,7 +72,6 @@
 - **Node.js** 18 o superior
 - **PostgreSQL** 16 o superior
 - **Graphviz** (opcional) — para generar diagramas entidad-relación
-- **Credenciales AWS** (opcional) — para el módulo de biometría facial
 - **Gemini API Key** (opcional) — para el asistente financiero ChatBBV
 
 ## Instalación y configuración
@@ -112,10 +109,6 @@ DB_PORT=5432
 
 GOOGLE_CLIENT_ID=tu_google_client_id
 GOOGLE_CLIENT_SECRET=tu_google_client_secret
-
-AWS_ACCESS_KEY_ID=tu_aws_access_key
-AWS_SECRET_ACCESS_KEY=tu_aws_secret_key
-AWS_DEFAULT_REGION=us-east-1
 
 GEMINI_API_KEY=tu_gemini_api_key
 ```
@@ -172,14 +165,12 @@ bbv-inversiones/
 │   │   ├── accounts/          # Gestión de usuarios y autenticación
 │   │   ├── analytics/         # Indicadores, proyección financiera y recomendaciones
 │   │   ├── audit/             # Registro de pistas de auditoría
-│   │   ├── biometrics/        # Verificación facial
 │   │   ├── financials/        # Empresas, sectores y reportes financieros
 │   │   ├── ingestion/         # Gestión del pipeline de ingesta
 │   │   └── processing/        # Procesamiento de datos financieros
 │   ├── services/
 │   │   ├── ai/                # Agentes de IA (chat, riesgo, recomendación)
 │   │   ├── analytics/         # Motores de puntuación, tendencias e indicadores
-│   │   ├── biometrics/        # Verificación facial y liveness (AWS)
 │   │   ├── ingestion/         # Pipeline ETL (descarga, parseo, limpieza)
 │   │   └── security/          # JWT, OAuth y permisos
 │   ├── data/                  # Datos sin procesar, procesados y semillas
@@ -228,9 +219,10 @@ bbv-inversiones/
 | **Recomendaciones** | `GET /api/recomendaciones/` | Recomendaciones basadas en el puntaje de salud financiera. |
 | **Proyección** | `GET /api/proyeccion/...` | Proyección financiera de la versión activa del modelo. Ver [Proyección financiera](#proyección-financiera). |
 | **Dashboard** | `GET /api/dashboard/` | Datos agregados para la vista principal. |
-| **Biometría** | `POST /api/biometrics/verify/`, `/liveness/` | Verificación facial y detección de suplantación. |
 | **Chat** | `POST /api/chat/` | Asistente financiero impulsado por Gemini. |
 | **Documentación** | `GET /api/docs/`, `/api/redoc/`, `/api/schema/` | Swagger UI, Redoc y schema OpenAPI. |
+
+La verificación biométrica facial (AWS Rekognition, `/api/biometrics/...`) se retiró: sus rutas responden 404 y el sistema ya no usa credenciales de AWS. El código anterior queda en el tag `v1-pre-defensa`.
 
 ### Proyección financiera
 

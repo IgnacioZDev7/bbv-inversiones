@@ -4,7 +4,6 @@ from api.views.financials import EmpresaViewSet, SectorEmpresaViewSet, ReporteFi
 from api.views.accounts import UsuarioViewSet
 from api.views.auditoria import BitacoraViewSet
 from api.views.analytics import IndicadorViewSet, RecomendacionViewSet
-from api.views.biometrics import VerifyIdentityView, LivenessDetectionView, DocumentValidationView, PoseVerificationView
 from api.views.chat import ChatView
 from api.views.salud import SaludView
 from api.views.dashboard import DashboardView
@@ -48,11 +47,8 @@ urlpatterns = [
     path('auth/', include('dj_rest_auth.urls')),
     path('auth/google/', GoogleLogin.as_view(), name='google_login'),
 
-    # Biometrics — Verificación facial, liveness y validación documental
-    path('biometrics/verify/', VerifyIdentityView.as_view(), name='biometrics-verify'),
-    path('biometrics/liveness/', LivenessDetectionView.as_view(), name='biometrics-liveness'),
-    path('biometrics/validate-document/', DocumentValidationView.as_view(), name='biometrics-validate-document'),
-    path('biometrics/verify-poses/', PoseVerificationView.as_view(), name='biometrics-verify-poses'),
+    # La biometría facial (/api/biometrics/) se retiró; el código se conserva
+    # en el tag v1-pre-defensa.
 
     # Chat — Asistente financiero con Gemini
     path('chat/', ChatView.as_view(), name='chat'),

@@ -17,10 +17,6 @@ import type {
   DashboardKPIs,
   ChatRequest,
   ChatResponse,
-  BiometricVerifyResponse,
-  DocumentValidationResponse,
-  LivenessCheckResponse,
-  PoseVerificationResponse,
 } from '../types/api';
 import type {
   RespuestaProyeccionEmpresa,
@@ -266,53 +262,6 @@ export const getDashboardKPIs = async (): Promise<DashboardKPIs> => {
     total_reportes: reportes.data.count,
     total_usuarios: usuarios.data.count,
   };
-};
-
-// ──────────────────────────────────────────────────────────────
-// BIOMETRICS — Verificación facial y liveness
-// ──────────────────────────────────────────────────────────────
-
-export const verifyBiometricIdentity = (carnetImage: File, selfieImage: File) => {
-  const formData = new FormData();
-  formData.append('carnet_image', carnetImage);
-  formData.append('selfie_image', selfieImage);
-  return apiClient
-    .post<BiometricVerifyResponse>('/biometrics/verify/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    .then((r) => r.data);
-};
-
-export const validateDocument = (carnetImage: File) => {
-  const formData = new FormData();
-  formData.append('carnet_image', carnetImage);
-  return apiClient
-    .post<DocumentValidationResponse>('/biometrics/validate-document/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    .then((r) => r.data);
-};
-
-export const verifyPoses = (frontImage: File, leftImage: File, rightImage: File) => {
-  const formData = new FormData();
-  formData.append('image_front', frontImage);
-  formData.append('image_left', leftImage);
-  formData.append('image_right', rightImage);
-  return apiClient
-    .post<PoseVerificationResponse>('/biometrics/verify-poses/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    .then((r) => r.data);
-};
-
-export const checkLiveness = (selfieImage: File) => {
-  const formData = new FormData();
-  formData.append('selfie_image', selfieImage);
-  return apiClient
-    .post<LivenessCheckResponse>('/biometrics/liveness/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    })
-    .then((r) => r.data);
 };
 
 // ──────────────────────────────────────────────────────────────

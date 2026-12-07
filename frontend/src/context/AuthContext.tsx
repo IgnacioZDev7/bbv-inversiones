@@ -78,8 +78,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const loginWithTokens = async (access: string, refresh: string) => {
     setIsLoading(true);
-    sessionStorage.removeItem('biometric_verified');
-    sessionStorage.removeItem('biometric_timestamp');
     localStorage.setItem('access_token', access);
     localStorage.setItem('refresh_token', refresh);
     await fetchMe();
@@ -94,8 +92,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
-    sessionStorage.removeItem('biometric_verified');
-    sessionStorage.removeItem('biometric_timestamp');
     setUser(null);
   };
 

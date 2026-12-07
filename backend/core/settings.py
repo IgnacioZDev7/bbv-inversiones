@@ -82,7 +82,6 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.analytics',
     'apps.audit',
-    'apps.biometrics',
     'apps.financials',
     'apps.ingestion',
     'apps.processing',
@@ -203,7 +202,6 @@ REST_FRAMEWORK = {
         # Resto de vistas de dj-rest-auth (logout, cambio y reseteo de contraseña).
         "dj_rest_auth": "20/min",
         "chat": "20/min",
-        "biometria": "30/hour",
         "proyeccion_reentrenar": "3/hour",
     },
     # Proxies de confianza delante de la app para identificar la IP real
@@ -305,15 +303,6 @@ BACKUPS_DIR = BASE_DIR.parent / 'scripts' / 'backups'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'accounts.Usuario'
-
-# ──────────────────────────────────────────────────────────────
-# AWS — Rekognition y S3 para verificación biométrica
-# Lee variables desde .env via os.environ (cargado por load_dotenv)
-# ──────────────────────────────────────────────────────────────
-AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID')
-AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY')
-AWS_DEFAULT_REGION = os.environ.get('AWS_DEFAULT_REGION', 'us-east-1')
-AWS_S3_BUCKET_NAME = os.environ.get('AWS_S3_BUCKET_NAME', 'bbv-inversiones-biometrics')
 
 # ──────────────────────────────────────────────────────────────
 # GEMINI — ChatBBV con inteligencia artificial

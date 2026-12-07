@@ -65,7 +65,7 @@ def _local_fallback(prompt: str) -> str:
             "• 15 casos funcionales (unitarias, integración, sistema, aceptación)\n"
             "• 6 casos no funcionales (carga, estrés, rendimiento, volumen, estabilidad, robustez)\n"
             "• Técnicas de caja negra y blanca implementadas\n"
-            "• Para mejorarla, agregá más casos para: biometría, pipeline ETL y chat"
+            "• Para mejorarla, agregá más casos para: pipeline ETL y chat"
         )
 
     return (
