@@ -32,7 +32,7 @@ def run_equivalence_partitioning() -> dict:
 def run_boundary_value() -> dict:
     results = []
     tests = [
-        {"desc": "Proyección de empresa válida", "url": f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA}/", "expect": 200},
+        {"desc": "Proyección de empresa válida", "url": f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA}/", "expect": 200, "con_proyeccion": True},
         {"desc": "Proyección con código en minúsculas", "url": f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA.lower()}/", "expect": 200},
         {"desc": "Proyección de empresa inexistente", "url": f"{BBV_API_BASE}/proyeccion/empresas/NOEXISTE/", "expect": 404},
         {"desc": "Proyección de sector inexistente (id 0)", "url": f"{BBV_API_BASE}/proyeccion/sectores/0/", "expect": 404},
@@ -47,6 +47,9 @@ def run_boundary_value() -> dict:
             else:
                 r = requests.get(t["url"], headers=_headers(), timeout=8)
             ok = r.status_code == t["expect"]
+            if ok and t.get("con_proyeccion"):
+                # Un 200 con la lista vacía (empresa sin proyección) no prueba el modelo.
+                ok = bool(r.json().get("proyeccion"))
             results.append({"desc": t["desc"], "passed": ok, "status": r.status_code})
         except Exception as e:
             results.append({"desc": t["desc"], "passed": False, "error": str(e)})

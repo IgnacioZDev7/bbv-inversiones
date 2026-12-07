@@ -16,8 +16,9 @@ os.makedirs(GHERKIN_DIR, exist_ok=True)
 
 BBV_API_BASE = os.getenv("BBV_API_BASE", "http://localhost:8000/api")
 BBV_FRONTEND_BASE = os.getenv("BBV_FRONTEND_BASE", "http://localhost:5173")
-# Código BBV de una empresa incluida en el modelo de proyección activo.
-PROYECCION_EMPRESA = os.getenv("PROYECCION_EMPRESA", "BPC")
+# Código BBV de una empresa CON proyección en el modelo activo (v1-2026T3):
+# debe figurar en empresas_proyectadas de metricas.json, no en empresas_sin_proyeccion.
+PROYECCION_EMPRESA = os.getenv("PROYECCION_EMPRESA", "DIN")
 
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
