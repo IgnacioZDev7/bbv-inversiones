@@ -1,25 +1,26 @@
 # Documentación Sprint 2 - Analytics & IA
 
-## Módulo: Simulador de Inversiones
+## Módulo: Simulador de Inversiones (retirado)
+
+El simulador SVM se retiró. `GET /api/simulator/` y `POST /api/simulator/execute/` responden 404 y la ruta `/investor/simulations` del frontend redirige a `/proyeccion`. Las simulaciones guardadas se conservan en la base de datos y el código anterior queda en el tag `v1-pre-defensa`. Lo reemplaza el módulo de Proyección financiera.
+
+---
+
+## Módulo: Proyección financiera
+
+Proyección a 4 trimestres con bandas de incertidumbre, calculada por una red neuronal. Los endpoints de lectura sirven el resultado precalculado de la versión activa del modelo. Todos requieren sesión y responden 404 si no hay versión activa o si no existe la empresa, el sector o la ejecución pedida.
 
 ### Endpoints
 
-#### 1. Ejecutar Simulación
-**Ruta:** `POST /api/simulator/execute/`  
-**Descripción:** Ejecuta una simulación de inversión proyectada basada en la volatilidad del patrimonio histórico de la empresa.  
-**Body:**
-```json
-{
-  "empresa_id": 53,
-  "monto": 10000,
-  "horizonte": 5
-}
-```
-**Respuesta:** Proyecciones en tres escenarios (conservador, moderado, agresivo) con retorno estimado y ROI.
-
-#### 2. Historial de Simulaciones
-**Ruta:** `GET /api/simulator/`  
-**Descripción:** Retorna el historial de simulaciones realizadas por el usuario autenticado.
+| Ruta | Rol | Descripción |
+|---|---|---|
+| `GET /api/proyeccion/empresas/<codigo>/` | Cualquier rol | Historia real y proyección con bandas de una empresa (código BBV). |
+| `GET /api/proyeccion/sectores/<id_sector>/` | Cualquier rol | Variación proyectada (%) por variable y horizonte de las empresas del sector. |
+| `GET /api/proyeccion/validacion/` | Cualquier rol | Panel de validación (predicho vs. real): métricas agregadas y empresas. |
+| `GET /api/proyeccion/validacion/<codigo>/` | Cualquier rol | Panel de validación de una empresa: series por variable y horizonte. |
+| `GET /api/proyeccion/versiones/` | Cualquier rol | Historial de versiones del modelo (fecha, métricas, estado, quién la activó). |
+| `POST /api/proyeccion/reentrenar/` | Solo Administrador | Lanza el reentrenamiento campeona/retadora en segundo plano; responde 202 con el `id_ejecucion`. |
+| `GET /api/proyeccion/reentrenamientos/<id>/` | Solo Administrador | Estado de una ejecución de reentrenamiento. |
 
 ---
 
@@ -38,12 +39,6 @@
 ---
 
 ## Metodología Matemática
-
-### Simulación Monte Carlo Simplificada
-1. Se extrae la serie histórica de `total_patrimonio`.
-2. Se calcula el rendimiento porcentual entre periodos.
-3. Se obtiene el **CAGR** (Tasa de crecimiento anual compuesta) y la **Volatilidad** (desviación estándar).
-4. Se proyecta el valor futuro: $VF = Capital \times (1 + CAGR \pm \sigma)^T$.
 
 ### Score de Recomendación
 - **Liquidez (30%)**: Basado en `LIQ_CORR`.

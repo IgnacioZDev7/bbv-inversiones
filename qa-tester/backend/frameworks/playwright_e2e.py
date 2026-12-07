@@ -15,7 +15,7 @@ except ImportError:
 PAGES = [
     {"route": "/", "name": "00_home"},
     {"route": "/investor", "name": "01_dashboard_investor"},
-    {"route": "/investor/simulations", "name": "02_simulaciones"},
+    {"route": "/proyeccion", "name": "02_proyeccion"},
     {"route": "/analyst", "name": "03_dashboard_analyst"},
     {"route": "/analyst/indicators", "name": "04_indicadores"},
     {"route": "/admin", "name": "05_dashboard_admin"},
@@ -65,6 +65,24 @@ def run():
                     "passed": False,
                     "error": str(e),
                 })
+
+        # La URL del simulador retirado debe redirigir a la Proyección financiera.
+        ruta_retirada = "/investor/simulations"
+        try:
+            page.goto(f"{BBV_FRONTEND_BASE}{ruta_retirada}", timeout=15000, wait_until="domcontentloaded")
+            page.wait_for_url("**/proyeccion", timeout=5000)
+            results.append({
+                "test": f"Redirección de {ruta_retirada} a /proyeccion",
+                "route": ruta_retirada,
+                "passed": True,
+            })
+        except Exception as e:
+            results.append({
+                "test": f"Redirección de {ruta_retirada} a /proyeccion",
+                "route": ruta_retirada,
+                "passed": False,
+                "error": str(e),
+            })
 
         browser.close()
 

@@ -1,5 +1,5 @@
 import requests
-from config import BBV_API_BASE, AUTH_TOKEN
+from config import BBV_API_BASE, AUTH_TOKEN, PROYECCION_EMPRESA
 
 
 def _headers():
@@ -22,6 +22,9 @@ def run_statement_coverage() -> dict:
         f"{BBV_API_BASE}/indicadores/historico/?empresa=1",
         f"{BBV_API_BASE}/recomendaciones/",
         f"{BBV_API_BASE}/recomendaciones/top/",
+        f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA}/",
+        f"{BBV_API_BASE}/proyeccion/validacion/",
+        f"{BBV_API_BASE}/proyeccion/versiones/",
     ]
     covered = 0
     for ep in endpoints:

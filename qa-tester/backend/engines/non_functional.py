@@ -1,6 +1,7 @@
 import time
 import requests
 import concurrent.futures
+from urllib.parse import quote
 from config import BBV_API_BASE, AUTH_TOKEN
 from test_data.test_cases import TEST_CASES
 
@@ -56,9 +57,8 @@ def run_stress_test() -> dict:
     with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
         futures = [
             ex.submit(
-                lambda: requests.post(
-                    f"{BBV_API_BASE}/simulator/execute/", json={"empresa": 1, "monto": 5000, "anios": 3},
-                    headers=_headers(), timeout=10,
+                lambda: requests.get(
+                    f"{BBV_API_BASE}/proyeccion/validacion/", headers=_headers(), timeout=10,
                 ).status_code == 200
             )
             for _ in range(20)
@@ -136,20 +136,28 @@ def run_stability_test() -> dict:
 def run_robustness_test() -> dict:
     tc = _find_tc("TC-021")
     payloads = [{"invalido": "x"}, {}, None, "texto", {"empresa": -1}]
-    urls = [f"{BBV_API_BASE}/chat/", f"{BBV_API_BASE}/simulator/execute/"]
+    # Códigos de empresa malformados para la proyección (solo lectura).
+    codigos_invalidos = ["-1", "' OR 1=1 --", "A" * 300, "%00", "ñandú"]
+    peticiones = [("post", f"{BBV_API_BASE}/chat/", payload) for payload in payloads]
+    peticiones += [
+        ("get", f"{BBV_API_BASE}/proyeccion/empresas/{quote(codigo, safe='')}/", None)
+        for codigo in codigos_invalidos
+    ]
     errors = 0
     results = []
-    for url in urls:
-        for payload in payloads:
-            try:
+    for metodo, url, payload in peticiones:
+        try:
+            if metodo == "post":
                 r = requests.post(url, json=payload, headers=_headers(), timeout=5)
-                ok = r.status_code < 500
-                if not ok:
-                    errors += 1
-                results.append({"url": url, "status": r.status_code, "passed": ok})
-            except Exception as e:
+            else:
+                r = requests.get(url, headers=_headers(), timeout=5)
+            ok = r.status_code < 500
+            if not ok:
                 errors += 1
-                results.append({"url": url, "error": str(e), "passed": False})
+            results.append({"url": url, "status": r.status_code, "passed": ok})
+        except Exception as e:
+            errors += 1
+            results.append({"url": url, "error": str(e), "passed": False})
     passed = errors == 0
     return {
         "type": "Robustez",

@@ -1,12 +1,17 @@
 """Retiro del simulador SVM.
 
 El simulador lo reemplaza la Proyección financiera (/api/proyeccion/). Sus
-rutas dejan de existir (404), las simulaciones guardadas se conservan y
-ninguna ruta en ejecución invoca el modelo SVM.
+rutas dejan de existir (404), las simulaciones guardadas se conservan y el
+código del SVM (servicio, modelos .pkl, permiso CanSimulate y comando del
+dataset de entrenamiento) ya no forma parte del sistema.
 """
+import importlib
+from pathlib import Path
+
 import pytest
 from django.conf import settings
 from django.contrib.auth.models import Group
+from django.core.management import CommandError, call_command
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from rest_framework.test import APIClient
 
@@ -84,3 +89,26 @@ def test_los_servicios_de_analisis_no_invocan_el_svm():
 
     assert not hasattr(servicios, "predict_financial_health")
     assert not hasattr(servicios, "SimulationService")
+
+
+def test_el_servicio_svm_ya_no_se_puede_importar():
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module("apps.analytics.svm_service")
+
+
+def test_el_permiso_de_simulacion_ya_no_existe():
+    import core.permissions as permisos
+
+    assert not hasattr(permisos, "CanSimulate")
+
+
+def test_los_modelos_del_svm_ya_no_estan_en_disco():
+    directorio = Path(settings.BASE_DIR) / "ml_models"
+    assert not (directorio / "financial_health_svm.pkl").exists()
+    assert not (directorio / "financial_health_scaler.pkl").exists()
+    assert list(directorio.glob("*.pkl")) == []
+
+
+def test_el_comando_del_dataset_del_svm_ya_no_existe():
+    with pytest.raises(CommandError):
+        call_command("build_financial_dataset")

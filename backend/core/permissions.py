@@ -74,13 +74,6 @@ class CanManageData(BasePermission):
             return False
         return request.user.groups.filter(name__in=["Administrador", "Analista"]).exists()
 
-class CanSimulate(BasePermission):
-    """Admin, Analista e Inversionista pueden realizar simulaciones."""
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-        return request.user.groups.filter(name__in=["Administrador", "Analista", "Inversionista"]).exists()
-
 
 class PermisoDatosFinancieros(BasePermission):
     """Empresas, sectores y reportes (incluidas sus acciones extra).

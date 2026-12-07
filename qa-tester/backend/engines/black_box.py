@@ -1,5 +1,5 @@
 import requests
-from config import BBV_API_BASE, AUTH_TOKEN
+from config import BBV_API_BASE, AUTH_TOKEN, PROYECCION_EMPRESA
 from test_data.test_cases import TEST_CASES
 
 
@@ -32,9 +32,11 @@ def run_equivalence_partitioning() -> dict:
 def run_boundary_value() -> dict:
     results = []
     tests = [
-        {"desc": "Monto mínimo (1)", "url": f"{BBV_API_BASE}/simulator/execute/", "payload": {"empresa": 1, "monto": 1, "anios": 1}, "expect": 200},
-        {"desc": "Monto típico (10000)", "url": f"{BBV_API_BASE}/simulator/execute/", "payload": {"empresa": 1, "monto": 10000, "anios": 5}, "expect": 200},
-        {"desc": "Monto grande (10M)", "url": f"{BBV_API_BASE}/simulator/execute/", "payload": {"empresa": 1, "monto": 10_000_000, "anios": 30}, "expect": 200},
+        {"desc": "Proyección de empresa válida", "url": f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA}/", "expect": 200},
+        {"desc": "Proyección con código en minúsculas", "url": f"{BBV_API_BASE}/proyeccion/empresas/{PROYECCION_EMPRESA.lower()}/", "expect": 200},
+        {"desc": "Proyección de empresa inexistente", "url": f"{BBV_API_BASE}/proyeccion/empresas/NOEXISTE/", "expect": 404},
+        {"desc": "Proyección de sector inexistente (id 0)", "url": f"{BBV_API_BASE}/proyeccion/sectores/0/", "expect": 404},
+        {"desc": "Simulador retirado responde 404", "url": f"{BBV_API_BASE}/simulator/execute/", "payload": {"empresa_id": 1, "monto": 10000, "horizonte": 5}, "expect": 404},
         {"desc": "Página 1", "url": f"{BBV_API_BASE}/empresas/?page=1", "expect": 200},
         {"desc": "Página negativa", "url": f"{BBV_API_BASE}/empresas/?page=-1", "expect": 200},
     ]
@@ -78,7 +80,7 @@ def run_use_case_tests() -> dict:
     results = []
     use_cases = [
         "Inicio de sesión", "Consulta de empresas", "Visualización de indicadores",
-        "Ejecución de simulación", "Chat con asistente",
+        "Proyección financiera", "Chat con asistente",
     ]
     for uc in use_cases:
         tcs = [tc["id"] for tc in TEST_CASES if tc.get("modulo") and uc.lower() in tc["modulo"].lower()]

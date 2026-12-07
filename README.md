@@ -2,7 +2,7 @@
   <img src="frontend/public/images/logo/logo.svg" alt="BBV Inversiones" width="200"/>
   <h1>BBV Inversiones</h1>
   <p><strong>Sistema de Análisis Financiero con IA</strong></p>
-  <p>Plataforma inteligente para el análisis, simulación y recomendación de inversiones<br/>basada en información histórica de empresas registradas en la Bolsa Boliviana de Valores.</p>
+  <p>Plataforma inteligente para el análisis, proyección y recomendación de inversiones<br/>basada en información histórica de empresas registradas en la Bolsa Boliviana de Valores.</p>
 </div>
 
 ---
@@ -12,11 +12,11 @@
 - **Autenticación JWT + Google OAuth** — Inicio de sesión seguro con tokens de acceso/refresco y soporte para cuentas de Google.
 - **RBAC con 4 roles** — Administrador, Analista, Auditor e Inversionista con permisos granularmente diferenciados.
 - **Pipeline ETL automatizado** — Descarga, parseo y procesamiento de reportes financieros desde la BBV (PDF → datos estructurados).
-- **Recomendaciones con IA (SVM)** — Modelo de clasificación basado en scikit-learn que genera recomendaciones Comprar / Mantener / Vender.
+- **Recomendaciones por salud financiera** — Puntaje de salud financiera (liquidez, endeudamiento, crecimiento patrimonial y solvencia) que ordena las empresas recomendadas.
+- **Proyección financiera con red neuronal** — Proyección a 4 trimestres con bandas de incertidumbre por empresa y por sector, panel de validación (predicho vs. real) y reentrenamiento campeona/retadora. Reemplaza al antiguo simulador SVM, que se retiró.
 - **Asistente financiero Gemini** — Chat interactivo con Gemini 2.5 Flash para consultas sobre empresas, indicadores y el mercado.
 - **Verificación facial (AWS Rekognition)** — Biometría facial con detección de suplantación (liveness) para operaciones sensibles.
-- **Dashboards dinámicos** — Visualización interactiva de indicadores financieros, históricos y simulaciones con Recharts y ApexCharts.
-- **Simulador financiero** — Proyección de escenarios de inversión basados en datos históricos.
+- **Dashboards dinámicos** — Visualización interactiva de indicadores financieros, históricos y proyecciones con Recharts y ApexCharts.
 - **Registro de auditoría** — Trazabilidad completa de acciones críticas realizadas en el sistema.
 - **API REST documentada** — Documentación interactiva vía Swagger y Redoc.
 
@@ -54,7 +54,7 @@
 ### Machine Learning e IA
 | Tecnología | Propósito |
 |---|---|
-| scikit-learn 1.8 | SVM para recomendaciones de inversión |
+| PyTorch (CPU) | Red neuronal de la proyección financiera (`requirements/ml.txt`) |
 | NumPy / Pandas | Procesamiento de datos financieros |
 | Google Gemini 2.5 Flash | Chat asistente financiero |
 | AWS Rekognition | Verificación facial y liveness |
@@ -170,7 +170,7 @@ bbv-inversiones/
 │   ├── api/                   # API REST (views, serializers, routers, urls)
 │   ├── apps/
 │   │   ├── accounts/          # Gestión de usuarios y autenticación
-│   │   ├── analytics/         # Indicadores, simulaciones y recomendaciones
+│   │   ├── analytics/         # Indicadores, proyección financiera y recomendaciones
 │   │   ├── audit/             # Registro de pistas de auditoría
 │   │   ├── biometrics/        # Verificación facial
 │   │   ├── financials/        # Empresas, sectores y reportes financieros
@@ -209,9 +209,9 @@ bbv-inversiones/
 | Rol | Permisos |
 |---|---|
 | **Administrador** | Acceso completo al sistema. Gestión de usuarios, empresas, roles y configuración global. |
-| **Analista** | Visualización y análisis de datos financieros. Acceso a indicadores, simulaciones y reportes. No puede modificar usuarios ni roles. |
+| **Analista** | Visualización y análisis de datos financieros. Acceso a indicadores, proyección financiera y reportes. No puede modificar usuarios ni roles. |
 | **Auditor** | Acceso de solo lectura a todas las entidades del sistema. Visualización de pistas de auditoría. |
-| **Inversionista** | Visualización de empresas, indicadores públicos y recomendaciones. Acceso al simulador y al chat financiero. |
+| **Inversionista** | Visualización de empresas, indicadores públicos y recomendaciones. Acceso a la proyección financiera y al chat financiero. |
 
 ## API endpoints
 
@@ -225,12 +225,28 @@ bbv-inversiones/
 | **Sectores** | `GET /api/sectores/` | Listado de sectores económicos. |
 | **Reportes** | `GET/POST/PUT/DELETE /api/reportes/` | Reportes financieros por empresa, gestión y trimestre. |
 | **Indicadores** | `GET /api/indicadores/` | Indicadores financieros calculados por empresa. |
-| **Recomendaciones** | `GET /api/recomendaciones/` | Recomendaciones generadas por el modelo SVM. |
-| **Simulador** | `POST /api/simulator/` | Simulación de escenarios de inversión. |
+| **Recomendaciones** | `GET /api/recomendaciones/` | Recomendaciones basadas en el puntaje de salud financiera. |
+| **Proyección** | `GET /api/proyeccion/...` | Proyección financiera de la versión activa del modelo. Ver [Proyección financiera](#proyección-financiera). |
 | **Dashboard** | `GET /api/dashboard/` | Datos agregados para la vista principal. |
 | **Biometría** | `POST /api/biometrics/verify/`, `/liveness/` | Verificación facial y detección de suplantación. |
 | **Chat** | `POST /api/chat/` | Asistente financiero impulsado por Gemini. |
 | **Documentación** | `GET /api/docs/`, `/api/redoc/`, `/api/schema/` | Swagger UI, Redoc y schema OpenAPI. |
+
+### Proyección financiera
+
+El simulador SVM (`/api/simulator/` y `/api/simulator/execute/`) se retiró: sus rutas responden 404 y la URL `/investor/simulations` del frontend redirige a `/proyeccion`. Lo reemplaza la Proyección financiera. Las simulaciones guardadas se conservan en la base de datos; el código anterior queda en el tag `v1-pre-defensa`.
+
+Todos los endpoints requieren sesión. Los de lectura sirven el resultado precalculado de la versión activa del modelo y responden 404 si no hay versión activa o si no existe la empresa o el sector.
+
+| Endpoint | Rol | Descripción |
+|---|---|---|
+| `GET /api/proyeccion/empresas/<codigo>/` | Cualquier rol | Historia real y proyección a 4 trimestres con bandas de una empresa (código BBV). |
+| `GET /api/proyeccion/sectores/<id_sector>/` | Cualquier rol | Variación proyectada (%) por variable y horizonte de las empresas del sector. |
+| `GET /api/proyeccion/validacion/` | Cualquier rol | Panel de validación (predicho vs. real): métricas agregadas y empresas. |
+| `GET /api/proyeccion/validacion/<codigo>/` | Cualquier rol | Panel de validación de una empresa: series por variable y horizonte. |
+| `GET /api/proyeccion/versiones/` | Cualquier rol | Historial de versiones del modelo (fecha, métricas, estado, quién la activó). |
+| `POST /api/proyeccion/reentrenar/` | Solo Administrador | Lanza el reentrenamiento campeona/retadora en segundo plano. Responde 202 con el `id_ejecucion`. |
+| `GET /api/proyeccion/reentrenamientos/<id>/` | Solo Administrador | Estado de una ejecución de reentrenamiento. |
 
 ## Pipeline ETL
 
