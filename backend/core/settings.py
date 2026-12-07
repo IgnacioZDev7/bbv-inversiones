@@ -204,7 +204,6 @@ REST_FRAMEWORK = {
         "dj_rest_auth": "20/min",
         "chat": "20/min",
         "biometria": "30/hour",
-        "simulacion": "30/min",
         "proyeccion_reentrenar": "3/hour",
     },
     # Proxies de confianza delante de la app para identificar la IP real

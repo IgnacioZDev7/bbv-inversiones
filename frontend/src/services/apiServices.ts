@@ -21,8 +21,6 @@ import type {
   DocumentValidationResponse,
   LivenessCheckResponse,
   PoseVerificationResponse,
-  SimulationParams,
-  SimulationResult,
 } from '../types/api';
 import type {
   RespuestaProyeccionEmpresa,
@@ -356,15 +354,6 @@ export interface DashboardData {
 
 export const getDashboardData = () =>
   apiClient.get<DashboardData>('/dashboard/').then((r) => r.data);
-
-// ──────────────────────────────────────────────────────────────
-// SIMULADOR FINANCIERO
-// ──────────────────────────────────────────────────────────────
-
-export const simulateInvestment = (params: SimulationParams) =>
-  apiClient
-    .post<SimulationResult>('/simulator/execute/', params)
-    .then((r) => r.data);
 
 // ──────────────────────────────────────────────────────────────
 // PROYECCIÓN FINANCIERA (red neuronal, versión ACTIVA del modelo)

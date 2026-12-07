@@ -19,14 +19,14 @@ from django.contrib.auth.models import Group
 from django.core.exceptions import ImproperlyConfigured
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
-from django.urls import resolve, reverse
+from django.urls import Resolver404, resolve, reverse
 from PIL import Image
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import Usuario
-from apps.analytics.models import RecomendacionIA, SimulacionFinanciera
+from apps.analytics.models import RecomendacionIA
 from apps.financials.models import Empresa, SectorEmpresa
 from core import entorno
 
@@ -362,7 +362,7 @@ class TestSettingsDesdeEntorno:
 
 ALCANCES_ESPERADOS = {
     "anon", "user", "login", "token_refresh", "chat", "biometria",
-    "simulacion", "proyeccion_reentrenar", "dj_rest_auth",
+    "proyeccion_reentrenar", "dj_rest_auth",
 }
 
 
@@ -396,8 +396,10 @@ class TestConfiguracionThrottling:
     def test_alcance_de_cada_vista(self, url, alcance):
         assert resolve(url).func.view_class.throttle_scope == alcance
 
-    def test_alcance_de_la_simulacion(self):
-        assert resolve("/api/simulator/execute/").func.initkwargs["throttle_scope"] == "simulacion"
+    def test_simulador_retirado_no_tiene_ruta_ni_alcance(self):
+        with pytest.raises(Resolver404):
+            resolve("/api/simulator/execute/")
+        assert "simulacion" not in settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
 
 
 @pytest.mark.django_db
@@ -498,13 +500,6 @@ class TestDatosPersonalesUsuarios:
 # 6. Recursos propios de cada usuario (IDOR)
 # ──────────────────────────────────────────────────────────────
 
-def _simulacion(usuario):
-    return SimulacionFinanciera.objects.create(
-        usuario=usuario, nombre_simulacion=f"Sim {usuario.username}",
-        parametros={"monto": 100}, resultado={"ok": True},
-    )
-
-
 def _recomendacion(usuario, empresa):
     return RecomendacionIA.objects.create(
         usuario=usuario, empresa=empresa, recomendacion="Comprar",
@@ -515,30 +510,8 @@ def _recomendacion(usuario, empresa):
 @pytest.mark.django_db
 class TestAislamientoDeRecursos:
 
-    def test_simulaciones_solo_lista_las_propias(self, usuario_a, usuario_b):
-        propia = _simulacion(usuario_a)
-        _simulacion(usuario_b)
-        respuesta = _cliente(usuario_a).get(reverse("simulacion-list"))
-        assert respuesta.status_code == 200
-        ids = [fila["id_simulacion"] for fila in respuesta.data["results"]]
-        assert ids == [propia.pk]
-
-    @pytest.mark.parametrize("metodo", ["get", "patch", "delete"])
-    def test_simulacion_ajena_devuelve_404(self, usuario_a, usuario_b, metodo):
-        ajena = _simulacion(usuario_b)
-        url = reverse("simulacion-detail", args=[ajena.pk])
-        respuesta = getattr(_cliente(usuario_a), metodo)(url, {"nombre_simulacion": "X"}, format="json")
-        assert respuesta.status_code == 404
-        assert SimulacionFinanciera.objects.filter(pk=ajena.pk, nombre_simulacion="Sim usuario_b").exists()
-
-    def test_crear_simulacion_la_asigna_al_usuario_autenticado(self, usuario_a, usuario_b):
-        respuesta = _cliente(usuario_a).post(
-            reverse("simulacion-list"),
-            {"usuario": usuario_b.pk, "nombre_simulacion": "Mia", "parametros": {}, "resultado": {}},
-            format="json",
-        )
-        assert respuesta.status_code == 201
-        assert SimulacionFinanciera.objects.get(pk=respuesta.data["id_simulacion"]).usuario == usuario_a
+    # Las pruebas de aislamiento de /api/simulator/ se retiraron con el
+    # simulador; tests/test_retiro_simulador.py verifica que la ruta da 404.
 
     def test_recomendaciones_solo_lista_las_propias(self, usuario_a, usuario_b, empresa):
         propia = _recomendacion(usuario_a, empresa)

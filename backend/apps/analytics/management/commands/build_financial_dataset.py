@@ -22,8 +22,9 @@ class Command(BaseCommand):
         (se importan directamente, no se reescriben ni se redefinen pesos).
 
     No se inventa ninguna fórmula nueva. Las fórmulas de los 6 ratios
-    replican exactamente la lógica de SimulationService.compute_indicators
-    (mismo archivo), fila por fila en vez de solo para el último periodo.
+    replican exactamente la lógica del antiguo SimulationService.compute_indicators
+    (retirado junto con el simulador; ver el tag v1-pre-defensa), fila por fila
+    en vez de solo para el último periodo.
     """
 
     help = "Genera el dataset financial_health_dataset.csv para entrenamiento de SVM."

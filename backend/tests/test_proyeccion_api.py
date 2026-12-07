@@ -514,6 +514,20 @@ def test_panel_de_validacion(analista_user, empresas, version_activa):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("rol", ["Administrador", "Analista", "Inversionista", "Auditor"])
+def test_lecturas_de_la_proyeccion_responden_200_para_los_cuatro_roles(rol, empresas, version_activa):
+    usuario = Usuario.objects.create_user(
+        username=f"proy_{rol.lower()}", email=f"proy_{rol.lower()}@example.com", password=None, nombre=rol,
+    )
+    usuario.groups.set([Group.objects.get_or_create(name=rol)[0]])
+    cliente = _cliente(usuario)
+    lecturas = LECTURAS + [("proyeccion-sector", {"id_sector": empresas["sector"].pk})]
+    for nombre, kwargs in lecturas:
+        respuesta = cliente.get(reverse(nombre, kwargs=kwargs))
+        assert respuesta.status_code == 200, (nombre, rol, respuesta.content)
+
+
+@pytest.mark.django_db
 def test_listado_de_versiones_no_expone_pesos(analista_user, admin_user, version_activa):
     evaluacion = {"puntaje_retadora": 0.06, "puntaje_campeona": 0.05, "puntaje_naive": 0.06,
                   "n_pares": 1, "n_empresas": 1, "origen": "2025-T3", "ventana": []}

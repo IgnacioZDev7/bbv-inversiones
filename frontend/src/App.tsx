@@ -22,7 +22,7 @@ import Indicators from "./pages/Analyst/Indicators";
 import { AuditorDashboard, ProcessHistory, GeneratedReports, BitacoraAuditoria } from "./pages/Auditor";
 // Investor
 import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Recommendations } from "./pages/Investor";
-// Proyección financiera (reemplaza al antiguo Simulador IA en la navegación)
+// Proyección financiera (reemplaza al simulador SVM, retirado)
 import { ProyeccionFinanciera } from "./pages/Proyeccion";
 
 export default function App() {
@@ -43,6 +43,8 @@ export default function App() {
               <Route path="/company/:id" element={<CompanyDetail />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/proyeccion" element={<ProyeccionFinanciera />} />
+              {/* URL del simulador retirado: los enlaces guardados llevan a la Proyección financiera */}
+              <Route path="/investor/simulations" element={<Navigate to="/proyeccion" replace />} />
             </Route>
 
             {/* Admin */}
@@ -82,7 +84,6 @@ export default function App() {
               <Route path="/investor" element={<InvestorDashboard />} />
               <Route path="/investor/companies" element={<InvestorCompanies />} />
               <Route path="/investor/indicators" element={<InvestorIndicators />} />
-              <Route path="/investor/simulations" element={<Navigate to="/proyeccion" replace />} />
               <Route path="/investor/recommendations" element={<Recommendations />} />
             </Route>
           </Route>

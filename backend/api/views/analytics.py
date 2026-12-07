@@ -1,22 +1,17 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from apps.analytics.models import (
-    IndicadorFinanciero, 
-    CatalogoIndicador,
-    SimulacionFinanciera,
+    IndicadorFinanciero,
     RecomendacionIA
 )
 from apps.analytics.services import (
     AnalysisEngine,
-    SimulationService,
     RecommendationService
 )
 from api.serializers.analytics import (
-    IndicadorFinancieroSerializer, 
-    CatalogoIndicadorSerializer,
-    SimulacionSerializer,
+    IndicadorFinancieroSerializer,
     RecomendacionSerializer
 )
 from apps.financials.models import ReporteFinanciero
@@ -89,54 +84,6 @@ class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
             "mensaje": f"Se recalcularon {len(resultados)} reportes para la empresa {empresa_id}",
             "indicadores_ids": resultados
         })
-
-
-class SimulacionViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet para ejecutar y consultar simulaciones financieras.
-    """
-    queryset = SimulacionFinanciera.objects.all()
-    serializer_class = SimulacionSerializer
-    permission_classes = [IsAuthenticated]
-    # Sin alcance propio salvo en `execute` (lo fija su @action).
-    throttle_scope = None
-
-    def get_queryset(self):
-        # Cada usuario solo ve y modifica sus propias simulaciones (ajenas -> 404).
-        return self.queryset.filter(usuario=self.request.user).order_by('-created_at')
-
-    def perform_create(self, serializer):
-        serializer.save(usuario=self.request.user)
-
-    @action(detail=False, methods=['post'], throttle_scope='simulacion')
-    def execute(self, request):
-        """
-        Ejecuta una simulación basada en rendimiento histórico y volatilidad.
-        """
-        empresa_id = request.data.get('empresa_id')
-        monto = request.data.get('monto')
-        anios = request.data.get('horizonte', 1)
-        modo = request.data.get('modo', 'basico')
-
-        if not empresa_id or not monto:
-            return Response({"error": "Debe proporcionar empresa_id y monto"}, status=400)
-
-        service = SimulationService()
-        try:
-            resultado = service.calculate_simulation(empresa_id, monto, anios, modo)
-            
-            score_map = {"Alta": 90, "Media": 65, "Baja": 40}
-            SimulacionFinanciera.objects.create(
-                usuario=request.user,
-                nombre_simulacion=f"Simulación {empresa_id} - {anios} años",
-                parametros={"monto": monto, "anios": anios, "empresa": empresa_id, "modo": modo},
-                resultado=resultado,
-                score_confianza=score_map.get(resultado.get("confidence_score"), 50)
-            )
-            
-            return Response(resultado, status=201)
-        except ValueError as e:
-            return Response({"error": str(e)}, status=400)
 
 
 class RecomendacionViewSet(viewsets.ReadOnlyModelViewSet):

@@ -1,6 +1,11 @@
 """
 Servicio de inferencia del modelo SVM de clasificación de salud financiera.
 
+DESCONECTADO: su único consumidor era el simulador (/api/simulator/), que se
+retiró porque lo reemplaza la Proyección financiera. Ninguna ruta en
+ejecución lo importa; se conserva a la espera de su reemplazo por una
+clasificación por reglas (bien / en observación / en riesgo).
+
 El modelo (financial_health_svm.pkl) y su scaler (financial_health_scaler.pkl)
 se entrenaron fuera de este proyecto (notebook de Google Colab) sobre
 financial_health_dataset.csv, usando EXACTAMENTE las 6 variables definidas

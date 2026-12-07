@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from api.views.financials import EmpresaViewSet, SectorEmpresaViewSet, ReporteFinancieroViewSet
 from api.views.accounts import UsuarioViewSet
 from api.views.auditoria import BitacoraViewSet
-from api.views.analytics import IndicadorViewSet, SimulacionViewSet, RecomendacionViewSet
+from api.views.analytics import IndicadorViewSet, RecomendacionViewSet
 from api.views.biometrics import VerifyIdentityView, LivenessDetectionView, DocumentValidationView, PoseVerificationView
 from api.views.chat import ChatView
 from api.views.salud import SaludView
@@ -27,7 +27,8 @@ router.register(r'empresas', EmpresaViewSet, basename='empresa')
 router.register(r'sectores', SectorEmpresaViewSet, basename='sector')
 router.register(r'reportes', ReporteFinancieroViewSet, basename='reporte')
 router.register(r'indicadores', IndicadorViewSet, basename='indicador')
-router.register(r'simulator', SimulacionViewSet, basename='simulacion')
+# El simulador SVM (/api/simulator/) se retiró: lo reemplaza la Proyección
+# financiera. Sus datos (SimulacionFinanciera) se conservan.
 router.register(r'recomendaciones', RecomendacionViewSet, basename='recomendacion')
 # Bitácora de auditoría — solo lectura, Administrador y Auditor
 router.register(r'auditoria', BitacoraViewSet, basename='auditoria')

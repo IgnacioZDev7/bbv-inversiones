@@ -3,7 +3,6 @@ from apps.analytics.models import (
     CatalogoIndicador, 
     IndicadorFinanciero, 
     ValorIndicador,
-    SimulacionFinanciera,
     RecomendacionIA
 )
 
@@ -39,12 +38,6 @@ class IndicadorFinancieroSerializer(serializers.ModelSerializer):
             'valores',
             'fecha_calculo'
         ]
-
-class SimulacionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = SimulacionFinanciera
-        fields = '__all__'
-        read_only_fields = ['id_simulacion', 'usuario', 'created_at']
 
 class RecomendacionSerializer(serializers.ModelSerializer):
     empresa_nombre = serializers.ReadOnlyField(source='empresa.nombre')
