@@ -20,6 +20,7 @@ from api.serializers.analytics import (
     RecomendacionSerializer
 )
 from apps.financials.models import ReporteFinanciero
+from core.permissions import CanManageData
 
 class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
     """
@@ -65,7 +66,8 @@ class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated])
+    # Recalcular es una operación del pipeline: Administrador y Analista.
+    @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated, CanManageData])
     def recalcular(self, request):
         """
         Fuerza el recalculo de indicadores para todos los reportes de una empresa.

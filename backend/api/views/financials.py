@@ -15,43 +15,30 @@ from api.serializers.financials import (
     ReporteFinancieroSerializer
 )
 
-from core.permissions import CanManageData
+from core.permissions import PermisoDatosFinancieros
 from services.ingestion.pipeline import FinancialPipeline
+
+# Matriz de permisos (core/permissions.py): leer, cualquier autenticado;
+# crear, editar, cambiar estado y disparar el pipeline, Administrador y
+# Analista; borrar, solo Administrador.
+PERMISOS_DATOS_FINANCIEROS = [IsAuthenticated, PermisoDatosFinancieros]
 
 
 class SectorEmpresaViewSet(ModelViewSet):
     queryset = SectorEmpresa.objects.all()
     serializer_class = SectorEmpresaSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = PERMISOS_DATOS_FINANCIEROS
 
 
 class EmpresaViewSet(ModelViewSet):
     queryset = Empresa.objects.all()
     serializer_class = EmpresaSerializer
+    permission_classes = PERMISOS_DATOS_FINANCIEROS
     filterset_fields = ['sector']
     search_fields = ['nombre', 'codigo_bbv', 'sigla']
     ordering_fields = ['nombre', 'codigo_bbv', 'created_at']
 
-    def get_permissions(self):
-        """
-        Solo Administrador y Analista pueden:
-        - Crear
-        - Editar
-        - Eliminar
-        - Ejecutar actualización manual de reportes
-        """
-
-        if self.action in [
-            "create",
-            "update",
-            "partial_update",
-            "destroy",
-            "actualizar_reportes",
-        ]:
-            return [IsAuthenticated(), CanManageData()]
-
-        return [IsAuthenticated()]
-
+    # POST: Administrador y Analista (descarga y procesamiento del pipeline).
     @action(
         detail=True,
         methods=["post"],
@@ -109,6 +96,6 @@ class EmpresaViewSet(ModelViewSet):
 class ReporteFinancieroViewSet(ModelViewSet):
     queryset = ReporteFinanciero.objects.all().order_by('-created_at')
     serializer_class = ReporteFinancieroSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = PERMISOS_DATOS_FINANCIEROS
     filterset_fields = ['empresa', 'gestion', 'trimestre', 'estado_procesamiento']
     ordering_fields = ['gestion', 'trimestre', 'created_at']

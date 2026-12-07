@@ -6,6 +6,7 @@ from io import StringIO
 from pathlib import Path
 
 import pytest
+from django.contrib.auth.models import Group
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import IntegrityError, transaction
@@ -153,6 +154,8 @@ class TestRecalcularIndicadores:
         usuario = Usuario.objects.create_user(
             username="analista", email="analista@example.com", password="clave-de-prueba-123", nombre="Ana"
         )
+        # Recalcular es del Administrador y el Analista (matriz de permisos).
+        usuario.groups.set([Group.objects.get_or_create(name="Analista")[0]])
         cliente = APIClient()
         cliente.force_authenticate(user=usuario)
         return cliente

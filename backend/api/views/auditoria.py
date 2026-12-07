@@ -1,5 +1,6 @@
 """Consulta de la bitácora de auditoría (solo lectura; Administrador y Auditor)."""
 from datetime import datetime, time, timedelta
+from datetime import timezone as zona_utc
 
 import django_filters
 from django.db.models import Q
@@ -15,8 +16,13 @@ from core.permissions import CanViewAudit
 
 
 def _inicio_del_dia(dia):
-    """00:00 del día en la zona horaria del sistema (TIME_ZONE), como datetime aware."""
-    return timezone.make_aware(datetime.combine(dia, time.min), timezone.get_default_timezone())
+    """00:00 del día en la zona horaria del sistema (TIME_ZONE), expresado en UTC.
+
+    Lanza OverflowError si ese instante no es representable en UTC (por
+    ejemplo 0001-01-01 en una zona al este de UTC).
+    """
+    inicio = timezone.make_aware(datetime.combine(dia, time.min), timezone.get_default_timezone())
+    return inicio.astimezone(zona_utc.utc)
 
 
 class BitacoraFilter(django_filters.FilterSet):
@@ -41,11 +47,20 @@ class BitacoraFilter(django_filters.FilterSet):
         fields = []
 
     # Rangos sobre la columna (sin convertirla a fecha) para que use el índice.
+    # Si el límite desborda, cae fuera de lo representable: no se aplica.
     def filtrar_desde(self, queryset, name, value):
-        return queryset.filter(fecha__gte=_inicio_del_dia(value))
+        try:
+            limite = _inicio_del_dia(value)
+        except OverflowError:
+            return queryset
+        return queryset.filter(fecha__gte=limite)
 
     def filtrar_hasta(self, queryset, name, value):
-        return queryset.filter(fecha__lt=_inicio_del_dia(value + timedelta(days=1)))
+        try:
+            limite = _inicio_del_dia(value + timedelta(days=1))
+        except OverflowError:
+            return queryset
+        return queryset.filter(fecha__lt=limite)
 
     def filtrar_usuario(self, queryset, name, value):
         value = value.strip()

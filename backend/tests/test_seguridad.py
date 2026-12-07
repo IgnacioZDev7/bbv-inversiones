@@ -450,18 +450,21 @@ class TestThrottlingEnEjecucion:
 @pytest.mark.django_db
 class TestDatosPersonalesUsuarios:
 
-    @pytest.mark.parametrize("quien", ["usuario_a", "admin"])
-    def test_listado_no_expone_datos_personales(self, request, quien, usuario_b):
-        cliente = _cliente(request.getfixturevalue(quien))
-        respuesta = cliente.get(reverse("usuario-list"), {"page_size": 100})
+    def test_listado_no_expone_datos_personales(self, admin, usuario_b):
+        respuesta = _cliente(admin).get(reverse("usuario-list"), {"page_size": 100})
         assert respuesta.status_code == 200
         assert respuesta.data["results"]
         for fila in respuesta.data["results"]:
             assert not CAMPOS_PRIVADOS & set(fila), fila
 
-    def test_detalle_de_otro_usuario_oculta_datos_a_no_admin(self, usuario_a, usuario_b):
+    def test_listado_prohibido_a_no_admin(self, usuario_a, usuario_b):
+        # Gestionar usuarios es solo del Administrador (matriz de permisos).
+        respuesta = _cliente(usuario_a).get(reverse("usuario-list"))
+        assert respuesta.status_code == 403
+
+    def test_detalle_de_otro_usuario_prohibido_a_no_admin(self, usuario_a, usuario_b):
         respuesta = _cliente(usuario_a).get(reverse("usuario-detail", args=[usuario_b.pk]))
-        assert respuesta.status_code == 200
+        assert respuesta.status_code == 403
         assert not CAMPOS_PRIVADOS & set(respuesta.data)
 
     def test_detalle_de_otro_usuario_visible_para_admin(self, admin, usuario_b):

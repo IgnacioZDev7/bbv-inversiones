@@ -64,7 +64,8 @@ export interface Usuario {
   apellido_paterno: string;
   apellido_materno: string;
   email: string;
-  // Ausentes en el listado y en el detalle de otro usuario si no es Administrador.
+  // Ausentes en el listado (solo Administrador). El detalle llega completo al
+  // Administrador o al propio usuario; para el resto responde 403.
   ci?: string | null;
   fecha_nacimiento?: string | null;
   celular?: string | null;

@@ -12,16 +12,27 @@ from api.serializers.accounts import (
     UsuarioPublicoSerializer,
     UsuarioSerializer,
 )
-from core.permissions import IsAdministrador
+from core.permissions import EsAdministradorOElMismoUsuario, IsAdministrador
+
+# Acciones sobre el propio perfil: cualquier usuario autenticado.
+ACCIONES_PERFIL_PROPIO = {"me", "completar_perfil"}
+
 
 class UsuarioViewSet(ModelViewSet):
     queryset = Usuario.objects.all().order_by('id_usuario')
     serializer_class = UsuarioSerializer
 
     def get_permissions(self):
-        if self.action in ["create", "update", "partial_update", "destroy", "cambiar_grupo"]:
-            return [IsAuthenticated(), IsAdministrador()]
-        return [IsAuthenticated()]
+        """Gestionar usuarios es solo del Administrador (matriz de permisos).
+
+        Excepciones: el propio perfil (me, completar_perfil) y el detalle
+        propio. Cualquier otra acción, incluida una nueva, exige Administrador.
+        """
+        if self.action in ACCIONES_PERFIL_PROPIO:
+            return [IsAuthenticated()]
+        if self.action == "retrieve":
+            return [IsAuthenticated(), EsAdministradorOElMismoUsuario()]
+        return [IsAuthenticated(), IsAdministrador()]
 
     def get_serializer_class(self):
         # El listado nunca expone CI, celular ni fecha de nacimiento.
@@ -31,16 +42,6 @@ class UsuarioViewSet(ModelViewSet):
         if self.action == "me":
             return PerfilPropioSerializer
         return UsuarioSerializer
-
-    def retrieve(self, request, *args, **kwargs):
-        """Solo el Administrador o el propio usuario ven los datos personales."""
-        instance = self.get_object()
-        puede_ver_todo = (
-            instance.pk == request.user.pk
-            or IsAdministrador().has_permission(request, self)
-        )
-        clase = UsuarioSerializer if puede_ver_todo else UsuarioPublicoSerializer
-        return Response(clase(instance, context=self.get_serializer_context()).data)
 
     def _block_self_deactivation(self, request, instance):
         """Un administrador no puede desactivar su propia cuenta."""

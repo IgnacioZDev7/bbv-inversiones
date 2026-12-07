@@ -765,6 +765,39 @@ class TestApiConsulta:
         assert "AT TIME ZONE" not in sql
         assert "::DATE" not in sql
 
+    def test_hasta_en_la_fecha_maxima_no_aplica_limite_superior(self, auditor, datos):
+        # 9999-12-31 + 1 día desborda date: el filtro debe quedar sin límite superior.
+        resultados = self._resultados(auditor, tabla="empresa", hasta="9999-12-31")
+        assert {r["accion"] for r in resultados} == {"ALTA", "MODIFICACION", "BAJA"}
+
+    def test_rango_completo_con_fechas_extremas(self, auditor, datos):
+        resultados = self._resultados(auditor, tabla="empresa", desde="0001-01-01", hasta="9999-12-31")
+        assert {r["accion"] for r in resultados} == {"ALTA", "MODIFICACION", "BAJA"}
+
+    @pytest.mark.parametrize("zona", ["America/La_Paz", "Asia/Tokyo"])
+    def test_desde_en_la_fecha_minima_no_aplica_limite_inferior(self, auditor, datos, zona, settings):
+        # Con una zona horaria al este de UTC, 0001-01-01 00:00 local cae antes
+        # del primer instante representable en UTC: sin límite inferior.
+        settings.TIME_ZONE = zona
+        resultados = self._resultados(auditor, tabla="empresa", desde="0001-01-01")
+        assert {r["accion"] for r in resultados} == {"ALTA", "MODIFICACION", "BAJA"}
+
+    def test_desde_minimo_fuera_del_rango_utc_no_filtra_por_fecha(self, settings):
+        # 0001-01-01 00:00 en Asia/Tokyo (+09:18:59 en esa época) no existe en UTC.
+        settings.TIME_ZONE = "Asia/Tokyo"
+        filtro = BitacoraFilter({"desde": "0001-01-01"}, queryset=BitacoraSistema.objects.all())
+        assert "WHERE" not in str(filtro.qs.query)
+
+    def test_filtro_con_fechas_extremas_no_filtra_por_fecha(self, settings):
+        settings.TIME_ZONE = "Asia/Tokyo"
+        filtro = BitacoraFilter({"desde": "0001-01-01", "hasta": "9999-12-31"},
+                                queryset=BitacoraSistema.objects.all())
+        assert "WHERE" not in str(filtro.qs.query)
+
+    def test_hasta_en_el_penultimo_dia_sigue_filtrando(self):
+        filtro = BitacoraFilter({"hasta": "9999-12-30"}, queryset=BitacoraSistema.objects.all())
+        assert "WHERE" in str(filtro.qs.query)
+
     def test_usuario_con_digitos_no_decimales_no_da_500(self, auditor):
         respuesta = _cliente_jwt(auditor).get(URL, {"usuario": "²"})
         assert respuesta.status_code == 200

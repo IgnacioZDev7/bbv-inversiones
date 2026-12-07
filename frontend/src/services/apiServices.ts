@@ -134,8 +134,8 @@ export const getUsuarios = (params?: { page?: number; page_size?: number }) =>
     .get<PaginatedResponse<Usuario>>('/usuarios/', { params })
     .then((r) => r.data);
 
-// Detalle de un usuario: CI, celular y fecha de nacimiento solo llegan al
-// Administrador o al propio usuario (el listado nunca los incluye).
+// Listado: solo Administrador (nunca incluye CI, celular ni fecha de
+// nacimiento). Detalle: solo el Administrador o el propio usuario.
 export const getUsuario = (id: number) =>
   apiClient
     .get<Usuario>(`/usuarios/${id}/`)
