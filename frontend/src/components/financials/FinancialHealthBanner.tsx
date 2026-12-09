@@ -1,5 +1,8 @@
-import { useEffect, useRef, useMemo, useCallback } from 'react';
-import { calculateFinancialHealthScore, classifyHealthScore, getHealthScoreBreakdown } from '../../utils/financialMetrics';
+import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
+import {
+  calculateFinancialHealthScore, classifyHealthScore, formatPercent, formatRatio, getHealthScoreBreakdown, resumenSalud,
+} from '../../utils/financialMetrics';
+import { getMetodologiaSalud, type ComponenteSalud, type MetodologiaSalud } from '../../services/apiServices';
 import SemiGauge from '../common/SemiGauge';
 
 type HealthState = 'excelente' | 'saludable' | 'observacion' | 'riesgo';
@@ -41,24 +44,59 @@ function computeHealth(liquidez: number, endeudamiento: number, trend: number, s
     solvencia,
   });
   const state = classifyHealthScore(score);
-  let label: string;
-  let summary: string;
+  const label = ETIQUETA_ESTADO[state];
+  return { score, state, label };
+}
 
-  if (state === 'excelente') {
-    label = 'EXCELENTE';
-    summary = 'La empresa presenta una posición financiera excepcional con todos los indicadores en niveles óptimos.';
-  } else if (state === 'saludable') {
-    label = 'SALUDABLE';
-    summary = 'La empresa mantiene una posición financiera sólida con indicadores estables.';
-  } else if (state === 'observacion') {
-    label = 'EN OBSERVACIÓN';
-    summary = 'Algunos indicadores requieren monitoreo constante en los próximos periodos.';
-  } else {
-    label = 'EN RIESGO';
-    summary = 'Múltiples indicadores financieros muestran señales de alerta significativas.';
-  }
+const ETIQUETA_ESTADO: Record<HealthState, string> = {
+  excelente: 'EXCELENTE',
+  saludable: 'SALUDABLE',
+  observacion: 'EN OBSERVACIÓN',
+  riesgo: 'EN RIESGO',
+};
 
-  return { score, state, label, summary };
+const formatoUmbral = (c: ComponenteSalud, valor: number) =>
+  c.unidad === 'porcentaje' ? formatPercent(valor) : `${formatRatio(valor)} veces`;
+
+/** Explicación del puntaje con los pesos y umbrales que usa el backend. */
+function ComoSeCalcula({ metodologia }: { metodologia: MetodologiaSalud }) {
+  return (
+    <details className="mt-4 rounded-lg border border-gray-200 bg-white/70 px-3 py-2 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-300">
+      <summary className="cursor-pointer font-semibold text-gray-700 dark:text-gray-200">¿Cómo se calcula?</summary>
+      <p className="mt-2">
+        Cada componente suma puntos en forma lineal entre el valor que da 0 y el que da el puntaje completo.
+      </p>
+      <table className="mt-2 w-full text-left">
+        <thead className="text-gray-500 dark:text-gray-400">
+          <tr>
+            <th className="py-1 pr-2 font-semibold">Componente</th>
+            <th className="py-1 pr-2 font-semibold">Fórmula</th>
+            <th className="py-1 pr-2 text-right font-semibold">Peso</th>
+            <th className="py-1 pr-2 text-right font-semibold">0 puntos</th>
+            <th className="py-1 text-right font-semibold">Puntaje completo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {metodologia.componentes.map((c) => (
+            <tr key={c.clave} className="border-t border-gray-100 dark:border-gray-800">
+              <td className="py-1 pr-2 font-medium">{c.nombre}</td>
+              <td className="py-1 pr-2">{c.formula}</td>
+              <td className="py-1 pr-2 text-right">{c.peso}</td>
+              <td className="py-1 pr-2 text-right">{formatoUmbral(c, c.cero)}</td>
+              <td className="py-1 text-right">{formatoUmbral(c, c.pleno)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2">
+        Clasificación: {metodologia.clasificacion.map((n) => `${n.etiqueta} desde ${n.minimo}`).join(' · ')}.
+      </p>
+      <p className="mt-1">
+        Fortaleza: componente con al menos el {formatPercent(metodologia.umbral_fortaleza)} de su peso. A vigilar: por
+        debajo del {formatPercent(metodologia.umbral_vigilar)}.
+      </p>
+    </details>
+  );
 }
 
 const config: Record<HealthState, { bar: string; text: string; bg: string; border: string; icon: string }> = {
@@ -136,7 +174,12 @@ export default function FinancialHealthBanner({ liquidez, endeudamiento, trendPa
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  const { score, state, label, summary } = useMemo(
+  const [metodologia, setMetodologia] = useState<MetodologiaSalud | null>(null);
+  useEffect(() => {
+    getMetodologiaSalud().then(setMetodologia).catch(() => setMetodologia(null));
+  }, []);
+
+  const { score, state, label } = useMemo(
     () => computeHealth(liquidez, endeudamiento, trendPatrimonio, solvencia),
     [liquidez, endeudamiento, trendPatrimonio, solvencia],
   );
@@ -152,6 +195,14 @@ export default function FinancialHealthBanner({ liquidez, endeudamiento, trendPa
     { key: 'crecimiento', title: 'Crecimiento Patrimonial', ...breakdown.crecimiento, color: '#8b5cf6' },
     { key: 'solvencia', title: 'Solvencia', ...breakdown.solvencia, color: '#10b981' },
   ];
+
+  const summary = metodologia
+    ? resumenSalud(
+        breakdownRows.map((r) => ({ nombre: r.title, score: r.score, max: r.max })),
+        metodologia.umbral_fortaleza,
+        metodologia.umbral_vigilar,
+      )
+    : null;
 
   const styles = config[state];
   const StateIcon = stateIcons[state];
@@ -242,7 +293,7 @@ export default function FinancialHealthBanner({ liquidez, endeudamiento, trendPa
         </div>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">Salud Financiera</p>
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{summary}</p>
+          {summary && <p className="text-xs font-medium text-gray-600 dark:text-gray-300">{summary}</p>}
         </div>
       </div>
 
@@ -273,6 +324,8 @@ export default function FinancialHealthBanner({ liquidez, endeudamiento, trendPa
           ))}
         </div>
       </div>
+
+      {metodologia && <ComoSeCalcula metodologia={metodologia} />}
     </div>
   );
 }

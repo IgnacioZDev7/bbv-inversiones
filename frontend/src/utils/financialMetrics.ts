@@ -148,6 +148,27 @@ export function getHealthScoreBreakdown(params: {
   };
 }
 
+/**
+ * Texto de la salud financiera armado por reglas a partir de cada componente:
+ * fortaleza si alcanza `umbralFortaleza` de su peso, a vigilar si queda por
+ * debajo de `umbralVigilar`. Los umbrales vienen del backend.
+ */
+export function resumenSalud(
+  componentes: { nombre: string; score: number; max: number }[],
+  umbralFortaleza: number,
+  umbralVigilar: number,
+): string {
+  const lista = (nombres: string[]) =>
+    nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}` : nombres[0];
+  const fortalezas = componentes.filter((c) => c.score / c.max >= umbralFortaleza).map((c) => c.nombre.toLowerCase());
+  const vigilar = componentes.filter((c) => c.score / c.max < umbralVigilar).map((c) => c.nombre.toLowerCase());
+  const partes: string[] = [];
+  if (fortalezas.length) partes.push(`Fortalezas: ${lista(fortalezas)}.`);
+  if (vigilar.length) partes.push(`A vigilar: ${lista(vigilar)}.`);
+  if (!partes.length) partes.push('Ningún componente destaca ni queda rezagado: todos están en un nivel intermedio.');
+  return partes.join(' ');
+}
+
 export function calculateFinancialHealthScore(params: {
   liquidez: number;
   endeudamiento: number;

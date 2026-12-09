@@ -547,6 +547,27 @@ export interface DetalleRespaldo {
 export const getDetalleRespaldo = (nombre: string) =>
   apiClient.get<DetalleRespaldo>(`/backups/${encodeURIComponent(nombre)}/`).then((r) => r.data);
 
+export interface ComponenteSalud {
+  clave: 'liquidez' | 'endeudamiento' | 'crecimiento' | 'solvencia';
+  nombre: string;
+  peso: number;
+  cero: number;
+  pleno: number;
+  unidad: 'veces' | 'porcentaje';
+  formula: string;
+}
+
+export interface MetodologiaSalud {
+  componentes: ComponenteSalud[];
+  clasificacion: { minimo: number; etiqueta: string }[];
+  umbral_fortaleza: number;
+  umbral_vigilar: number;
+}
+
+/** Pesos y umbrales del puntaje de salud financiera, definidos en el backend. */
+export const getMetodologiaSalud = () =>
+  apiClient.get<MetodologiaSalud>('/salud-financiera/metodologia/').then((r) => r.data);
+
 export interface BackupCreateResponse {
   mensaje: string;
   nombre: string;
