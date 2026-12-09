@@ -3,3 +3,10 @@
 # Servidor WSGI y driver de PostgreSQL para producción.
 gunicorn==27.0.1
 psycopg[binary]==3.3.10
+
+# Red neuronal de proyección: torch en versión CPU (sin CUDA) desde el índice
+# oficial de PyTorch. Servir proyecciones no lo usa; el reentrenamiento desde el
+# panel del administrador sí (y registra la versión de matplotlib).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+matplotlib==3.11.2
