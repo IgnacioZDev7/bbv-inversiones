@@ -651,3 +651,40 @@ export const getNotificaciones = () =>
   apiClient
     .get<{ notificaciones: Notificacion[] }>('/notificaciones/')
     .then((r) => r.data.notificaciones);
+
+// ──────────────────────────────────────────────────────────────
+// PIPELINE — KPIs, series, errores por etapa e historial
+// ──────────────────────────────────────────────────────────────
+
+export interface EjecucionPipeline {
+  id: number;
+  fecha: string;
+  fecha_fin: string | null;
+  duracion_segundos: number | null;
+  usuario: string;
+  empresa: string | null;
+  empresa_nombre: string | null;
+  id_empresa: number | null;
+  periodo: string | null;
+  id_reporte: number | null;
+  resultado: 'pendiente' | 'en_proceso' | 'exitoso' | 'fallido';
+  estado_reporte: string | null;
+  mensaje_error: string | null;
+}
+
+export interface ResumenPipeline {
+  kpis: {
+    procesados: number;
+    en_error: number;
+    en_revision: number;
+    tasa_exito: number | null;
+    ejecuciones_totales: number;
+    ultima_ejecucion: EjecucionPipeline | null;
+  };
+  por_gestion: { gestion: number; exitosas: number; en_revision: number; fallidas: number }[];
+  errores_por_etapa: { etapa: string; cantidad: number }[];
+  historial: EjecucionPipeline[];
+}
+
+export const getResumenPipeline = () =>
+  apiClient.get<ResumenPipeline>('/pipeline/resumen/').then((r) => r.data);
