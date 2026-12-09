@@ -219,6 +219,22 @@ class CuentaReporte(models.Model):
     # En la unidad del reporte (ReporteFinanciero.unidad), con signo.
     valor = models.DecimalField(max_digits=20, decimal_places=2)
 
+    class EstadoVerificacion(models.TextChoices):
+        """Decisión de la verificación humana sobre la cuenta (asistente de carga)."""
+
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        CONFIRMADA = "CONFIRMADA", "Confirmada"
+        EDITADA = "EDITADA", "Editada"
+        SIGNO_APLICADO = "SIGNO_APLICADO", "Signo sugerido aplicado"
+        AGREGADA = "AGREGADA", "Agregada a mano"
+
+    estado_verificacion = models.CharField(
+        max_length=15, choices=EstadoVerificacion.choices, default=EstadoVerificacion.PENDIENTE
+    )
+    # Valor tal como se extrajo del PDF; se completa al editar la cuenta o
+    # aplicarle el signo sugerido (la pantalla lo muestra tachado).
+    valor_original = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

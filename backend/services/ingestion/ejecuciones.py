@@ -289,7 +289,9 @@ def _aprobar_por_regla(reporte, ejecucion):
 
 def ejecutar(id_ejecucion, crear_pipeline=None):
     """Procesa los periodos de la ejecución. Síncrono: el hilo lo llama."""
-    from services.ingestion.revision_humana import hallazgos_de_reporte
+    from services.ingestion.revision_humana import (
+        ecuacion_contable, hallazgos_de_reporte, pasar_a_verificacion, totales_de,
+    )
 
     ejecucion = EjecucionPipeline.objects.select_related("empresa", "usuario").get(pk=id_ejecucion)
     periodos = ejecucion.periodos
@@ -324,14 +326,21 @@ def ejecutar(id_ejecucion, crear_pipeline=None):
             if resultado.get("success") and reporte is not None:
                 hallazgos = hallazgos_de_reporte(reporte)
                 periodo["hallazgos"] = len(hallazgos)
-                if hallazgos:
+                cuadra = ecuacion_contable(totales_de(reporte))["cuadra"]
+                if hallazgos or not cuadra:
+                    # Requiere verificación: queda EN REVISIÓN (y en la cola) hasta que se apruebe.
                     periodo["estado"] = P_VERIFICAR
                     periodo["mensaje"] = f"{len(hallazgos)} hallazgo(s) para verificar."
-                else:
+                    pasar_a_verificacion(reporte, f"Requiere verificación: {len(hallazgos)} hallazgo(s) contable(s).")
+                elif ejecucion.aprobar_automatico:
                     periodo["estado"] = P_PROCESADO
-                    if ejecucion.aprobar_automatico:
-                        _aprobar_por_regla(reporte, ejecucion)
-                        periodo["aprobado_por_regla"] = True
+                    _aprobar_por_regla(reporte, ejecucion)
+                    periodo["aprobado_por_regla"] = True
+                else:
+                    # Sin aprobación automática, hasta los que cuadran se verifican a mano.
+                    periodo["estado"] = P_VERIFICAR
+                    periodo["mensaje"] = "Cuadra y sin hallazgos: pendiente de aprobación manual."
+                    pasar_a_verificacion(reporte, "Pendiente de aprobación manual (aprobación automática desactivada).")
             elif resultado.get("en_revision"):
                 periodo["estado"] = P_REVISION
                 periodo["mensaje"] = str(resultado.get("error") or "")

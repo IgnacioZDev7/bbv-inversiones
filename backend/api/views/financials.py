@@ -25,9 +25,11 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from django.conf import settings
 from django.http import FileResponse
 from rest_framework import status
+from rest_framework.filters import OrderingFilter
+from django_filters.rest_framework import DjangoFilterBackend
 
 from apps.audit.registro import registrar_consulta
-from core.permissions import PermisoDatosFinancieros
+from core.permissions import PermisoDatosFinancieros, tiene_rol
 from services.ingestion.revision_humana import hallazgos_de_empresa
 from services.ingestion import revision_humana
 from services.ingestion.pipeline import FinancialPipeline
@@ -174,6 +176,8 @@ class ReporteFinancieroViewSet(ModelViewSet):
     queryset = ReporteFinanciero.objects.all().order_by('-created_at')
     serializer_class = ReporteFinancieroSerializer
     permission_classes = PERMISOS_DATOS_FINANCIEROS
+    # ?ordering=-gestion,-trimestre (p. ej. el último periodo cargado de una empresa).
+    filter_backends = [DjangoFilterBackend, OrderingFilter]
     filterset_fields = ['empresa', 'gestion', 'trimestre', 'estado_procesamiento']
     ordering_fields = ['gestion', 'trimestre', 'created_at']
 
@@ -249,3 +253,39 @@ class ReporteFinancieroViewSet(ModelViewSet):
     @action(detail=True, methods=["post"], url_path="revision/rechazar")
     def revision_rechazar(self, request, pk=None):
         return self._accion_revision(request, revision_humana.rechazar, motivo=request.data.get("motivo", ""))
+
+    # ── Verificación por cuenta (asistente de carga, paso 3) ───────────────
+
+    @action(detail=True, methods=["post"], url_path="revision/decision")
+    def revision_decision(self, request, pk=None):
+        """Confirmar, editar, aplicar el signo sugerido, descartar o agregar una
+        cuenta (o un total). El periodo no se aprueba: el progreso queda guardado."""
+        datos = request.data if isinstance(request.data, dict) else {}
+        argumentos = {
+            clave: datos.get(clave)
+            for clave in ("id_cuenta", "ids_cuenta", "campo", "valor", "codigo", "nombre", "indice")
+            if clave in datos
+        }
+        return self._accion_revision(
+            request, revision_humana.decidir, decision=str(datos.get("accion", "")).upper(), **argumentos,
+        )
+
+    @action(detail=True, methods=["post"], url_path="revision/aprobar")
+    def revision_aprobar(self, request, pk=None):
+        """Aprobar periodo: 400 si la ecuación no cuadra o quedan cuentas sin resolver."""
+        return self._accion_revision(request, revision_humana.aprobar, comentario=request.data.get("comentario", ""))
+
+    @action(detail=False, methods=["get"], url_path="conteo_revision")
+    def conteo_revision(self, request):
+        """Cantidad de reportes EN REVISIÓN, para el badge de la barra lateral."""
+        return Response({
+            "en_revision": ReporteFinanciero.objects.filter(estado_procesamiento=revision_humana.REVISION).count()
+        })
+
+    @action(detail=True, methods=["get"], url_path="linea_tiempo")
+    def linea_tiempo(self, request, pk=None):
+        """Etapas, hallazgos y decisiones del reporte (detalle de auditoría)."""
+        if not tiene_rol(request.user, "Administrador", "Analista", "Auditor"):
+            return Response({"detail": "No tiene permiso para ver la auditoría del reporte."},
+                            status=status.HTTP_403_FORBIDDEN)
+        return Response(revision_humana.linea_de_tiempo(self.get_object()))
