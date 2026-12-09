@@ -18,7 +18,8 @@ export type AccionBitacora =
   | 'RESPALDO_GENERADO'
   | 'RESPALDO_DESCARGADO'
   | 'RESPALDO_RESTAURADO'
-  | 'ACCESO_DENEGADO';
+  | 'ACCESO_DENEGADO'
+  | 'REVISION';
 
 export type ModuloBitacora =
   | 'autenticacion'
