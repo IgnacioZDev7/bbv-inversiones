@@ -427,13 +427,7 @@ const UsersManagement = () => {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:flex-row">
-        <button
-          onClick={() => { setEditingUser(null); setShowModal(true); }}
-          className="shrink-0 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-600 transition-all"
-        >
-          + Crear Usuario
-        </button>
+      <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -456,6 +450,13 @@ const UsersManagement = () => {
             <option key={g} value={g}>{g}</option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => { setEditingUser(null); setShowModal(true); }}
+          className="shrink-0 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-bold text-white transition-all hover:bg-brand-700 sm:ml-auto"
+        >
+          + Crear usuario
+        </button>
       </div>
 
       {error && (
