@@ -408,7 +408,7 @@ class TestDatosPersonales:
     def test_direccion_no_guarda_el_domicilio(self, grupos):
         usuario = _crear_usuario("personal_aud")
         direccion = Direccion.objects.create(
-            usuario=usuario, zona="Zona Calacoto", calle="Calle Bolívar", numero="742", referencia="Portón azul"
+            usuario=usuario, zona="Zona Calacoto", calle="Calle Bolívar", numero="742-B", referencia="Portón azul"
         )
         direccion.calle = "Avenida Ballivián"
         direccion.save()
@@ -423,7 +423,8 @@ class TestDatosPersonales:
         assert alta.valor_nuevo["usuario"] == usuario.pk
         assert mod.valor_anterior == {} and mod.valor_nuevo == {}
         assert "calle" in mod.descripcion
-        self._sin_fugas("Calacoto", "Bolívar", "Ballivián", "742", "Portón azul")
+        # El número lleva letra: un "742" suelto podía aparecer dentro de un id autoincremental.
+        self._sin_fugas("Calacoto", "Bolívar", "Ballivián", "742-B", "Portón azul")
 
     def test_perfil_no_guarda_la_biografia(self, grupos):
         usuario = _crear_usuario("personal_aud")
