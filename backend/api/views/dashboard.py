@@ -27,7 +27,10 @@ def build_dashboard_payload(mostrar_emails=False):
     Los emails de los últimos usuarios solo salen completos para el
     Administrador (mostrar_emails=True); para el resto, enmascarados.
     """
+    # "Registradas" son todas; "activas" las marcadas como activa (las que
+    # dejaron de publicar, como AGU y MSC, se desactivan en Empresas).
     total_empresas = Empresa.objects.count()
+    empresas_activas = Empresa.objects.filter(activa=True).count()
     total_sectores = SectorEmpresa.objects.filter(activo=True).count()
     total_reportes = ReporteFinanciero.objects.count()
     total_usuarios = Usuario.objects.count()
@@ -46,6 +49,9 @@ def build_dashboard_payload(mostrar_emails=False):
     ).count()
     reportes_pendientes = ReporteFinanciero.objects.filter(
         estado_procesamiento="PENDIENTE"
+    ).count()
+    reportes_en_revision = ReporteFinanciero.objects.filter(
+        estado_procesamiento="REVISION"
     ).count()
 
     ultimos_reportes_raw = list(
@@ -114,6 +120,7 @@ def build_dashboard_payload(mostrar_emails=False):
 
     return {
         "total_empresas": total_empresas,
+        "empresas_activas": empresas_activas,
         "total_sectores": total_sectores,
         "total_reportes": total_reportes,
         "total_usuarios": total_usuarios,
@@ -121,6 +128,7 @@ def build_dashboard_payload(mostrar_emails=False):
         "reportes_procesados": reportes_procesados,
         "reportes_con_error": reportes_con_error,
         "reportes_pendientes": reportes_pendientes,
+        "reportes_en_revision": reportes_en_revision,
         "ultimos_reportes": ultimos_reportes,
         "empresas_por_sector": empresas_por_sector,
         "reportes_por_estado": reportes_por_estado,

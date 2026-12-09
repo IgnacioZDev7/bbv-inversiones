@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import apiClient from '../api/client';
 import { rolPrincipal } from '../utils/roles';
 import { borrarHistorialAsistente } from '../utils/historialAsistente';
+import { obtenerFotoPerfil } from '../services/apiServices';
 
 export type Role = 'Administrador' | 'Auditor' | 'Analista' | 'Inversionista';
 
@@ -15,15 +16,20 @@ export interface User {
   first_name?: string;
   last_name?: string;
   profileComplete: boolean;
+  tienePassword: boolean;
+  tieneFoto: boolean;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** URL local (blob) de la foto de perfil, o null si no tiene. */
+  fotoUrl: string | null;
   loginWithTokens: (access: string, refresh: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
+  refrescarFoto: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -31,6 +37,23 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+
+  const reemplazarFoto = (nueva: string | null) => {
+    setFotoUrl((anterior) => {
+      if (anterior) URL.revokeObjectURL(anterior);
+      return nueva;
+    });
+  };
+
+  const refrescarFoto = async () => {
+    try {
+      const blob = await obtenerFotoPerfil();
+      reemplazarFoto(URL.createObjectURL(blob));
+    } catch {
+      reemplazarFoto(null);
+    }
+  };
 
   const fetchMe = async () => {
     const token = localStorage.getItem('access_token');
@@ -54,9 +77,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           first_name: data.nombre || data.first_name,
           last_name: data.apellido_paterno || data.last_name,
           profileComplete: !!data.profile_complete,
+          tienePassword: data.tiene_password !== false,
+          tieneFoto: !!data.tiene_foto,
         };
 
         setUser(loggedUser);
+        if (loggedUser.tieneFoto) {
+          void refrescarFoto();
+        } else {
+          reemplazarFoto(null);
+        }
       } catch (error) {
         console.error("Error fetching user profile", error);
         setUser(null);
@@ -90,6 +120,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     borrarHistorialAsistente();
+    reemplazarFoto(null);
     setUser(null);
   };
 
@@ -98,9 +129,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user,
       isAuthenticated: !!user,
       isLoading,
+      fotoUrl,
       loginWithTokens,
       logout,
       refreshUser: fetchMe,
+      refrescarFoto,
     }}>
       {children}
     </AuthContext.Provider>

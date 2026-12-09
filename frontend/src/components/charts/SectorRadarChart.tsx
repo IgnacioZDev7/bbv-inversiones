@@ -13,7 +13,7 @@ interface SectorRadarChartProps {
   data: RadarAxisDatum[];
 }
 
-const EMPRESA_COLOR = '#465fff';
+const EMPRESA_COLOR = '#2F80C4';
 const SECTOR_COLOR = '#94a3b8';
 
 export default function SectorRadarChart({ data }: SectorRadarChartProps) {

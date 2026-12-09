@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import Alert from '../components/ui/alert/Alert';
+import { reproducirSonido } from '../utils/sonidos';
 
 type ToastVariant = 'success' | 'error' | 'warning' | 'info';
 
@@ -85,6 +86,7 @@ export function UIFeedbackProvider({ children }: { children: React.ReactNode }) 
   const notify = useCallback((message: string, variant: ToastVariant = 'info', title?: string) => {
     const id = ++idRef.current;
     setToasts((prev) => [...prev, { id, variant, title: title ?? defaultTitles[variant], message }]);
+    reproducirSonido(variant);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4000);

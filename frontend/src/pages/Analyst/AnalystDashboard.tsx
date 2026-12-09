@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardData, exportDashboard } from '../../services/apiServices';
@@ -90,9 +91,9 @@ export default function AnalystDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
+          <EtiquetaRol />
           <h1 className="mt-1 text-2xl font-bold">
-            <GradientText>Dashboard de análisis</GradientText>
+            <GradientText>Panel del analista</GradientText>
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
             Visión general del estado de procesamiento y acceso rápido a empresas.
@@ -121,14 +122,14 @@ export default function AnalystDashboard() {
             Analizar empresa
           </button>
           <button
-            onClick={() => navigate('/analyst/reports')}
+            onClick={() => navigate('/reportes')}
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
           >
             <IconDocument />
             Procesar reporte
           </button>
           <button
-            onClick={() => navigate('/analyst/pipeline')}
+            onClick={() => navigate('/pipeline')}
             className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-violet-700"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

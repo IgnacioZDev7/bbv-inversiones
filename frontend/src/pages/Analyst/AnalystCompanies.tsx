@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getReportes } from '../../services/apiServices';
@@ -65,7 +66,7 @@ const AnalystCompanies: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
+        <EtiquetaRol />
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Empresas</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           {loading ? 'Cargando\u2026' : `${filtered.length} entidad${filtered.length !== 1 ? 'es' : ''} encontrada${filtered.length !== 1 ? 's' : ''}`}

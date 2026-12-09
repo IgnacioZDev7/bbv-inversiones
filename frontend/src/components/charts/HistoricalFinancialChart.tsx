@@ -159,7 +159,7 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
   const isDark = theme === 'dark';
   const brushColors = isDark
     ? { track: '#1e293b', accent: '#60a5fa' }
-    : { track: '#f1f5f9', accent: '#465fff' };
+    : { track: '#f1f5f9', accent: '#2F80C4' };
 
   const [range, setRange] = useState<RangeKey>('all');
   const [visible, setVisible] = useState<Set<string>>(DEFAULT_VISIBLE);

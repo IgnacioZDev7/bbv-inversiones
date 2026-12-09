@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas } from '../../services/apiServices';
 import type { Empresa } from '../../types/api';
@@ -15,7 +16,7 @@ const ManualPipeline: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
+        <EtiquetaRol />
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Ejecutar Pipeline Manual</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Dispara manualmente la descarga y procesamiento de reportes financieros, ya sea un periodo puntual o un rango completo de años.

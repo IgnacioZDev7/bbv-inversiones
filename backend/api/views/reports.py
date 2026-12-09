@@ -204,6 +204,7 @@ def dashboard_sheets(payload):
     indicadores = [
         ("indicador", "valor"),
         ("total_empresas", payload["total_empresas"]),
+        ("empresas_activas", payload["empresas_activas"]),
         ("total_sectores", payload["total_sectores"]),
         ("total_reportes", payload["total_reportes"]),
         ("total_usuarios", payload["total_usuarios"]),
@@ -211,6 +212,7 @@ def dashboard_sheets(payload):
         ("reportes_procesados", payload["reportes_procesados"]),
         ("reportes_con_error", payload["reportes_con_error"]),
         ("reportes_pendientes", payload["reportes_pendientes"]),
+        ("reportes_en_revision", payload["reportes_en_revision"]),
     ]
 
     ultimos_reportes = [("empresa", "gestion", "trimestre", "estado", "actualizado")]
@@ -322,20 +324,73 @@ class ReporteExportView(APIView):
         return respuesta
 
 
+ETIQUETAS_INDICADORES_DASHBOARD = {
+    "total_empresas": "Empresas registradas",
+    "empresas_activas": "Empresas activas",
+    "total_sectores": "Sectores activos",
+    "total_reportes": "Reportes totales",
+    "total_usuarios": "Usuarios",
+    "empresas_procesadas": "Empresas con reportes procesados",
+    "reportes_procesados": "Reportes procesados",
+    "reportes_con_error": "Reportes con error",
+    "reportes_pendientes": "Reportes pendientes",
+    "reportes_en_revision": "Reportes en revisión",
+}
+
+ETIQUETAS_ESTADO_REPORTE = {
+    "PROCESADO": "Procesado",
+    "ERROR": "Error",
+    "PENDIENTE": "Pendiente",
+    "DESCARGADO": "Descargado",
+    "REVISION": "Revisión",
+}
+
+
+def documento_dashboard_pdf(payload, usuario):
+    """Resumen del dashboard como tabla de tres columnas para el PDF."""
+    filas = [
+        ("Indicadores", ETIQUETAS_INDICADORES_DASHBOARD[clave], payload[clave])
+        for clave in ETIQUETAS_INDICADORES_DASHBOARD
+    ]
+    filas += [
+        ("Reportes por estado", ETIQUETAS_ESTADO_REPORTE.get(item["estado"], item["estado"]), item["count"])
+        for item in payload["reportes_por_estado"]
+    ]
+    filas += [
+        ("Empresas por sector", item["sector_nombre"], item["count"])
+        for item in payload["empresas_por_sector"]
+    ]
+    return DocumentoExportacion(
+        titulo="Resumen del panel de control",
+        nombre_base="resumen_dashboard",
+        columnas=["Sección", "Concepto", "Valor"],
+        filas=filas,
+        usuario=usuario,
+        titulo_hoja="Resumen",
+    )
+
+
 class DashboardExportView(APIView):
-    """Export the aggregated dashboard summary as CSV or Excel."""
+    """Exporta el resumen agregado del dashboard en CSV, Excel o PDF."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request, format=None):
         formato = _formato(request)
 
-        if formato not in FORMATOS_CSV | FORMATOS_EXCEL:
-            return _formato_no_soportado()
+        if formato not in FORMATOS_CSV | FORMATOS_EXCEL | {"pdf"}:
+            return Response(
+                {"error": "Formato no soportado. Use 'csv', 'excel' o 'pdf'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        sheets = dashboard_sheets(
-            build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR))
-        )
+        payload = build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR))
+        if formato == "pdf":
+            documento = documento_dashboard_pdf(payload, usuario_exportador(request.user))
+            registrar_exportacion(request, "dashboard", "pdf", {}, None, "Exportación del resumen del dashboard.")
+            return respuesta_exportacion(documento, "pdf")
+
+        sheets = dashboard_sheets(payload)
         base = f"resumen_dashboard_{_timestamp()}"
         registrar_exportacion(
             request, "dashboard", "excel" if formato in FORMATOS_EXCEL else "csv", {}, None,

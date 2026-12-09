@@ -72,6 +72,9 @@ export interface Usuario {
   activo: boolean;
   groups: number[];
   group_names: string[];
+  /** false en cuentas creadas solo con Google (sin contraseña propia). */
+  tiene_password?: boolean;
+  tiene_foto?: boolean;
   created_at: string;
   updated_at: string;
 }

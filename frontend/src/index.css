@@ -45,18 +45,22 @@ layer(base);
   --color-white: #ffffff;
   --color-black: #101828;
 
-  --color-brand-25: #f2f7ff;
-  --color-brand-50: #ecf3ff;
-  --color-brand-100: #dde9ff;
-  --color-brand-200: #c2d6ff;
-  --color-brand-300: #9cb9ff;
-  --color-brand-400: #7592ff;
-  --color-brand-500: #465fff;
-  --color-brand-600: #3641f5;
-  --color-brand-700: #2a31d8;
-  --color-brand-800: #252dae;
-  --color-brand-900: #262e89;
-  --color-brand-950: #161950;
+  /* Paleta GEDECON (#0E2A4F, #1D5F9E, #2F80C4, #7FA7CF). El 500 es un tono
+     apenas más oscuro que #2F80C4 para que el texto blanco sobre él y el texto
+     de marca sobre blanco cumplan WCAG AA (4,9:1). */
+  --color-brand-25: #f3f7fc;
+  --color-brand-50: #e8f0f9;
+  --color-brand-100: #d2e2f2;
+  --color-brand-200: #aec9e6;
+  --color-brand-300: #7fa7cf;
+  --color-brand-400: #5b93cc;
+  --color-brand-500: #2a74b3;
+  --color-brand-600: #1d5f9e;
+  --color-brand-700: #184f84;
+  --color-brand-800: #133e69;
+  --color-brand-900: #0e2a4f;
+  --color-brand-950: #081a33;
+  --color-acento: #7f5a10;
 
   --color-blue-light-25: #f5fbff;
   --color-blue-light-50: #f0f9ff;
@@ -76,7 +80,10 @@ layer(base);
   --color-gray-100: #f2f4f7;
   --color-gray-200: #e4e7ec;
   --color-gray-300: #d0d5dd;
-  --color-gray-400: #98a2b3;
+  /* En tema claro el gris 400 se usa como texto secundario: #98a2b3 daba
+     2,6:1 sobre blanco. #636e82 da 5,1:1 (4,7:1 sobre gray-100). En tema
+     oscuro se restaura abajo, en .dark. */
+  --color-gray-400: #636e82;
   --color-gray-500: #667085;
   --color-gray-600: #475467;
   --color-gray-700: #344054;
@@ -151,7 +158,7 @@ layer(base);
   --shadow-theme-xl: 0px 20px 24px -4px rgba(16, 24, 40, 0.08),
     0px 8px 8px -4px rgba(16, 24, 40, 0.03);
   --shadow-datepicker: -5px 0 0 #262d3c, 5px 0 0 #262d3c;
-  --shadow-focus-ring: 0px 0px 0px 4px rgba(70, 95, 255, 0.12);
+  --shadow-focus-ring: 0px 0px 0px 4px rgba(42, 116, 179, 0.15);
   --shadow-slider-navigation: 0px 1px 2px 0px rgba(16, 24, 40, 0.1),
     0px 1px 3px 0px rgba(16, 24, 40, 0.1);
   --shadow-tooltip: 0px 4px 6px -2px rgba(16, 24, 40, 0.05),
@@ -167,6 +174,53 @@ layer(base);
   --z-index-9999: 9999;
   --z-index-99999: 99999;
   --z-index-999999: 999999;
+}
+
+/* Contraste WCAG AA en tema oscuro: el gris 400 vuelve a su tono claro
+   (6,9:1 sobre gray-900) y el 500, usado como texto secundario, se aclara
+   (5,8:1 sobre gray-900; 4,8:1 sobre gray-800). */
+.dark {
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #8a94a6;
+}
+
+/* Gradiente de los títulos (GradientText): tonos de marca legibles en cada tema. */
+:root {
+  --gradiente-marca-a: #0e2a4f;
+  --gradiente-marca-b: #1d5f9e;
+}
+.dark {
+  --gradiente-marca-a: #7fa7cf;
+  --gradiente-marca-b: #aec9e6;
+}
+
+/* Placeholders legibles en los dos temas (antes gray-400 y white/30). */
+::placeholder {
+  color: #667085 !important;
+  opacity: 1 !important;
+}
+.dark ::placeholder {
+  color: #98a2b3 !important;
+}
+
+/* Texto base y controles de formulario: los selects e inputs sin color
+   explícito heredaban negro sobre fondo oscuro. color-scheme hace que las
+   listas nativas de <select> y los calendarios se pinten oscuros. */
+body {
+  color: var(--color-gray-800);
+}
+.dark body,
+body:is(.dark *) {
+  color: var(--color-gray-100);
+}
+.dark input,
+.dark select,
+.dark textarea {
+  color-scheme: dark;
+}
+.dark select option {
+  background-color: var(--color-gray-800);
+  color: var(--color-gray-100);
 }
 
 /*
@@ -527,13 +581,13 @@ span.flatpickr-weekday,
 .flatpickr-day.selected.nextMonthDay,
 .flatpickr-day.startRange.nextMonthDay,
 .flatpickr-day.endRange.nextMonthDay {
-  background: #465fff;
+  background: var(--color-brand-500);
   @apply !border-brand-500 !bg-brand-500 hover:!border-brand-500 hover:!bg-brand-500;
 }
 .flatpickr-day.selected.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.startRange.startRange + .endRange:not(:nth-child(7n + 1)),
 .flatpickr-day.endRange.startRange + .endRange:not(:nth-child(7n + 1)) {
-  box-shadow: -10px 0 0 #465fff;
+  box-shadow: -10px 0 0 var(--color-brand-500);
 }
 
 .flatpickr-months .flatpickr-prev-month svg,

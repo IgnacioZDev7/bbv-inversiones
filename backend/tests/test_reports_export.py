@@ -225,6 +225,6 @@ class TestDashboardExport:
 
     def test_unsupported_format_returns_400(self, auth_client, datos):
         response = auth_client.get(
-            reverse("reports-export-dashboard"), {"formato": "pdf"}
+            reverse("reports-export-dashboard"), {"formato": "docx"}
         )
         assert response.status_code == 400

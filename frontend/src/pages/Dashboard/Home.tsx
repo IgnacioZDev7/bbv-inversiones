@@ -1,33 +1,22 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
+import { rutaInicio } from '../../utils/navegacion';
 
+/**
+ * Raíz "/": sin sesión lleva a la landing (/inicio); con sesión, al panel
+ * del rol del usuario.
+ */
 export default function Home() {
   const { user, isLoading } = useAuth();
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (isLoading) return;
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-white dark:bg-gray-900">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent dark:border-brand-400 dark:border-t-transparent" />
+      </div>
+    );
+  }
 
-    if (!user) {
-      navigate('/signin', { replace: true });
-      return;
-    }
-
-    const roleRoutes: Record<string, string> = {
-      Administrador: '/admin',
-      Analista: '/analyst',
-      Inversionista: '/investor',
-      Auditor: '/auditor',
-    };
-
-    const target = roleRoutes[user.role] || '/investor';
-    navigate(target, { replace: true });
-  }, [user, isLoading, navigate]);
-
-  return (
-    <div className="flex h-64 items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent dark:border-brand-400 dark:border-t-transparent" />
-    </div>
-  );
+  if (!user) return <Navigate to="/inicio" replace />;
+  return <Navigate to={rutaInicio(user.role)} replace />;
 }

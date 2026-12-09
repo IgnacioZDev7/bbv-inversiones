@@ -9,7 +9,8 @@ interface GradientTextProps {
 export default function GradientText({
   children,
   className = '',
-  colors = ['#465fff', '#7592ff', '#465fff'],
+  // Variables de index.css: cambian con el tema para mantener el contraste AA.
+  colors = ['var(--gradiente-marca-a)', 'var(--gradiente-marca-b)', 'var(--gradiente-marca-a)'],
 }: GradientTextProps) {
   return (
     <span

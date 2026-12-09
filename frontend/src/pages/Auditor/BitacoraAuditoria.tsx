@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import PageMeta from '../../components/common/PageMeta';
 import FiltrosBitacora from '../../components/auditoria/FiltrosBitacora';
 import TablaBitacora from '../../components/auditoria/TablaBitacora';
@@ -47,9 +48,9 @@ export default function BitacoraAuditoria() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <PageMeta title="Bitácora de auditoría | BBV Inversiones" description="Registro de cambios y eventos de seguridad" />
+      <PageMeta title="Bitácora de auditoría | GEDECON S.R.L." description="Registro de cambios y eventos de seguridad" />
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Auditoría</p>
+        <EtiquetaRol modulo="Auditoría" />
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Bitácora del sistema</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Altas, bajas y modificaciones, sesiones, consultas, exportaciones, respaldos y accesos denegados, con

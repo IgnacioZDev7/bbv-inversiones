@@ -187,7 +187,7 @@ export default function Bar3DChart({
   data,
   formatter = (v) => v.toLocaleString('es-BO'),
   defaultColor = '#0ea5e9',
-  highlightColor = '#465fff',
+  highlightColor = '#2F80C4',
   height = 280,
   maxValue,
 }: Bar3DChartProps) {

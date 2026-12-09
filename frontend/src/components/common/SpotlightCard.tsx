@@ -9,7 +9,7 @@ interface SpotlightCardProps {
 export default function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(70, 95, 255, 0.18)',
+  spotlightColor = 'rgba(47, 128, 196, 0.18)',
 }: SpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });

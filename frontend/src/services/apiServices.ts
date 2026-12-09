@@ -244,6 +244,42 @@ export const loginConCorreo = (email: string, password: string) =>
     .then((r) => r.data);
 
 // Exige la contraseña actual; el backend aplica los validadores de contraseña.
+// Edición de los datos personales del propio usuario (PerfilPropioSerializer).
+export interface DatosPerfilPropio {
+  nombre: string;
+  apellido_paterno: string;
+  apellido_materno: string;
+  ci: string | null;
+  celular: string | null;
+  fecha_nacimiento: string | null;
+}
+
+export const actualizarPerfilPropio = (datos: DatosPerfilPropio) =>
+  apiClient.patch<Usuario>('/usuarios/me/', datos).then((r) => r.data);
+
+// Primera contraseña de una cuenta creada solo con Google.
+export const establecerPassword = (passwordNueva: string) =>
+  apiClient
+    .post<{ detail: string }>('/usuarios/me/establecer_password/', {
+      password1: passwordNueva,
+      password2: passwordNueva,
+    })
+    .then((r) => r.data);
+
+// Foto de perfil: se descarga como blob porque la ruta exige el token JWT.
+export const obtenerFotoPerfil = () =>
+  apiClient.get<Blob>('/usuarios/me/foto/', { responseType: 'blob' }).then((r) => r.data);
+
+export const subirFotoPerfil = (archivo: File) => {
+  const datos = new FormData();
+  datos.append('foto', archivo);
+  return apiClient
+    .post<Usuario>('/usuarios/me/foto/', datos, { headers: { 'Content-Type': 'multipart/form-data' } })
+    .then((r) => r.data);
+};
+
+export const borrarFotoPerfil = () => apiClient.delete('/usuarios/me/foto/');
+
 export const cambiarPassword = (passwordActual: string, passwordNueva: string) =>
   apiClient
     .post<{ detail: string }>('/auth/password/change/', {
@@ -282,7 +318,9 @@ export const getDashboardKPIs = async (): Promise<DashboardKPIs> => {
 // ──────────────────────────────────────────────────────────────
 
 export interface DashboardData {
+  /** Empresas registradas (activas e inactivas). */
   total_empresas: number;
+  empresas_activas: number;
   total_sectores: number;
   total_reportes: number;
   total_usuarios: number;
@@ -290,6 +328,7 @@ export interface DashboardData {
   reportes_procesados: number;
   reportes_con_error: number;
   reportes_pendientes: number;
+  reportes_en_revision: number;
   ultimos_reportes: Array<{
     empresa_nombre: string;
     gestion: number;

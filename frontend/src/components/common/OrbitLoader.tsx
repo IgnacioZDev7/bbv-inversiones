@@ -3,7 +3,7 @@ interface OrbitLoaderProps {
   color?: string;
 }
 
-export default function OrbitLoader({ size = 20, color = '#465fff' }: OrbitLoaderProps) {
+export default function OrbitLoader({ size = 20, color = '#2F80C4' }: OrbitLoaderProps) {
   return (
     <span
       className="relative inline-block shrink-0"

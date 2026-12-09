@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, getAllEmpresas, getAllSectores, exportReportes } from '../../services/apiServices';
 import type { ExportFormat } from '../../services/apiServices';
@@ -6,16 +7,25 @@ import type { ReporteFinanciero, PaginatedResponse, Empresa, SectorEmpresa } fro
 import { formatFechaInforme } from '../../utils/financialMetrics';
 import ExportButtons from '../../components/common/ExportButtons';
 
+const ETIQUETA_ESTADO: Record<string, string> = {
+  PROCESADO: 'Procesado',
+  ERROR: 'Error',
+  PENDIENTE: 'Pendiente',
+  DESCARGADO: 'Descargado',
+  REVISION: 'En revisión',
+};
+
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const styles: Record<string, string> = {
     PROCESADO: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
-    ERROR: 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400',
+    ERROR: 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+    REVISION: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
     PENDIENTE: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
     DESCARGADO: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
   };
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${styles[status] || 'bg-gray-100 text-gray-700'}`}>
-      {status}
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold ${styles[status] || 'bg-gray-100 text-gray-700'}`}>
+      {ETIQUETA_ESTADO[status] ?? status}
     </span>
   );
 };
@@ -99,8 +109,8 @@ const FinancialReports: React.FC = () => {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Analista</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Financieros</h1>
+          <EtiquetaRol />
+          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes financieros</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {isLoading ? 'Cargando\u2026' : `${totalCount} reporte${totalCount !== 1 ? 's' : ''} encontrado${totalCount !== 1 ? 's' : ''}`}
           </p>
@@ -110,12 +120,12 @@ const FinancialReports: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
         <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Sector</label>
+          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2 ml-1">Sector</label>
           <select
             name="sector"
             value={filters.sector}
             onChange={handleFilterChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           >
             <option value="">Todos los sectores</option>
             {sectores.map((sec) => (
@@ -124,12 +134,12 @@ const FinancialReports: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Empresa</label>
+          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2 ml-1">Empresa</label>
           <select
             name="empresa"
             value={filters.empresa}
             onChange={handleFilterChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           >
             <option value="">Todas las empresas</option>
             {empresas.map((emp) => (
@@ -138,7 +148,7 @@ const FinancialReports: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Gesti&oacute;n (A&ntilde;o)</label>
+          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2 ml-1">Gesti&oacute;n (A&ntilde;o)</label>
           <input
             type="number"
             name="gestion"
@@ -147,16 +157,16 @@ const FinancialReports: React.FC = () => {
             placeholder="Ej: 2024"
             value={filters.gestion}
             onChange={handleFilterChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           />
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Trimestre</label>
+          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2 ml-1">Trimestre</label>
           <select
             name="trimestre"
             value={filters.trimestre}
             onChange={handleFilterChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           >
             <option value="">Todos</option>
             {[1, 2, 3, 4].map((t) => (
@@ -165,17 +175,18 @@ const FinancialReports: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Estado</label>
+          <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 uppercase mb-2 ml-1">Estado</label>
           <select
             name="estado_procesamiento"
             value={filters.estado_procesamiento}
             onChange={handleFilterChange}
-            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           >
             <option value="">Todos los estados</option>
             <option value="PENDIENTE">Pendiente</option>
             <option value="DESCARGADO">Descargado</option>
             <option value="PROCESADO">Procesado</option>
+            <option value="REVISION">En revisión</option>
             <option value="ERROR">Error</option>
           </select>
         </div>
@@ -184,7 +195,7 @@ const FinancialReports: React.FC = () => {
             onClick={clearFilters}
             className="w-full px-4 py-2.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-xl text-sm font-bold transition-all"
           >
-            Limpiar Filtros
+            Limpiar filtros
           </button>
         </div>
       </div>
@@ -198,13 +209,13 @@ const FinancialReports: React.FC = () => {
       <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 dark:bg-gray-900/50 text-gray-500 dark:text-gray-400 font-medium">
+            <thead className="bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 font-semibold">
               <tr>
                 <th className="px-6 py-4">Empresa</th>
                 <th className="px-6 py-4">Gesti&oacute;n</th>
                 <th className="px-6 py-4">Trimestre</th>
                 <th className="px-6 py-4">Estado</th>
-                <th className="px-6 py-4">Fecha del Informe</th>
+                <th className="px-6 py-4">Fecha del informe</th>
                 <th className="px-6 py-4 text-right">Documento</th>
               </tr>
             </thead>
@@ -214,7 +225,7 @@ const FinancialReports: React.FC = () => {
                 : reportes.length === 0
                 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-400 italic">
+                    <td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-600 dark:text-gray-400 italic">
                       No se encontraron reportes que coincidan con los filtros.
                     </td>
                   </tr>
@@ -226,14 +237,14 @@ const FinancialReports: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-gray-600 dark:text-gray-300">{r.gestion}</td>
                     <td className="px-6 py-4">
-                      <span className="text-xs bg-gray-100 dark:bg-gray-700 px-1.5 py-0.5 rounded text-gray-500">
+                      <span className="text-xs font-semibold bg-brand-50 dark:bg-brand-500/15 px-2 py-0.5 rounded text-brand-800 dark:text-brand-200">
                         T{r.trimestre || 'N/A'}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <StatusBadge status={r.estado_procesamiento} />
                     </td>
-                    <td className="px-6 py-4 text-gray-500 text-xs">
+                    <td className="px-6 py-4 text-gray-700 dark:text-gray-300 text-xs">
                       {formatFechaInforme(r)}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -242,7 +253,7 @@ const FinancialReports: React.FC = () => {
                           href={r.url_pdf}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-600 transition-all"
+                          className="inline-flex items-center gap-1 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 transition-all"
                         >
                           Ver PDF
                         </a>
@@ -258,14 +269,14 @@ const FinancialReports: React.FC = () => {
 
         {!isLoading && totalPages > 1 && (
           <div className="px-6 py-4 bg-gray-50 dark:bg-gray-900/30 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-600 dark:text-gray-400">
               Mostrando {reportes.length} de {totalCount} reportes
             </span>
             <div className="flex gap-2">
               <button
                 disabled={page === 1 || isLoading}
                 onClick={() => setPage((p) => p - 1)}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium disabled:opacity-50 transition-all hover:bg-gray-50"
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 disabled:opacity-50 transition-all hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 Anterior
               </button>
@@ -275,7 +286,7 @@ const FinancialReports: React.FC = () => {
               <button
                 disabled={page >= totalPages || isLoading}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium disabled:opacity-50 transition-all hover:bg-gray-50"
+                className="px-3 py-1.5 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 disabled:opacity-50 transition-all hover:bg-gray-50 dark:hover:bg-gray-700"
               >
                 Siguiente
               </button>

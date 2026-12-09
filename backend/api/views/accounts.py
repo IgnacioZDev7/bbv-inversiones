@@ -6,8 +6,15 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework import status
 from apps.accounts.models import Usuario
 from django.contrib.auth.models import Group
+import mimetypes
+
+from django.http import FileResponse
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
+
 from api.serializers.accounts import (
     CompletarPerfilSerializer,
+    EstablecerPasswordSerializer,
+    FotoPerfilSerializer,
     PerfilPropioSerializer,
     UsuarioPublicoSerializer,
     UsuarioSerializer,
@@ -15,7 +22,7 @@ from api.serializers.accounts import (
 from core.permissions import EsAdministradorOElMismoUsuario, IsAdministrador
 
 # Acciones sobre el propio perfil: cualquier usuario autenticado.
-ACCIONES_PERFIL_PROPIO = {"me", "completar_perfil"}
+ACCIONES_PERFIL_PROPIO = {"me", "completar_perfil", "establecer_password", "foto"}
 
 
 class UsuarioViewSet(ModelViewSet):
@@ -91,6 +98,54 @@ class UsuarioViewSet(ModelViewSet):
         # Devolvemos el usuario completo tras la actualización
         full_serializer = UsuarioSerializer(request.user)
         return Response(full_serializer.data)
+
+    @action(detail=False, methods=['post'], url_path='me/establecer_password')
+    def establecer_password(self, request):
+        """Primera contraseña de una cuenta creada solo con Google.
+
+        Quien ya tiene contraseña la cambia en /auth/password/change/ pidiendo
+        la actual. El cambio queda en la bitácora por la señal de Usuario.
+        """
+        serializer = EstablecerPasswordSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        request.user.set_password(serializer.validated_data['password1'])
+        request.user.save()
+        return Response({'detail': 'Contraseña creada. Ya puedes iniciar sesión con tu correo.'})
+
+    @action(
+        detail=False,
+        methods=['get', 'post', 'delete'],
+        url_path='me/foto',
+        parser_classes=[MultiPartParser, FormParser, JSONParser],
+    )
+    def foto(self, request):
+        """Foto de perfil del usuario autenticado (ver, subir o quitar)."""
+        usuario = request.user
+        if request.method == 'GET':
+            if not usuario.foto_perfil:
+                return Response({'detail': 'Sin foto de perfil.'}, status=status.HTTP_404_NOT_FOUND)
+            try:
+                archivo = usuario.foto_perfil.open('rb')
+            except FileNotFoundError:
+                return Response({'detail': 'Sin foto de perfil.'}, status=status.HTTP_404_NOT_FOUND)
+            tipo = mimetypes.guess_type(usuario.foto_perfil.name)[0] or 'application/octet-stream'
+            return FileResponse(archivo, content_type=tipo)
+
+        if request.method == 'DELETE':
+            if usuario.foto_perfil:
+                usuario.foto_perfil.delete(save=False)
+                usuario.foto_perfil = None
+                usuario.save(update_fields=['foto_perfil', 'updated_at'])
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+        serializer = FotoPerfilSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if usuario.foto_perfil:
+            usuario.foto_perfil.delete(save=False)
+        foto = serializer.validated_data['foto']
+        usuario.foto_perfil.save(f'usuario_{usuario.pk}.{foto.extension_real}', foto, save=False)
+        usuario.save(update_fields=['foto_perfil', 'updated_at'])
+        return Response(UsuarioSerializer(usuario).data)
 
     @action(detail=True, methods=['post'], url_path='cambiar-grupo')
     def cambiar_grupo(self, request, pk=None):

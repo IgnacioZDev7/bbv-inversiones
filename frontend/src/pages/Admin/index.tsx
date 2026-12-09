@@ -8,7 +8,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, AreaChart, Area, Cell,
 } from 'recharts';
 import SpotlightCard from '../../components/common/SpotlightCard';
-import GradientText from '../../components/common/GradientText';
+import EtiquetaRol from "../../components/common/EtiquetaRol";
 import { rolPrincipal } from '../../utils/roles';
 
 const IconUsers = () => (
@@ -46,13 +46,15 @@ const stateColors: Record<string, string> = {
   PROCESADO: '#10b981',
   PENDIENTE: '#f59e0b',
   DESCARGADO: '#6366f1',
-  ERROR: '#ef4444',
+  ERROR: "#ef4444",
+  REVISION: "#d97706",
 };
 const stateLabels: Record<string, string> = {
   PROCESADO: 'Procesado',
   PENDIENTE: 'Pendiente',
   DESCARGADO: 'Descargado',
-  ERROR: 'Error',
+  ERROR: "Error",
+  REVISION: "Revisión",
 };
 
 const AdminDashboard: React.FC = () => {
@@ -73,15 +75,17 @@ const AdminDashboard: React.FC = () => {
 
   const processedInSample = dashboardData?.reportes_procesados ?? 0;
   const errorsInSample = dashboardData?.reportes_con_error ?? 0;
+  const enRevision = dashboardData?.reportes_en_revision ?? 0;
 
   const kpisList = useMemo(() => [
-    { title: 'Usuarios Registrados', value: dashboardData?.total_usuarios, icon: <IconUsers />, color: 'bg-blue-600' },
-    { title: 'Empresas Activas', value: dashboardData?.total_empresas, icon: <IconBuilding />, color: 'bg-violet-600' },
+    { title: "Usuarios registrados", value: dashboardData?.total_usuarios, icon: <IconUsers />, color: "bg-brand-600" },
+    { title: "Empresas registradas", value: dashboardData?.total_empresas, detalle: dashboardData ? `${dashboardData.empresas_activas} activas` : undefined, icon: <IconBuilding />, color: "bg-brand-800" },
     { title: 'Sectores', value: dashboardData?.total_sectores, icon: <IconLayers />, color: 'bg-amber-500' },
-    { title: 'Reportes en Sistema', value: dashboardData?.total_reportes, icon: <IconDatabase />, color: 'bg-emerald-600' },
+    { title: "Reportes en el sistema", value: dashboardData?.total_reportes, icon: <IconDatabase />, color: 'bg-emerald-600' },
     { title: 'Procesados', value: processedInSample, icon: <IconCheck />, color: 'bg-green-600' },
-    { title: 'Con Error', value: errorsInSample, icon: <IconError />, color: 'bg-red-600' },
-  ], [dashboardData, processedInSample, errorsInSample]);
+    { title: "Con error", value: errorsInSample, icon: <IconError />, color: "bg-red-600" },
+    { title: "En revisión", value: enRevision, icon: <IconError />, color: "bg-amber-600" },
+  ], [dashboardData, processedInSample, errorsInSample, enRevision]);
 
   const systemActivity = useMemo(
     () =>
@@ -101,12 +105,10 @@ const AdminDashboard: React.FC = () => {
     <div className="p-4 sm:p-6 lg:p-8 space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight">
-            <GradientText>Consola de Operaciones</GradientText>
-          </h1>
-          <p className="text-sm text-gray-500 font-medium mt-1">Métricas de rendimiento y gestión de infraestructura</p>
+          <EtiquetaRol />
+          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del administrador</h1>
         </div>
-        <ExportButtons onExport={exportDashboard} disabled={loading} />
+        <ExportButtons onExport={exportDashboard} disabled={loading} formatos={["pdf", "excel", "csv"]} />
       </div>
 
       {/* ── KPIs ── */}
@@ -117,10 +119,11 @@ const AdminDashboard: React.FC = () => {
             className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-5 shadow-sm flex items-center justify-between"
           >
             <div>
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{k.title}</p>
+              <p className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wide">{k.title}</p>
               <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">
-                {loading ? '...' : k.value?.toLocaleString()}
+                {loading ? "..." : k.value?.toLocaleString("es-BO")}
               </p>
+              {"detalle" in k && k.detalle && <p className="text-xs text-gray-600 dark:text-gray-400">{k.detalle}</p>}
             </div>
             <div className={`h-11 w-11 rounded-xl ${k.color} text-white flex items-center justify-center shadow-lg shadow-current/20`}>
               {k.icon}
@@ -133,7 +136,7 @@ const AdminDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Pipeline Activity */}
         <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm p-8">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-8">Flujo de Procesamiento (7 días)</h2>
+          <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-8">Flujo de procesamiento (7 días)</h2>
           <div className="h-60">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={systemActivity}>
@@ -160,7 +163,7 @@ const AdminDashboard: React.FC = () => {
 
         {/* State Distribution */}
         <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm p-8">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6">Distribución de Estados</h2>
+          <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6">Distribución de estados</h2>
           <p className="text-[10px] text-gray-400 font-medium mb-6">Basado en {totalReportCount} reportes</p>
           <div className="h-48 flex items-center">
             <ResponsiveContainer width="100%" height="100%">
@@ -192,7 +195,7 @@ const AdminDashboard: React.FC = () => {
 
       {/* ── Row 2: Recent Activity Tables ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Usuarios Recientes */}
+        {/* Usuarios recientes */}
         <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-50 dark:border-gray-700 flex justify-between items-center">
             <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Usuarios Recientes</h2>
@@ -224,7 +227,7 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Últimos Reportes */}
+        {/* Últimos reportes */}
         <div className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
           <div className="px-8 py-6 border-b border-gray-50 dark:border-gray-700 flex justify-between items-center">
             <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Últimos Reportes</h2>
@@ -250,7 +253,7 @@ const AdminDashboard: React.FC = () => {
                           : 'text-amber-600 bg-amber-500/10'
                   }`}
                 >
-                  {r.estado_procesamiento}
+                  {stateLabels[r.estado_procesamiento] ?? r.estado_procesamiento}
                 </span>
               </div>
             ))}

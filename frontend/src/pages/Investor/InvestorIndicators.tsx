@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getReportesByEmpresa } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
@@ -25,7 +26,7 @@ export default function InvestorIndicators() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Inversionista</p>
+        <EtiquetaRol />
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Indicadores Financieros</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Análisis detallado de liquidez, endeudamiento, patrimonio y capital de trabajo.

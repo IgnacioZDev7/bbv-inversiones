@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardData, getAllEmpresas, exportReportes } from '../../services/apiServices';
@@ -79,9 +80,9 @@ export default function InvestorDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Inversionista</p>
+        <EtiquetaRol />
         <h1 className="mt-1 text-2xl font-bold">
-          <GradientText colors={['#10b981', '#34d399', '#10b981']}>Dashboard de inversión</GradientText>
+          <GradientText>Panel del inversionista</GradientText>
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Resumen del mercado y empresas en seguimiento. Selecciona una empresa para ver su análisis detallado.

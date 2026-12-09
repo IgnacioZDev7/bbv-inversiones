@@ -195,25 +195,25 @@ const getSectorIcon = (nombre: string): ReactNode =>
 // --- Configuración del Menú según Roles ---
 const MENU_CONFIG: NavItem[] = [
   {
-    name: "Dashboard",
+    name: "Panel principal",
     icon: <GridIcon />,
     path: "/admin",
     allowedRoles: ['Administrador'],
   },
   {
-    name: "Dashboard",
+    name: "Panel principal",
     icon: <GridIcon />,
     path: "/analyst",
     allowedRoles: ['Analista'],
   },
   {
-    name: "Dashboard",
+    name: "Panel principal",
     icon: <GridIcon />,
     path: "/investor",
     allowedRoles: ['Inversionista'],
   },
   {
-    name: "Dashboard",
+    name: "Panel principal",
     icon: <GridIcon />,
     path: "/auditor",
     allowedRoles: ['Auditor'],
@@ -231,22 +231,22 @@ const MENU_CONFIG: NavItem[] = [
     allowedRoles: ALL_ROLES,
   },
   {
-    name: "Mi Perfil",
+    name: "Mi perfil",
     icon: <UserCircleIcon />,
-    path: "/complete-profile",
+    path: "/perfil",
     allowedRoles: ALL_ROLES,
   },
+  // Los grupos no repiten el "Dashboard": ya está como entrada principal.
   {
     name: "Administración",
     icon: <GroupIcon />,
     allowedRoles: ['Administrador'],
     subItems: [
-      { name: "Dashboard", path: "/admin" },
       { name: "Usuarios", path: "/admin/users" },
       { name: "Empresas", path: "/admin/companies" },
       { name: "Sectores", path: "/admin/sectors" },
-      { name: "Reportes", path: "/analyst/reports" },
-      { name: "Pipeline", path: "/analyst/pipeline" },
+      { name: "Reportes", path: "/reportes" },
+      { name: "Pipeline", path: "/pipeline" },
       { name: "Auditoría", path: "/admin/audit" },
       { name: "Bitácora", path: "/auditor/logs", tooltip: "Altas, bajas, modificaciones y eventos de seguridad" },
       { name: "Respaldos", path: "/admin/backups", tooltip: "Generar y descargar respaldos de la base de datos" },
@@ -257,11 +257,10 @@ const MENU_CONFIG: NavItem[] = [
     icon: <PieChartIcon />,
     allowedRoles: ['Analista'],
     subItems: [
-      { name: "Dashboard", path: "/analyst" },
       { name: "Empresas", path: "/analyst/companies" },
       { name: "Indicadores", path: "/analyst/indicators" },
-      { name: "Reportes", path: "/analyst/reports" },
-      { name: "Pipeline", path: "/analyst/pipeline" },
+      { name: "Reportes", path: "/reportes" },
+      { name: "Pipeline", path: "/pipeline" },
     ],
   },
   {
@@ -269,7 +268,6 @@ const MENU_CONFIG: NavItem[] = [
     icon: <AlertIcon />,
     allowedRoles: ['Auditor'],
     subItems: [
-      { name: "Dashboard", path: "/auditor" },
       { name: "Historial", path: "/auditor/history" },
       { name: "Reportes", path: "/auditor/reports" },
       { name: "Bitácora", path: "/auditor/logs" },
@@ -280,11 +278,8 @@ const MENU_CONFIG: NavItem[] = [
     icon: <DollarLineIcon />,
     allowedRoles: ['Inversionista'],
     subItems: [
-      { name: "Dashboard", path: "/investor" },
-      { name: "Empresas", path: "/investor/companies" },
-      { name: "Watchlist", path: "/investor/companies" },
+      { name: "Empresas y seguimiento", path: "/investor/companies" },
       { name: "Indicadores", path: "/investor/indicators" },
-      { name: "Proyección financiera", path: "/proyeccion" },
       { name: "Recomendaciones", path: "/investor/recommendations" },
     ],
   },
@@ -367,15 +362,21 @@ const AppSidebar: FC = () => {
     }
   };
 
-  // Auto-abrir submenú cuando un sub-item está activo
+  // Al iniciar sesión y al navegar, todo cerrado salvo el grupo (o el sector)
+  // que contiene la página actual.
   useEffect(() => {
     const idx = userMenu.findIndex(nav =>
       nav.subItems?.some(s => isActive(s.path))
     );
-    if (idx >= 0) {
-      setOpenSubmenu({ type: "main", index: idx });
-    }
-  }, [location.pathname]);
+    setOpenSubmenu(idx >= 0 ? { type: "main", index: idx } : null);
+
+    const empresa = location.pathname.match(/^\/company\/(\d+)/);
+    const sectorActual = empresa
+      ? sectorGroups.find(s => s.empresas.some(e => e.id === Number(empresa[1])))
+      : undefined;
+    setExpandedSectors(sectorActual ? new Set([sectorActual.id]) : new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, userMenu, sectorGroups]);
 
   useEffect(() => {
     if (openSubmenu) {
@@ -402,14 +403,16 @@ const AppSidebar: FC = () => {
       {/* Logo */}
       <div className="flex h-20 items-center justify-center border-b border-gray-200 dark:border-gray-800">
         <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-white shadow-lg shadow-brand-500/30">
-            <span className="text-xl font-black">G</span>
-          </div>
+          <img
+            src="/images/logo/logo-bbv-analisis-icono.png"
+            alt="Logotipo de GEDECON S.R.L."
+            className="h-10 w-10 shrink-0 object-contain"
+          />
           {(isExpanded || isHovered || isMobileOpen) && (
-            <div className="flex flex-col leading-none">
-              <span className="text-sm font-black tracking-tighter text-gray-900 dark:text-white uppercase">Gedecon</span>
-              <span className="text-[10px] font-bold text-brand-500 uppercase tracking-widest">S.R.L.</span>
-            </div>
+            <span className="text-base tracking-tight text-gray-900 dark:text-white">
+              <span className="font-extrabold">GEDECON</span>{" "}
+              <span className="font-light text-brand-600 dark:text-brand-300">S.R.L.</span>
+            </span>
           )}
         </Link>
       </div>
@@ -569,7 +572,7 @@ const AppSidebar: FC = () => {
             </svg>
           </span>
           {(isExpanded || isHovered || isMobileOpen) && (
-            <span className="menu-item-text">Cerrar Sesión</span>
+            <span className="menu-item-text">Cerrar sesión</span>
           )}
         </button>
       </div>

@@ -5,6 +5,7 @@ import Unauthorized from "./pages/AuthPages/Unauthorized";
 import NotFound from "./pages/OtherPage/NotFound";
 import AppLayout from "./layout/AppLayout";
 import { ScrollToTop } from "./components/common/ScrollToTop";
+import TituloPestana from "./components/common/TituloPestana";
 import { AuthProvider } from "./context/AuthContext";
 import { UIFeedbackProvider } from "./context/UIFeedbackContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -26,27 +27,29 @@ import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Recommendatio
 // Proyección financiera (reemplaza al simulador SVM, retirado)
 import { ProyeccionFinanciera } from "./pages/Proyeccion";
 
+const TODOS_LOS_ROLES = ['Administrador', 'Analista', 'Auditor', 'Inversionista'] as const;
+
 export default function App() {
   return (
     <UIFeedbackProvider>
     <AuthProvider>
       <Router>
         <ScrollToTop />
+        <TituloPestana />
         <Routes>
+          {/* Raíz: sin sesión va a la landing; con sesión, al panel del rol (Home). */}
+          <Route path="/" element={<Home />} />
           {/* Landing pública: fuera de ProtectedRoute y de AppLayout. */}
           <Route path="/inicio" element={<LandingPage />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
-          {/* Public company detail - accessible to all authenticated users */}
           <Route element={<AppLayout />}>
-            {/* La raíz manda a la landing (no al login) cuando no hay sesión. */}
-            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor', 'Inversionista']} redirectTo="/inicio" />}>
-              <Route path="/" element={<Home />} />
-            </Route>
-
-            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor', 'Inversionista']} />}>
-              <Route path="/complete-profile" element={<CompleteProfile />} />
+            <Route element={<ProtectedRoute allowedRoles={[...TODOS_LOS_ROLES]} />}>
+              <Route path="/perfil" element={<CompleteProfile />} />
+              {/* Rutas anteriores del perfil (menú de la plantilla y onboarding). */}
+              <Route path="/complete-profile" element={<Navigate to="/perfil" replace />} />
+              <Route path="/profile" element={<Navigate to="/perfil" replace />} />
               <Route path="/company/:id" element={<CompanyDetail />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/proyeccion" element={<ProyeccionFinanciera />} />
@@ -72,11 +75,13 @@ export default function App() {
               <Route path="/analyst/indicators" element={<Indicators />} />
             </Route>
 
-            {/* Reportes y pipeline: Administrador y Analista (CanManageData en el backend).
-                El menú de Administración enlaza ambas rutas (AppSidebar: "Reportes", "Pipeline"). */}
+            {/* Reportes y pipeline: compartidas por Administrador y Analista
+                (CanManageData en el backend). Rutas neutras, sin prefijo de rol. */}
             <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista']} />}>
-              <Route path="/analyst/reports" element={<FinancialReports />} />
-              <Route path="/analyst/pipeline" element={<ManualPipeline />} />
+              <Route path="/reportes" element={<FinancialReports />} />
+              <Route path="/pipeline" element={<ManualPipeline />} />
+              <Route path="/analyst/reports" element={<Navigate to="/reportes" replace />} />
+              <Route path="/analyst/pipeline" element={<Navigate to="/pipeline" replace />} />
             </Route>
 
             {/* Auditor */}

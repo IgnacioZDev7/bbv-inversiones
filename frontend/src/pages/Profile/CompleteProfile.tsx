@@ -1,258 +1,316 @@
-import { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import { useAuth } from '../../context/AuthContext';
-import { getCurrentUser, completarPerfil, cambiarPassword } from '../../services/apiServices';
-import type { CompleteProfilePayload } from '../../services/apiServices';
+import { useTheme } from '../../context/ThemeContext';
+import {
+  actualizarPerfilPropio,
+  borrarFotoPerfil,
+  cambiarPassword,
+  establecerPassword,
+  getCurrentUser,
+  subirFotoPerfil,
+} from '../../services/apiServices';
+import type { DatosPerfilPropio } from '../../services/apiServices';
 import type { Usuario } from '../../types/api';
-import GradientText from '../../components/common/GradientText';
-import RippleButton from '../../components/common/RippleButton';
-import { rolPrincipal } from '../../utils/roles';
+import AvatarUsuario from '../../components/common/AvatarUsuario';
+import EtiquetaRol from '../../components/common/EtiquetaRol';
+import PreferenciasSonido from '../../components/common/PreferenciasSonido';
+import { mensajeErrorApi } from '../../utils/erroresApi';
 
-const AVATAR_KEY = 'bbv-avatar';
+const MAXIMO_FOTO_BYTES = 2 * 1024 * 1024;
 
-function ProfileAvatar({ avatar, onAvatarChange }: { avatar: string | null; onAvatarChange: (dataUrl: string) => void }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+const CLASE_INPUT =
+  'w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 focus:border-brand-500 focus:outline-hidden focus:ring-3 focus:ring-brand-500/15 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-400';
+const CLASE_ETIQUETA = 'mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300';
+const CLASE_TARJETA = 'rounded-2xl border border-gray-200 bg-white p-6 shadow-theme-xs dark:border-gray-800 dark:bg-white/[0.03]';
+const CLASE_BOTON =
+  'inline-flex items-center justify-center rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60';
 
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onAvatarChange(reader.result as string);
-    reader.readAsDataURL(file);
+const CAMPOS: Array<{ id: keyof DatosPerfilPropio; etiqueta: string; tipo?: string; ayuda?: string }> = [
+  { id: 'nombre', etiqueta: 'Nombre' },
+  { id: 'apellido_paterno', etiqueta: 'Apellido paterno' },
+  { id: 'apellido_materno', etiqueta: 'Apellido materno' },
+  { id: 'ci', etiqueta: 'Cédula de identidad' },
+  { id: 'celular', etiqueta: 'Celular', tipo: 'tel' },
+  { id: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', tipo: 'date' },
+];
+
+const datosIniciales = (u: Usuario): DatosPerfilPropio => ({
+  nombre: u.nombre || '',
+  apellido_paterno: u.apellido_paterno || '',
+  apellido_materno: u.apellido_materno || '',
+  ci: u.ci || '',
+  celular: u.celular || '',
+  fecha_nacimiento: u.fecha_nacimiento || '',
+});
+
+// Los vacíos van como null: CI es único y la fecha no admite "".
+const limpiar = (d: DatosPerfilPropio): DatosPerfilPropio => ({
+  ...d,
+  ci: d.ci?.trim() || null,
+  celular: d.celular?.trim() || null,
+  fecha_nacimiento: d.fecha_nacimiento || null,
+});
+
+function SeccionFoto() {
+  const { notify, confirm } = useUIFeedback();
+  const { fotoUrl, refrescarFoto, refreshUser } = useAuth();
+  const entrada = useRef<HTMLInputElement>(null);
+  const [subiendo, setSubiendo] = useState(false);
+
+  const alElegir = async (evento: React.ChangeEvent<HTMLInputElement>) => {
+    const archivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!archivo) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type)) {
+      notify('Usa una imagen JPG, PNG o WEBP.', 'warning');
+      return;
+    }
+    if (archivo.size > MAXIMO_FOTO_BYTES) {
+      notify('La imagen supera los 2 MB.', 'warning');
+      return;
+    }
+    setSubiendo(true);
+    try {
+      await subirFotoPerfil(archivo);
+      await Promise.all([refrescarFoto(), refreshUser()]);
+      notify('Foto de perfil actualizada.', 'success');
+    } catch (e) {
+      notify(mensajeErrorApi(e, 'No se pudo subir la foto.'), 'error');
+    } finally {
+      setSubiendo(false);
+    }
+  };
+
+  const quitar = async () => {
+    const ok = await confirm({ title: 'Quitar foto', message: '¿Quitar tu foto de perfil?', confirmText: 'Quitar', variant: 'danger' });
+    if (!ok) return;
+    try {
+      await borrarFotoPerfil();
+      await Promise.all([refrescarFoto(), refreshUser()]);
+      notify('Foto de perfil eliminada.', 'success');
+    } catch (e) {
+      notify(mensajeErrorApi(e, 'No se pudo quitar la foto.'), 'error');
+    }
   };
 
   return (
-    <div className="relative group">
-      <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
-        {avatar ? (
-          <img src={avatar} alt="Avatar" className="object-cover w-full h-full" />
-        ) : (
-          <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-          </svg>
-        )}
+    <div className="flex flex-wrap items-center gap-5">
+      <AvatarUsuario tamano={80} />
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => entrada.current?.click()} disabled={subiendo} className={CLASE_BOTON}>
+            {subiendo ? 'Subiendo…' : fotoUrl ? 'Cambiar foto' : 'Subir foto'}
+          </button>
+          {fotoUrl && (
+            <button
+              type="button"
+              onClick={quitar}
+              className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+            >
+              Quitar
+            </button>
+          )}
+        </div>
+        <p className="text-xs text-gray-600 dark:text-gray-400">JPG, PNG o WEBP, hasta 2 MB.</p>
       </div>
-      <button
-        type="button"
-        onClick={() => inputRef.current?.click()}
-        className="absolute inset-0 rounded-full bg-black/0 group-hover:bg-black/30 transition-all flex items-center justify-center"
-      >
-        <span className="text-white text-[10px] font-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
-          Editar
-        </span>
-      </button>
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      <input ref={entrada} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={alElegir} />
     </div>
+  );
+}
+
+function SeccionContrasena({ tienePassword, alCrear }: { tienePassword: boolean; alCrear: () => Promise<void> }) {
+  const { notify } = useUIFeedback();
+  const [actual, setActual] = useState('');
+  const [nueva, setNueva] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  const enviar = async (evento: React.FormEvent) => {
+    evento.preventDefault();
+    if (nueva.length < 8) {
+      notify('La contraseña debe tener al menos 8 caracteres.', 'warning');
+      return;
+    }
+    if (nueva !== confirmacion) {
+      notify('Las contraseñas no coinciden.', 'warning');
+      return;
+    }
+    setGuardando(true);
+    try {
+      if (tienePassword) {
+        await cambiarPassword(actual, nueva);
+        notify('Contraseña actualizada.', 'success');
+      } else {
+        await establecerPassword(nueva);
+        await alCrear();
+        notify('Contraseña creada. Ya puedes entrar también con tu correo.', 'success');
+      }
+      setActual('');
+      setNueva('');
+      setConfirmacion('');
+    } catch (e) {
+      notify(mensajeErrorApi(e, 'No se pudo guardar la contraseña.'), 'error');
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <form onSubmit={enviar} className="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {!tienePassword && (
+        <p className="md:col-span-2 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900 dark:border-brand-800 dark:bg-brand-500/10 dark:text-brand-100">
+          Tu cuenta entra con Google y no tiene contraseña propia. Si creas una, también podrás iniciar sesión con tu correo y esa contraseña.
+        </p>
+      )}
+      {tienePassword && (
+        <div className="md:col-span-2">
+          <label htmlFor="clave-actual" className={CLASE_ETIQUETA}>Contraseña actual</label>
+          <input id="clave-actual" type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} className={CLASE_INPUT} required />
+        </div>
+      )}
+      <div>
+        <label htmlFor="clave-nueva" className={CLASE_ETIQUETA}>Nueva contraseña</label>
+        <input id="clave-nueva" type="password" autoComplete="new-password" minLength={8} value={nueva} onChange={(e) => setNueva(e.target.value)} placeholder="Mínimo 8 caracteres" className={CLASE_INPUT} required />
+      </div>
+      <div>
+        <label htmlFor="clave-confirmacion" className={CLASE_ETIQUETA}>Confirmar contraseña</label>
+        <input id="clave-confirmacion" type="password" autoComplete="new-password" minLength={8} value={confirmacion} onChange={(e) => setConfirmacion(e.target.value)} className={CLASE_INPUT} required />
+      </div>
+      <div className="md:col-span-2">
+        <button type="submit" disabled={guardando} className={CLASE_BOTON}>
+          {guardando ? 'Guardando…' : tienePassword ? 'Cambiar contraseña' : 'Crear contraseña'}
+        </button>
+      </div>
+    </form>
   );
 }
 
 export default function CompleteProfile() {
   const { notify } = useUIFeedback();
   const { refreshUser } = useAuth();
-  const { data: user, isLoading: userLoading } = useApi<Usuario>(getCurrentUser, []);
-
-  const [avatar, setAvatar] = useState<string | null>(() => localStorage.getItem(AVATAR_KEY));
-  const [formData, setFormData] = useState<CompleteProfilePayload>({});
-  const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [changingPassword, setChangingPassword] = useState(false);
+  const { theme, toggleTheme } = useTheme();
+  const { hash } = useLocation();
+  const { data: usuario, isLoading, refetch } = useApi<Usuario>(getCurrentUser, []);
+  const [datos, setDatos] = useState<DatosPerfilPropio | null>(null);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setFormData({
-        nombre: user.nombre || '',
-        apellido_paterno: user.apellido_paterno || '',
-        apellido_materno: user.apellido_materno || '',
-        email: user.email || '',
-        ci: user.ci || '',
-        celular: user.celular || '',
-        fecha_nacimiento: user.fecha_nacimiento || '',
-      });
+    if (usuario) setDatos(datosIniciales(usuario));
+  }, [usuario]);
+
+  // "Configuración" del menú de usuario abre directamente las preferencias.
+  useEffect(() => {
+    if (hash && datos) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash, datos]);
+
+  const guardar = async (evento: React.FormEvent) => {
+    evento.preventDefault();
+    if (!datos) return;
+    if (!datos.nombre.trim()) {
+      notify('El nombre es obligatorio.', 'warning');
+      return;
     }
-  }, [user]);
-
-  const handleAvatarChange = (dataUrl: string) => {
-    setAvatar(dataUrl);
-    localStorage.setItem(AVATAR_KEY, dataUrl);
-  };
-
-  const handleProfileSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setSaveError(null);
+    setGuardando(true);
     try {
-      await completarPerfil(formData);
+      await actualizarPerfilPropio(limpiar(datos));
       await refreshUser();
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (e: any) {
-      const detail =
-        e.response?.data &&
-        typeof e.response.data === 'object' &&
-        !Array.isArray(e.response.data)
-          ? Object.entries(e.response.data)
-              .map(([k, v]) => `${k}: ${Array.isArray(v) ? v[0] : v}`)
-              .join('. ')
-          : e.response?.data || e.message || 'Error al guardar.';
-      setSaveError(detail);
+      notify('Datos personales actualizados.', 'success');
+    } catch (e) {
+      notify(mensajeErrorApi(e, 'No se pudieron guardar los datos.'), 'error');
     } finally {
-      setSaving(false);
+      setGuardando(false);
     }
   };
 
-  const handlePasswordChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newPassword.length < 8) {
-      notify('La contraseña debe tener al menos 8 caracteres.', 'error');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      notify('Las contraseñas no coinciden.', 'error');
-      return;
-    }
-    setChangingPassword(true);
-    try {
-      await cambiarPassword(currentPassword, newPassword);
-      notify('Contraseña actualizada correctamente.', 'success');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (e: unknown) {
-      // Errores de validación del backend (contraseña actual incorrecta, contraseña débil).
-      const errores = axios.isAxiosError(e) ? e.response?.data : undefined;
-      const detalle =
-        errores && typeof errores === 'object' && !Array.isArray(errores)
-          ? Object.values(errores).flat().join(' ')
-          : '';
-      notify(detalle || 'Error al cambiar la contraseña.', 'error');
-    } finally {
-      setChangingPassword(false);
-    }
-  };
-
-  const initials = user ? `${(user.nombre || user.username || '?').slice(0, 1)}${(user.apellido_paterno || '').slice(0, 1)}`.toUpperCase() : '';
-
-  if (userLoading) return <div className="p-10 animate-pulse text-gray-400">Cargando perfil...</div>;
-  if (!user) return null;
+  if (isLoading || !datos) {
+    return <div className="p-10 text-gray-600 dark:text-gray-400">Cargando perfil…</div>;
+  }
+  if (!usuario) return null;
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-8 max-w-4xl mx-auto">
-      {/* Header */}
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-5">
-          <ProfileAvatar avatar={avatar} onAvatarChange={handleAvatarChange} />
-          <div>
-            <h1 className="text-3xl font-black uppercase tracking-tight">
-              <GradientText>Mi Perfil</GradientText>
-            </h1>
-            <p className="text-sm text-gray-500 font-medium">Configuración de cuenta</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3 bg-white dark:bg-gray-800 p-2 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
-          <div className="h-10 w-10 rounded-xl bg-brand-500 flex items-center justify-center text-white font-bold text-lg">
-            {avatar ? <img src={avatar} alt="" className="w-full h-full rounded-xl object-cover" /> : initials}
-          </div>
-          <div className="pr-4">
-            <p className="text-xs font-black text-gray-900 dark:text-white leading-none uppercase">{user.nombre || user.username}</p>
-            <p className="text-[10px] font-bold text-brand-500 uppercase tracking-widest mt-1">{rolPrincipal(user.group_names)}</p>
-          </div>
-        </div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <header>
+        <EtiquetaRol />
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Mi perfil</h1>
       </header>
 
-      {/* Información Personal */}
-      <section className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm overflow-hidden">
-        <div className="px-8 py-6 border-b border-gray-50 dark:border-gray-700 flex justify-between items-center">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em]">Información Personal</h2>
-          {saveSuccess && <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">Guardado</span>}
-        </div>
-        <form onSubmit={handleProfileSave} className="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-          {([
-            { id: 'nombre', label: 'Nombre' } as const,
-            { id: 'apellido_paterno', label: 'Apellido Paterno' } as const,
-            { id: 'apellido_materno', label: 'Apellido Materno' } as const,
-            { id: 'email', label: 'Email', disabled: true } as const,
-            { id: 'ci', label: 'Cédula de Identidad' } as const,
-            { id: 'celular', label: 'Teléfono / Celular' } as const,
-            { id: 'fecha_nacimiento', label: 'Fecha Nacimiento', type: 'date' } as const,
-            { id: 'direccion', label: 'Dirección', placeholder: 'No disponible en backend' } as const,
-          ]).map((f) => (
-            <div key={f.id} className={f.id === 'direccion' ? 'md:col-span-2' : ''}>
-              <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">{f.label}</label>
+      <section className={CLASE_TARJETA} aria-labelledby="titulo-foto">
+        <h2 id="titulo-foto" className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Foto y cuenta</h2>
+        <SeccionFoto />
+        <dl className="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-gray-600 dark:text-gray-400">Correo</dt>
+            <dd className="font-medium text-gray-900 dark:text-white break-all">{usuario.email}</dd>
+          </div>
+          <div>
+            <dt className="text-gray-600 dark:text-gray-400">Usuario</dt>
+            <dd className="font-medium text-gray-900 dark:text-white">{usuario.username}</dd>
+          </div>
+          <div>
+            <dt className="text-gray-600 dark:text-gray-400">Rol</dt>
+            <dd className="font-medium text-gray-900 dark:text-white">{usuario.group_names.join(', ') || '—'}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className={CLASE_TARJETA} aria-labelledby="titulo-datos">
+        <h2 id="titulo-datos" className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Datos personales</h2>
+        <form onSubmit={guardar} className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {CAMPOS.map((campo) => (
+            <div key={campo.id}>
+              <label htmlFor={`perfil-${campo.id}`} className={CLASE_ETIQUETA}>{campo.etiqueta}</label>
               <input
-                type={'type' in f ? f.type : 'text'}
-                disabled={'disabled' in f ? f.disabled : undefined}
-                placeholder={'placeholder' in f ? f.placeholder : ''}
-                value={(formData as any)[f.id] || ''}
-                onChange={(e) => setFormData({ ...formData, [f.id]: e.target.value })}
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-white focus:ring-4 focus:ring-brand-500/10 outline-none transition-all disabled:opacity-50 placeholder:text-gray-300 dark:placeholder:text-gray-600"
+                id={`perfil-${campo.id}`}
+                type={campo.tipo ?? 'text'}
+                value={datos[campo.id] ?? ''}
+                onChange={(e) => setDatos({ ...datos, [campo.id]: e.target.value })}
+                className={CLASE_INPUT}
+                required={campo.id === 'nombre'}
               />
             </div>
           ))}
-          {saveError && <p className="md:col-span-2 text-xs font-bold text-red-500">{saveError}</p>}
-          <div className="md:col-span-2 pt-4">
-            <RippleButton
-              type="submit"
-              disabled={saving}
-              className="px-8 py-3 bg-brand-500 text-white rounded-xl font-black uppercase text-xs tracking-widest shadow-lg shadow-brand-500/20 hover:bg-brand-600 transition-all disabled:opacity-50"
-            >
-              {saving ? 'Procesando...' : 'Actualizar Perfil'}
-            </RippleButton>
+          <div className="md:col-span-2">
+            <button type="submit" disabled={guardando} className={CLASE_BOTON}>
+              {guardando ? 'Guardando…' : 'Guardar cambios'}
+            </button>
           </div>
         </form>
       </section>
 
-      {/* Seguridad */}
-      <section className="bg-white dark:bg-gray-800 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm p-8">
-        <h2 className="text-xs font-black text-gray-400 uppercase tracking-[0.2em] mb-6">Seguridad</h2>
-        <form onSubmit={handlePasswordChange} className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="md:col-span-2">
-            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Contraseña Actual</label>
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-white focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Nueva Contraseña</label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              minLength={8}
-              placeholder="Mínimo 8 caracteres"
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-white focus:ring-4 focus:ring-brand-500/10 outline-none transition-all placeholder:text-gray-300 dark:placeholder:text-gray-600"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-1">Confirmar Contraseña</label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={8}
-              className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm font-bold text-gray-700 dark:text-white focus:ring-4 focus:ring-brand-500/10 outline-none transition-all"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <RippleButton
-              type="submit"
-              disabled={changingPassword || !currentPassword || !newPassword || !confirmPassword}
-              className="px-8 py-3 bg-gray-900 dark:bg-white/10 text-white rounded-xl font-black uppercase text-xs tracking-widest hover:bg-gray-800 dark:hover:bg-white/20 transition-all disabled:opacity-50"
+      <section className={CLASE_TARJETA} aria-labelledby="titulo-seguridad">
+        <h2 id="titulo-seguridad" className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Contraseña</h2>
+        <SeccionContrasena
+          tienePassword={usuario.tiene_password !== false}
+          alCrear={async () => {
+            await Promise.all([refetch(), refreshUser()]);
+          }}
+        />
+      </section>
+
+      <section id="preferencias" className={`${CLASE_TARJETA} scroll-mt-24`} aria-labelledby="titulo-preferencias">
+        <h2 id="titulo-preferencias" className="mb-4 text-base font-semibold text-gray-900 dark:text-white">Configuración</h2>
+        <div className="divide-y divide-gray-200 dark:divide-gray-800">
+          <div className="flex items-center justify-between gap-4 py-3">
+            <div>
+              <p className="text-sm font-medium text-gray-900 dark:text-white">Tema oscuro</p>
+              <p className="text-xs text-gray-600 dark:text-gray-400">Se guarda en este navegador.</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={theme === 'dark'}
+              onClick={toggleTheme}
+              className={`relative h-6 w-11 rounded-full transition-colors ${theme === 'dark' ? 'bg-brand-600' : 'bg-gray-300'}`}
             >
-              {changingPassword ? 'Cambiando...' : 'Cambiar Contraseña'}
-            </RippleButton>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${theme === 'dark' ? 'translate-x-5' : 'translate-x-0.5'}`} />
+              <span className="sr-only">Tema oscuro</span>
+            </button>
           </div>
-        </form>
+          <PreferenciasSonido />
+        </div>
       </section>
     </div>
   );

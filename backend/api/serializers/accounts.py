@@ -9,6 +9,9 @@ from apps.accounts.models import Usuario
 class UsuarioSerializer(serializers.ModelSerializer):
     group_names = serializers.SerializerMethodField()
     profile_complete = serializers.SerializerMethodField()
+    # Las cuentas creadas solo con Google no tienen contraseña utilizable.
+    tiene_password = serializers.SerializerMethodField()
+    tiene_foto = serializers.SerializerMethodField()
 
     class Meta:
         model = Usuario
@@ -27,11 +30,13 @@ class UsuarioSerializer(serializers.ModelSerializer):
             'groups',
             'group_names',
             'profile_complete',
+            'tiene_password',
+            'tiene_foto',
             'password'
         ]
 
         # groups y group_names son solo lectura para evitar cambios no autorizados via POST/PUT
-        read_only_fields = ['id_usuario', 'groups', 'group_names', 'profile_complete']
+        read_only_fields = ['id_usuario', 'groups', 'group_names', 'profile_complete', 'tiene_password', 'tiene_foto']
 
         extra_kwargs = {
             'password': {
@@ -44,6 +49,12 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     def get_profile_complete(self, obj):
         return obj.is_profile_complete
+
+    def get_tiene_password(self, obj):
+        return obj.has_usable_password()
+
+    def get_tiene_foto(self, obj):
+        return bool(obj.foto_perfil)
 
     def validate(self, attrs):
         # Contraseña definida por el Administrador: se aplican AUTH_PASSWORD_VALIDATORS.
@@ -124,6 +135,52 @@ class DetallesUsuarioAuthSerializer(UserDetailsSerializer):
 
     class Meta(UserDetailsSerializer.Meta):
         read_only_fields = ('email', 'username')
+
+
+class EstablecerPasswordSerializer(serializers.Serializer):
+    """Crea la primera contraseña de una cuenta que solo entraba con Google."""
+
+    password1 = serializers.CharField(write_only=True, trim_whitespace=False)
+    password2 = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate(self, attrs):
+        usuario = self.context['request'].user
+        if usuario.has_usable_password():
+            raise serializers.ValidationError(
+                'La cuenta ya tiene contraseña: cámbiala indicando la contraseña actual.'
+            )
+        if attrs['password1'] != attrs['password2']:
+            raise serializers.ValidationError({'password2': ['Las contraseñas no coinciden.']})
+        try:
+            validate_password(attrs['password1'], usuario)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({'password1': list(exc.messages)})
+        return attrs
+
+
+FORMATOS_FOTO = {'JPEG': 'jpg', 'PNG': 'png', 'WEBP': 'webp'}
+
+
+class FotoPerfilSerializer(serializers.Serializer):
+    """Foto de perfil: solo JPEG, PNG o WEBP y con tamaño máximo configurable."""
+
+    foto = serializers.ImageField()
+
+    def validate_foto(self, foto):
+        from django.conf import settings
+        from PIL import Image
+
+        maximo = getattr(settings, 'FOTO_PERFIL_MAX_BYTES', 2 * 1024 * 1024)
+        if foto.size > maximo:
+            raise serializers.ValidationError(f'La imagen supera el máximo de {maximo // 1024} KB.')
+        foto.seek(0)
+        with Image.open(foto) as imagen:
+            if imagen.format not in FORMATOS_FOTO:
+                raise serializers.ValidationError('Formato no permitido: usa JPG, PNG o WEBP.')
+            # La extensión del archivo guardado sale del contenido, no del nombre enviado.
+            foto.extension_real = FORMATOS_FOTO[imagen.format]
+        foto.seek(0)
+        return foto
 
 
 class CompletarPerfilSerializer(serializers.ModelSerializer):
