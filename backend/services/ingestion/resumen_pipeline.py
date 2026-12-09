@@ -1,0 +1,113 @@
+"""Resumen de la página Pipeline: KPIs, series por gestión, errores por etapa
+e historial de ejecuciones.
+
+Una "ejecución" es un ProcesoCarga de tipo carga_completa (una empresa y un
+periodo). Sus etapas (descarga, extracción, limpieza, cálculo) son los demás
+ProcesoCarga del mismo reporte; la etapa que falló es la causa del error.
+"""
+from django.db.models import Count, Q
+
+from apps.financials.models import ReporteFinanciero
+from apps.processing.models import ProcesoCarga
+
+ETAPAS = dict(ProcesoCarga.TIPOS)
+LIMITE_HISTORIAL = 50
+
+
+def _ejecuciones():
+    return ProcesoCarga.objects.filter(tipo_proceso="carga_completa")
+
+
+def _kpis():
+    reportes = ReporteFinanciero.objects.aggregate(
+        procesados=Count("pk", filter=Q(estado_procesamiento="PROCESADO")),
+        en_error=Count("pk", filter=Q(estado_procesamiento="ERROR")),
+        en_revision=Count("pk", filter=Q(estado_procesamiento="REVISION")),
+    )
+    terminadas = _ejecuciones().exclude(estado="en_proceso").aggregate(
+        total=Count("pk"), exitosas=Count("pk", filter=Q(estado="exitoso")),
+    )
+    ultima = (
+        _ejecuciones().exclude(fecha_fin=None).select_related("empresa", "reporte").order_by("-fecha_fin").first()
+    )
+    tasa = round(100 * terminadas["exitosas"] / terminadas["total"], 1) if terminadas["total"] else None
+    return {
+        **reportes,
+        "tasa_exito": tasa,
+        "ejecuciones_totales": terminadas["total"],
+        "ultima_ejecucion": _fila_historial(ultima) if ultima else None,
+    }
+
+
+def _por_gestion():
+    filas = (
+        _ejecuciones()
+        .exclude(estado="en_proceso")
+        .exclude(reporte=None)
+        .values("reporte__gestion")
+        .annotate(
+            exitosas=Count("pk", filter=Q(estado="exitoso") & ~Q(reporte__estado_procesamiento="REVISION")),
+            en_revision=Count("pk", filter=Q(estado="exitoso") & Q(reporte__estado_procesamiento="REVISION")),
+            fallidas=Count("pk", filter=Q(estado="fallido")),
+        )
+        .order_by("reporte__gestion")
+    )
+    return [
+        {"gestion": f["reporte__gestion"], "exitosas": f["exitosas"], "en_revision": f["en_revision"],
+         "fallidas": f["fallidas"]}
+        for f in filas
+    ]
+
+
+def _errores_por_etapa():
+    filas = (
+        ProcesoCarga.objects.filter(estado="fallido")
+        .exclude(tipo_proceso="carga_completa")
+        .values("tipo_proceso")
+        .annotate(cantidad=Count("pk"))
+        .order_by("-cantidad")
+    )
+    return [{"etapa": ETAPAS.get(f["tipo_proceso"], f["tipo_proceso"]), "cantidad": f["cantidad"]} for f in filas]
+
+
+def _nombre_usuario(usuario):
+    if usuario is None:
+        return "Proceso programado"
+    nombre = " ".join(p for p in (usuario.nombre, usuario.apellido_paterno) if p)
+    return nombre or usuario.username
+
+
+def _fila_historial(proceso):
+    reporte = proceso.reporte
+    empresa = proceso.empresa
+    usuario = proceso.usuario
+    duracion = None
+    if proceso.fecha_fin and proceso.fecha_inicio:
+        duracion = round((proceso.fecha_fin - proceso.fecha_inicio).total_seconds(), 1)
+    return {
+        "id": proceso.pk,
+        "fecha": proceso.fecha_inicio,
+        "fecha_fin": proceso.fecha_fin,
+        "duracion_segundos": duracion,
+        "usuario": _nombre_usuario(usuario),
+        "empresa": empresa.codigo_bbv if empresa else None,
+        "empresa_nombre": empresa.nombre if empresa else None,
+        "id_empresa": empresa.pk if empresa else None,
+        "periodo": f"{reporte.gestion}-T{reporte.trimestre}" if reporte else None,
+        "id_reporte": reporte.pk if reporte else None,
+        "resultado": proceso.estado,
+        "estado_reporte": reporte.estado_procesamiento if reporte else None,
+        "mensaje_error": proceso.mensaje_error,
+    }
+
+
+def resumen_pipeline():
+    historial = (
+        _ejecuciones().select_related("empresa", "reporte", "usuario").order_by("-fecha_inicio")[:LIMITE_HISTORIAL]
+    )
+    return {
+        "kpis": _kpis(),
+        "por_gestion": _por_gestion(),
+        "errores_por_etapa": _errores_por_etapa(),
+        "historial": [_fila_historial(p) for p in historial],
+    }

@@ -16,16 +16,19 @@ from services.ingestion.procesamiento import (
 from services.analytics.indicator_engine import IndicatorEngine
 
 class FinancialPipeline:
-    def __init__(self):
+    def __init__(self, usuario=None):
         self.downloader = BBVDownloader()
         self.parser = PDFParser()
         self.cleaner = DataCleaner()
         self.engine = IndicatorEngine()
-        
+        # Quién dispara la ejecución (None si viene de un comando programado).
+        self.usuario = usuario if getattr(usuario, "is_authenticated", False) else None
+
     def _crear_proceso(self, empresa, reporte, tipo):
         return ProcesoCarga.objects.create(
             empresa=empresa,
             reporte=reporte,
+            usuario=self.usuario,
             tipo_proceso=tipo,
             estado="en_proceso"
         )

@@ -41,6 +41,14 @@ class ProcesoCarga(models.Model):
         related_name="procesos"
     )
 
+    usuario = models.ForeignKey(
+        "accounts.Usuario",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="procesos_carga"
+    )
+
     tipo_proceso = models.CharField(
         max_length=50,
         choices=TIPOS

@@ -114,7 +114,7 @@ class EmpresaViewSet(ModelViewSet):
             )
 
         try:
-            pipeline = FinancialPipeline()
+            pipeline = FinancialPipeline(usuario=request.user)
 
             resultado = pipeline.procesar_reporte(
                 empresa,
