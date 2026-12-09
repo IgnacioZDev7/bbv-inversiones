@@ -211,6 +211,7 @@ def dashboard_sheets(payload):
         ("empresas_procesadas", payload["empresas_procesadas"]),
         ("reportes_procesados", payload["reportes_procesados"]),
         ("reportes_con_error", payload["reportes_con_error"]),
+        ("reportes_no_publicados_bbv", payload["reportes_no_publicados_bbv"]),
         ("reportes_pendientes", payload["reportes_pendientes"]),
         ("reportes_en_revision", payload["reportes_en_revision"]),
     ]
@@ -333,6 +334,7 @@ ETIQUETAS_INDICADORES_DASHBOARD = {
     "empresas_procesadas": "Empresas con reportes procesados",
     "reportes_procesados": "Reportes procesados",
     "reportes_con_error": "Reportes con error",
+    "reportes_no_publicados_bbv": "No publicados por la BBV",
     "reportes_pendientes": "Reportes pendientes",
     "reportes_en_revision": "Reportes en revisión",
 }
@@ -343,6 +345,7 @@ ETIQUETAS_ESTADO_REPORTE = {
     "PENDIENTE": "Pendiente",
     "DESCARGADO": "Descargado",
     "REVISION": "Revisión",
+    "NO_PUBLICADO_BBV": "No publicado por la BBV",
 }
 
 

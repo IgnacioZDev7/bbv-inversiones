@@ -11,6 +11,7 @@ from apps.accounts.models import Usuario
 from core.permissions import ADMINISTRADOR, tiene_rol
 
 DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+NO_PUBLICADO_BBV = ReporteFinanciero.DiagnosticoError.NO_PUBLICADO_BBV.value
 
 
 def enmascarar_email(email):
@@ -45,9 +46,11 @@ def build_dashboard_payload(mostrar_emails=False):
     reportes_procesados = ReporteFinanciero.objects.filter(
         estado_procesamiento="PROCESADO"
     ).count()
-    reportes_con_error = ReporteFinanciero.objects.filter(
-        estado_procesamiento="ERROR"
-    ).count()
+    # Los reportes que la BBV nunca publicó (diagnóstico por HEAD) siguen en
+    # ERROR en la base, pero no son fallas del pipeline: se cuentan aparte.
+    errores = ReporteFinanciero.objects.filter(estado_procesamiento="ERROR")
+    reportes_no_publicados_bbv = errores.filter(diagnostico_error=NO_PUBLICADO_BBV).count()
+    reportes_con_error = errores.count() - reportes_no_publicados_bbv
     reportes_pendientes = ReporteFinanciero.objects.filter(
         estado_procesamiento="PENDIENTE"
     ).count()
@@ -79,11 +82,18 @@ def build_dashboard_payload(mostrar_emails=False):
         .values("nombre", "count")
     ]
 
-    reportes_por_estado = list(
+    reportes_por_estado = []
+    for fila in (
         ReporteFinanciero.objects.values("estado_procesamiento")
         .annotate(count=Count("id_reporte"))
         .values(estado=F("estado_procesamiento"), count=F("count"))
-    )
+    ):
+        if fila["estado"] == "ERROR":
+            fila = {**fila, "count": reportes_con_error}
+        if fila["count"]:
+            reportes_por_estado.append(fila)
+    if reportes_no_publicados_bbv:
+        reportes_por_estado.append({"estado": NO_PUBLICADO_BBV, "count": reportes_no_publicados_bbv})
 
     ultimos_usuarios_raw = list(
         Usuario.objects.order_by("-created_at")[:5].values(
@@ -115,7 +125,8 @@ def build_dashboard_payload(mostrar_emails=False):
                 "fecha": dia.isoformat(),
                 "dia_semana": DIAS_SEMANA[dia.weekday()],
                 "procesados": reportes_del_dia.filter(estado_procesamiento="PROCESADO").count(),
-                "errores": reportes_del_dia.filter(estado_procesamiento="ERROR").count(),
+                "errores": reportes_del_dia.filter(estado_procesamiento="ERROR")
+                .exclude(diagnostico_error=NO_PUBLICADO_BBV).count(),
             }
         )
 
@@ -128,6 +139,7 @@ def build_dashboard_payload(mostrar_emails=False):
         "empresas_procesadas": empresas_procesadas,
         "reportes_procesados": reportes_procesados,
         "reportes_con_error": reportes_con_error,
+        "reportes_no_publicados_bbv": reportes_no_publicados_bbv,
         "reportes_pendientes": reportes_pendientes,
         "reportes_en_revision": reportes_en_revision,
         "ultimos_reportes": ultimos_reportes,

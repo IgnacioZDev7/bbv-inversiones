@@ -120,6 +120,9 @@ class FinancialPipeline:
             reporte.tamano_archivo = download_result['tamano_bytes']
             reporte.fecha_descarga = timezone.now()
             reporte.estado_procesamiento = "DESCARGADO"
+            # El PDF existe: un diagnóstico anterior de la falla ya no aplica.
+            reporte.diagnostico_error = None
+            reporte.fecha_diagnostico_error = None
             reporte.save()
             self._actualizar_proceso(proceso_desc)
             obs.terminar("descarga")

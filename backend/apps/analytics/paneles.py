@@ -46,8 +46,10 @@ def _auditoria(ahora):
         hallazgos_por_periodo[(gestion, trimestre)] += len(hallazgos)
         por_tipo.update(h.tipo for h in hallazgos)
 
+    # Los que la BBV nunca publicó no son errores del pipeline.
     errores = Counter(
         (g, t) for g, t in ReporteFinanciero.objects.filter(estado_procesamiento="ERROR", trimestre__isnull=False)
+        .exclude(diagnostico_error=ReporteFinanciero.DiagnosticoError.NO_PUBLICADO_BBV)
         .values_list("gestion", "trimestre")
     )
     periodos = _ultimos_periodos(list(hallazgos_por_periodo) + list(errores))

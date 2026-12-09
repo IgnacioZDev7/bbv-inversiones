@@ -111,6 +111,8 @@ def grilla_periodos(empresa, desde, hasta, hoy=None):
                 "trimestre": trimestre,
                 "estado": estado,
                 "id_reporte": reporte.pk if reporte else None,
+                # Solo para los que fallaron: NO_PUBLICADO_BBV, REINTENTABLE o nulo.
+                "diagnostico_error": reporte.diagnostico_error if estado == G_ERROR else None,
                 "publicacion_estimada": fecha_publicacion_estimada(gestion, trimestre).isoformat(),
             })
     return filas
@@ -148,7 +150,8 @@ def _marcar_abandonadas(empresa=None):
 def iniciar_ejecucion(empresa, periodos, usuario=None, aprobar_automatico=True, hoy=None):
     """Valida los periodos, crea la ejecución y la lanza en un hilo.
 
-    Se omiten los no publicados y los ya procesados. Devuelve (ejecucion, omitidos).
+    Se omiten los no publicados y los ya procesados; los que fallaron antes
+    (ERROR) se reintentan. Devuelve (ejecucion, omitidos).
     """
     vistos, validos, omitidos = set(), [], []
     procesados = set(

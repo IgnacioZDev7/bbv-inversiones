@@ -56,24 +56,33 @@ class BBVDownloader:
 
         return candidates
 
+    @staticmethod
+    def url_base(codigo_bbv: str, gestion: int, trimestre: int) -> str:
+        return f"https://www.bbv.com.bo/EEFF2/{codigo_bbv}/Estados Financieros Trimestrales/Gestion {gestion}/Trimestre {trimestre}/"
+
+    def urls_candidatas(self, codigo_bbv: str, gestion: int, trimestre: int) -> list:
+        """(nombre_archivo, url) de cada patrón, en el orden en que se intenta la descarga."""
+        if trimestre not in MESES:
+            return []
+        base_url = self.url_base(codigo_bbv, gestion, trimestre)
+        return [(nombre, base_url + nombre) for nombre in self._generate_candidates(codigo_bbv, gestion, trimestre)]
+
     def download_report(self, codigo_bbv: str, gestion: int, trimestre: int, debe_cancelar=None) -> dict:
         """
         Descarga el PDF intentando múltiples patrones de nombre y devuelve atributos de la descarga.
         """
         if trimestre not in MESES:
             return {'success': False, 'error': "Trimestre inválido (debe ser 1-4)"}
-            
-        base_url = f"https://www.bbv.com.bo/EEFF2/{codigo_bbv}/Estados Financieros Trimestrales/Gestion {gestion}/Trimestre {trimestre}/"
-        candidates = self._generate_candidates(codigo_bbv, gestion, trimestre)
-        
+
+        candidates = self.urls_candidatas(codigo_bbv, gestion, trimestre)
+
         last_error = "No se intentó descargar"
         last_url = ""
-        
-        for nombre_archivo in candidates:
+
+        for nombre_archivo, url in candidates:
             # Cancelación cooperativa entre intentos: no se espera al resto de patrones.
             if debe_cancelar is not None and debe_cancelar():
                 return {'success': False, 'cancelado': True, 'error': "Cancelado por el usuario."}
-            url = base_url + nombre_archivo
             last_url = url
             try:
                 # Se imprime a nivel de logger o se puede hacer stdout desde el pipeline,

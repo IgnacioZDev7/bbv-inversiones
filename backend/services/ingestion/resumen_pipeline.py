@@ -12,6 +12,12 @@ from apps.processing.models import ProcesoCarga
 
 ETAPAS = dict(ProcesoCarga.TIPOS)
 LIMITE_HISTORIAL = 50
+NO_PUBLICADO_BBV = ReporteFinanciero.DiagnosticoError.NO_PUBLICADO_BBV
+
+# Reporte en ERROR porque la BBV nunca publicó el PDF (diagnóstico por HEAD):
+# no es una falla del pipeline y se cuenta aparte.
+Q_NO_PUBLICADO_BBV = Q(estado_procesamiento="ERROR", diagnostico_error=NO_PUBLICADO_BBV)
+Q_REPORTE_NO_PUBLICADO_BBV = Q(reporte__estado_procesamiento="ERROR", reporte__diagnostico_error=NO_PUBLICADO_BBV)
 
 
 def _ejecuciones():
@@ -21,10 +27,13 @@ def _ejecuciones():
 def _kpis():
     reportes = ReporteFinanciero.objects.aggregate(
         procesados=Count("pk", filter=Q(estado_procesamiento="PROCESADO")),
-        en_error=Count("pk", filter=Q(estado_procesamiento="ERROR")),
+        en_error=Count("pk", filter=Q(estado_procesamiento="ERROR") & ~Q_NO_PUBLICADO_BBV),
+        no_publicado_bbv=Count("pk", filter=Q_NO_PUBLICADO_BBV),
         en_revision=Count("pk", filter=Q(estado_procesamiento="REVISION")),
     )
-    terminadas = _ejecuciones().exclude(estado="en_proceso").aggregate(
+    terminadas = _ejecuciones().exclude(estado="en_proceso").exclude(
+        Q(estado="fallido") & Q_REPORTE_NO_PUBLICADO_BBV
+    ).aggregate(
         total=Count("pk"), exitosas=Count("pk", filter=Q(estado="exitoso")),
     )
     ultima = (
@@ -41,8 +50,9 @@ def _kpis():
 
 def _por_gestion(hoy=None):
     """Resultado de las ejecuciones por gestión. Las fallidas sobre periodos que
-    la BBV todavía no publicaba se cuentan aparte (no_publicado): no son fallos
-    del pipeline. Solo cambia la agrupación de la gráfica, no la base."""
+    la BBV todavía no publicaba, o que el diagnóstico por HEAD marcó como no
+    publicados por la BBV, se cuentan aparte (no_publicado): no son fallos del
+    pipeline. Solo cambia la agrupación de la gráfica, no la base."""
     from services.ingestion.ejecuciones import periodo_publicado
 
     filas = (
@@ -53,7 +63,8 @@ def _por_gestion(hoy=None):
         .annotate(
             exitosas=Count("pk", filter=Q(estado="exitoso") & ~Q(reporte__estado_procesamiento="REVISION")),
             en_revision=Count("pk", filter=Q(estado="exitoso") & Q(reporte__estado_procesamiento="REVISION")),
-            fallidas=Count("pk", filter=Q(estado="fallido")),
+            fallidas=Count("pk", filter=Q(estado="fallido") & ~Q_REPORTE_NO_PUBLICADO_BBV),
+            no_publicado_bbv=Count("pk", filter=Q(estado="fallido") & Q_REPORTE_NO_PUBLICADO_BBV),
         )
     )
     por_gestion = {}
@@ -66,6 +77,7 @@ def _por_gestion(hoy=None):
         fila["en_revision"] += f["en_revision"]
         publicado = trimestre is None or periodo_publicado(gestion, trimestre, hoy)
         fila["fallidas" if publicado else "no_publicado"] += f["fallidas"]
+        fila["no_publicado"] += f["no_publicado_bbv"]
     return [por_gestion[g] for g in sorted(por_gestion)]
 
 
@@ -73,6 +85,7 @@ def _errores_por_etapa():
     filas = (
         ProcesoCarga.objects.filter(estado="fallido")
         .exclude(tipo_proceso="carga_completa")
+        .exclude(Q_REPORTE_NO_PUBLICADO_BBV)
         .values("tipo_proceso")
         .annotate(cantidad=Count("pk"))
         .order_by("-cantidad")
@@ -107,6 +120,7 @@ def _fila_historial(proceso):
         "id_reporte": reporte.pk if reporte else None,
         "resultado": proceso.estado,
         "estado_reporte": reporte.estado_procesamiento if reporte else None,
+        "diagnostico_error": reporte.diagnostico_error if reporte else None,
         "mensaje_error": proceso.mensaje_error,
     }
 

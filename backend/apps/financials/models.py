@@ -189,6 +189,19 @@ class ReporteFinanciero(models.Model):
     revisado_en = models.DateTimeField(blank=True, null=True)
     comentario_revision = models.TextField(blank=True, null=True)
 
+    class DiagnosticoError(models.TextChoices):
+        """Causa de un reporte en ERROR según una petición HEAD a la BBV
+        (services.ingestion.diagnostico_errores). No cambia el estado."""
+
+        NO_PUBLICADO_BBV = "NO_PUBLICADO_BBV", "No publicado por la BBV"
+        REINTENTABLE = "REINTENTABLE", "Reintentable"
+
+    # Nulo mientras no se diagnosticó (o si la BBV no respondió).
+    diagnostico_error = models.CharField(
+        max_length=20, choices=DiagnosticoError.choices, blank=True, null=True
+    )
+    fecha_diagnostico_error = models.DateTimeField(blank=True, null=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
