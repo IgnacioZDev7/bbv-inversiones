@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from rest_framework.views import APIView
+from apps.analytics.paneles import paneles_para
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Count, F
@@ -142,3 +143,12 @@ class DashboardView(APIView):
 
     def get(self, request, format=None):
         return Response(build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR)))
+
+
+class PanelesDashboardView(APIView):
+    """Datos de las gráficas del panel principal según el rol del usuario."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, format=None):
+        return Response(paneles_para(request.user))

@@ -177,12 +177,10 @@ def detalle_revision(reporte):
     }
 
 
-def cola_de_revision():
-    """Reportes pendientes de revisión humana, con la cantidad de hallazgos.
-
-    Incluye los EN REVISIÓN y los PROCESADOS con hallazgos que aún no fueron
-    revisados. Se valida toda la base en memoria: son unas 2.000 filas.
-    """
+def hallazgos_de_la_base():
+    """Valida en memoria todos los reportes PROCESADOS y EN REVISIÓN (unas
+    2.000 filas). Devuelve los reportes y sus hallazgos por (empresa,
+    gestión, trimestre)."""
     reportes = list(
         ReporteFinanciero.objects.filter(estado_procesamiento__in=(PROCESADO, REVISION))
         .select_related("empresa")
@@ -197,7 +195,16 @@ def cola_de_revision():
     por_periodo = defaultdict(list)
     for hallazgo in validar_serie([_validable(r, activos_negativos.get(r.pk, [])) for r in reportes]):
         por_periodo[(hallazgo.empresa, hallazgo.gestion, hallazgo.trimestre)].append(hallazgo)
+    return reportes, por_periodo
 
+
+def cola_de_revision():
+    """Reportes pendientes de revisión humana, con la cantidad de hallazgos.
+
+    Incluye los EN REVISIÓN y los PROCESADOS con hallazgos que aún no fueron
+    revisados.
+    """
+    reportes, por_periodo = hallazgos_de_la_base()
     cola = []
     for reporte in reportes:
         hallazgos = por_periodo.get((reporte.empresa.codigo_bbv, reporte.gestion, reporte.trimestre), [])

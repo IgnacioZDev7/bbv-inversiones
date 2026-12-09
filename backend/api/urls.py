@@ -6,7 +6,7 @@ from api.views.auditoria import BitacoraViewSet
 from api.views.analytics import IndicadorViewSet, RecomendacionViewSet
 from api.views.chat import ChatView
 from api.views.salud import SaludView
-from api.views.dashboard import DashboardView
+from api.views.dashboard import DashboardView, PanelesDashboardView
 from api.views.notificaciones import NotificacionesView
 from api.views.pipeline import ResumenPipelineView
 from api.views.reports import DashboardExportView, ReporteExportView
@@ -57,6 +57,7 @@ urlpatterns = [
 
     # Dashboard — Datos agregados para la vista principal
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
+    path('dashboard/paneles/', PanelesDashboardView.as_view(), name='dashboard-paneles'),
 
     # Notificaciones de la campana, según el rol
     path('notificaciones/', NotificacionesView.as_view(), name='notificaciones'),
