@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { Link } from 'react-router';
 import { ejecutarPipeline, getAllReportes } from '../../services/apiServices';
 import { GESTION_MINIMA, mensajeErrorApi, validarGestion, validarTrimestre } from '../../utils/erroresApi';
 
@@ -10,6 +11,8 @@ interface RunItem {
   trimestre: number;
   status: RunStatus;
   message?: string;
+  /** Reporte generado, para abrir su revisión. */
+  idReporte?: number;
 }
 
 interface PipelineRangeRunnerProps {
@@ -61,8 +64,8 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
     setRunning(true);
     setItems([{ gestion, trimestre, status: 'running' }]);
     try {
-      await ejecutarPipeline(empresaId, gestion, trimestre);
-      setItems([{ gestion, trimestre, status: 'success' }]);
+      const respuesta = await ejecutarPipeline(empresaId, gestion, trimestre);
+      setItems([{ gestion, trimestre, status: 'success', idReporte: respuesta?.data?.report_id }]);
     } catch (err: any) {
       setItems([{ gestion, trimestre, status: 'error', message: mensajeErrorApi(err, 'Error al ejecutar el pipeline.') }]);
     } finally {
@@ -104,8 +107,9 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
 
       setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'running' } : it)));
       try {
-        await ejecutarPipeline(empresaId, pair.gestion, pair.trimestre);
-        setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'success' } : it)));
+        const respuesta = await ejecutarPipeline(empresaId, pair.gestion, pair.trimestre);
+        const idReporte = respuesta?.data?.report_id;
+        setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'success', idReporte } : it)));
       } catch (err: any) {
         setItems((prev) => prev.map((it, idx) => (
           idx === i ? { ...it, status: 'error', message: mensajeErrorApi(err, 'Error') } : it
@@ -236,8 +240,18 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
             <div key={`${it.gestion}-${it.trimestre}-${idx}`} className="rounded-lg px-2 py-1.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-gray-700 dark:text-gray-300">{it.gestion} T{it.trimestre}</span>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLES[it.status]}`}>
-                  {STATUS_LABELS[it.status]}
+                <span className="flex items-center gap-2">
+                  {it.idReporte && (
+                    <Link
+                      to={`/reportes/${it.idReporte}/revision`}
+                      className="text-[10px] font-bold text-brand-700 underline-offset-2 hover:underline dark:text-brand-200"
+                    >
+                      Revisar
+                    </Link>
+                  )}
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLES[it.status]}`}>
+                    {STATUS_LABELS[it.status]}
+                  </span>
                 </span>
               </div>
               {it.status === 'error' && it.message && (
@@ -253,6 +267,14 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
           Finalizado: {summary.success} éxito{summary.success !== 1 ? 's' : ''}
           {summary.skipped > 0 ? `, ${summary.skipped} omitido${summary.skipped !== 1 ? 's' : ''}` : ''}
           {summary.error > 0 ? `, ${summary.error} con error` : ''} de {summary.total} periodo{summary.total !== 1 ? 's' : ''}.
+          {summary.success > 0 && (
+            <Link
+              to="/reportes/revision"
+              className="ml-2 text-brand-700 underline-offset-2 hover:underline dark:text-brand-200"
+            >
+              Ver reportes pendientes de revisión
+            </Link>
+          )}
         </div>
       )}
 

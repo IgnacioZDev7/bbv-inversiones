@@ -27,6 +27,7 @@ import type {
   RespuestaReentrenar,
   EstadoReentrenamiento,
 } from '../types/proyeccion';
+import type { CampoTotal, DetalleRevision, ReportePendiente } from '../types/revision';
 import type {
   DetalleBitacora,
   EntradaBitacora,
@@ -597,3 +598,37 @@ export const exportBitacora = (
       responseType: 'blob',
     })
     .then((r) => saveBlobResponse(r, `bitacora_auditoria_${downloadTimestamp()}.${EXPORT_EXTENSION[formato]}`));
+
+// ============================================================
+// REVISIÓN HUMANA DE REPORTES
+// ============================================================
+
+export const getColaRevision = () =>
+  apiClient.get<ReportePendiente[]>('/reportes/pendientes_revision/').then((r) => r.data);
+
+export const getDetalleRevision = (idReporte: number) =>
+  apiClient.get<DetalleRevision>(`/reportes/${idReporte}/revision/`).then((r) => r.data);
+
+/** PDF original del reporte como blob (la ruta exige el token JWT). */
+export const getPdfReporte = (idReporte: number) =>
+  apiClient.get<Blob>(`/reportes/${idReporte}/pdf/`, { responseType: 'blob' }).then((r) => r.data);
+
+export const aceptarRevision = (idReporte: number, comentario: string) =>
+  apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/aceptar/`, { comentario }).then((r) => r.data);
+
+export const corregirRevision = (
+  idReporte: number,
+  datos: {
+    totales: Partial<Record<CampoTotal, number>>;
+    cuentas: Array<{ id_cuenta: number; valor: number }>;
+    comentario: string;
+  },
+) => apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/corregir/`, datos).then((r) => r.data);
+
+export const aplicarSugerenciaRevision = (idReporte: number, indice: number, comentario: string) =>
+  apiClient
+    .post<DetalleRevision>(`/reportes/${idReporte}/revision/aplicar_sugerencia/`, { indice, comentario })
+    .then((r) => r.data);
+
+export const rechazarRevision = (idReporte: number, motivo: string) =>
+  apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/rechazar/`, { motivo }).then((r) => r.data);

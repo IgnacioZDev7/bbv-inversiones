@@ -13,7 +13,6 @@ import {
   GroupIcon,
   DollarLineIcon,
   ChatIcon,
-  ShootingStarIcon,
 } from "../icons";
 
 // --- Tipos ---
@@ -225,12 +224,6 @@ const MENU_CONFIG: NavItem[] = [
     allowedRoles: ALL_ROLES,
   },
   {
-    name: "Proyección financiera",
-    icon: <ShootingStarIcon />,
-    path: "/proyeccion",
-    allowedRoles: ALL_ROLES,
-  },
-  {
     name: "Mi perfil",
     icon: <UserCircleIcon />,
     path: "/perfil",
@@ -247,9 +240,11 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Sectores", path: "/admin/sectors" },
       { name: "Reportes", path: "/reportes" },
       { name: "Pipeline", path: "/pipeline" },
+      { name: "Revisión", path: "/reportes/revision", tooltip: "Reportes con hallazgos contables pendientes de decisión" },
       { name: "Auditoría", path: "/admin/audit" },
       { name: "Bitácora", path: "/auditor/logs", tooltip: "Altas, bajas, modificaciones y eventos de seguridad" },
       { name: "Respaldos", path: "/admin/backups", tooltip: "Generar y descargar respaldos de la base de datos" },
+      { name: "Modelo de proyección", path: "/admin/proyeccion", tooltip: "Validación, versiones y reentrenamiento del modelo" },
     ],
   },
   {
@@ -261,6 +256,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Indicadores", path: "/analyst/indicators" },
       { name: "Reportes", path: "/reportes" },
       { name: "Pipeline", path: "/pipeline" },
+      { name: "Revisión", path: "/reportes/revision", tooltip: "Reportes con hallazgos contables pendientes de decisión" },
     ],
   },
   {
@@ -270,6 +266,7 @@ const MENU_CONFIG: NavItem[] = [
     subItems: [
       { name: "Historial", path: "/auditor/history" },
       { name: "Reportes", path: "/auditor/reports" },
+      { name: "Revisión", path: "/reportes/revision", tooltip: "Consulta de revisiones de reportes" },
       { name: "Bitácora", path: "/auditor/logs" },
     ],
   },
@@ -341,7 +338,9 @@ const AppSidebar: FC = () => {
     return MENU_CONFIG.filter(item => !item.allowedRoles || item.allowedRoles.includes(user.role));
   }, [user]);
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) =>
+    location.pathname === path ||
+    (path === "/reportes/revision" && /^\/reportes\/\d+\/revision/.test(location.pathname));
 
   const isCompanyActive = (companyId: number) => location.pathname === `/company/${companyId}`;
 

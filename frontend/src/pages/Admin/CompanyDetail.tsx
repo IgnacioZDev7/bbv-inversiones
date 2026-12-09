@@ -174,10 +174,16 @@ const CompanyDetail: React.FC = () => {
                         Actualizar Reportes
                     </button>
                     <button
-                        onClick={() => navigate(`/analyst/indicators?empresa=${empresa.id_empresa}`)}
-                        className="shrink-0 px-5 py-3 bg-brand-500 text-white rounded-xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-brand-500/20 hover:bg-brand-600 active:scale-95 transition-all"
+                        onClick={() => navigate(`/company/${empresa.id_empresa}`)}
+                        className="shrink-0 px-5 py-3 border border-brand-600 text-brand-700 dark:border-brand-300 dark:text-brand-200 rounded-xl font-black uppercase text-[10px] tracking-widest hover:bg-brand-50 dark:hover:bg-brand-900/40 active:scale-95 transition-all"
                     >
-                        Analizar Gráficos
+                        Ver ficha y gráficos
+                    </button>
+                    <button
+                        onClick={() => navigate(`/company/${empresa.id_empresa}?proyectar=1`)}
+                        className="shrink-0 px-5 py-3 bg-brand-600 text-white rounded-xl font-black uppercase text-[10px] tracking-widest shadow-xl shadow-brand-600/20 hover:bg-brand-700 active:scale-95 transition-all"
+                    >
+                        Realizar proyección
                     </button>
                     <button
                         onClick={handleDeleteCompany}

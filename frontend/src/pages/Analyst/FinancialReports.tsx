@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { Link } from 'react-router';
 import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, getAllEmpresas, getAllSectores, exportReportes } from '../../services/apiServices';
@@ -248,6 +249,15 @@ const FinancialReports: React.FC = () => {
                       {formatFechaInforme(r)}
                     </td>
                     <td className="px-6 py-4 text-right">
+                      <div className="inline-flex items-center gap-2">
+                      {(r.estado_procesamiento === 'PROCESADO' || r.estado_procesamiento === 'REVISION') && (
+                        <Link
+                          to={`/reportes/${r.id_reporte}/revision`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-brand-600 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50 dark:border-brand-300 dark:text-brand-200 dark:hover:bg-brand-900/40 transition-all"
+                        >
+                          Revisar
+                        </Link>
+                      )}
                       {r.url_pdf ? (
                         <a
                           href={r.url_pdf}
@@ -260,6 +270,7 @@ const FinancialReports: React.FC = () => {
                       ) : (
                         <span className="text-xs text-gray-400">—</span>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}

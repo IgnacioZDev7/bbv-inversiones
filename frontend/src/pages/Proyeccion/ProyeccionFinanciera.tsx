@@ -79,10 +79,10 @@ export default function ProyeccionFinanciera() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
         <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Inteligencia artificial</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Proyección financiera</h1>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Modelo de proyección</h1>
         <p className="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-          Proyección de activo, pasivo y patrimonio a 4 trimestres con una red neuronal entrenada solo con reportes
-          validados, con bandas orientativas y su validación contra los datos reales de 2026.
+          Validación del modelo contra los datos reales de 2026, proyección por sector y gestión de versiones. Cada
+          usuario realiza la proyección de una empresa desde su ficha.
         </p>
       </div>
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate, useSearchParams } from 'react-router';
 import PageMeta from '../../components/common/PageMeta';
 import { getEmpresaById, getAllReportes, getAllEmpresas } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
@@ -17,6 +17,7 @@ import FinancialRatiosChart from '../../components/charts/FinancialRatiosChart';
 import Sparkline from '../../components/common/Sparkline';
 import CompanyHeroCard from '../../components/financials/CompanyHeroCard';
 import ReportHistoryTable from '../../components/financials/ReportHistoryTable';
+import ProyeccionDeEmpresa from "../../components/proyeccion/ProyeccionDeEmpresa";
 
 interface Metric {
   activos: number;
@@ -75,6 +76,7 @@ export default function CompanyDetail() {
   const historyRef = useRef<HTMLDivElement>(null);
   const sectorRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const [parametros, setParametros] = useSearchParams();
   const empresaId = Number(id);
 
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
@@ -97,7 +99,7 @@ export default function CompanyDetail() {
         setReports(reportList);
         setCompanies(compData);
       })
-      .catch(() => setError('Error al conectar con la terminal financiera.'))
+      .catch(() => setError('No se pudo conectar con el servidor.'))
       .finally(() => setLoading(false));
   }, [empresaId]);
 
@@ -123,7 +125,7 @@ export default function CompanyDetail() {
   if (error) {
     return (
       <div className="p-8">
-        <ErrorState title="Error de Terminal" message={error} onRetry={() => window.location.reload()} />
+        <ErrorState title="No se pudo cargar la empresa" message={error} onRetry={() => window.location.reload()} />
       </div>
     );
   }
@@ -151,11 +153,6 @@ export default function CompanyDetail() {
                     ? <div className="h-6 w-48 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
                     : empresa?.nombre}
                 </h2>
-                {!loading && (
-                  <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                    AA+
-                  </span>
-                )}
               </div>
               <p className="mt-0.5 text-xs font-bold text-gray-400 uppercase tracking-widest">
                 {empresa?.codigo_bbv} · {empresa?.sector_nombre}
@@ -163,11 +160,20 @@ export default function CompanyDetail() {
             </div>
           </div>
           <div className="flex gap-2">
+            {empresa?.codigo_bbv && current && (
+              <button
+                type="button"
+                onClick={() => setParametros({ proyectar: '1' }, { replace: true })}
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700"
+              >
+                Realizar proyección
+              </button>
+            )}
             <button
               onClick={() => navigate(-1)}
               className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
             >
-              CERRAR TERMINAL
+              Volver
             </button>
           </div>
         </div>
@@ -250,6 +256,8 @@ export default function CompanyDetail() {
                 <HistoricalFinancialChart reports={reports} companyName={empresa?.nombre} />
               </ErrorBoundary>
             </div>
+
+            {empresa?.codigo_bbv && <ProyeccionDeEmpresa codigo={empresa.codigo_bbv} iniciar={parametros.get('proyectar') === '1'} />}
 
             {/* Historial de Reportes / Documentos */}
             <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.02]">

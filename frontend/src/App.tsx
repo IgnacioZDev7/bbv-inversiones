@@ -9,6 +9,7 @@ import TituloPestana from "./components/common/TituloPestana";
 import { AuthProvider } from "./context/AuthContext";
 import { UIFeedbackProvider } from "./context/UIFeedbackContext";
 import ProtectedRoute from "./routes/ProtectedRoute";
+import RedireccionProyeccion from "./routes/RedireccionProyeccion";
 import Home from "./pages/Dashboard/Home";
 import CompleteProfile from "./pages/Profile/CompleteProfile";
 import { CompanyDetail } from "./pages/CompanyDetail";
@@ -26,6 +27,9 @@ import { AuditorDashboard, ProcessHistory, GeneratedReports, BitacoraAuditoria }
 import { InvestorDashboard, InvestorCompanies, InvestorIndicators, Recommendations } from "./pages/Investor";
 // Proyección financiera (reemplaza al simulador SVM, retirado)
 import { ProyeccionFinanciera } from "./pages/Proyeccion";
+// Revisión humana de reportes
+import ColaRevision from "./pages/Revision/ColaRevision";
+import RevisionReporte from "./pages/Revision/RevisionReporte";
 
 const TODOS_LOS_ROLES = ['Administrador', 'Analista', 'Auditor', 'Inversionista'] as const;
 
@@ -52,7 +56,8 @@ export default function App() {
               <Route path="/profile" element={<Navigate to="/perfil" replace />} />
               <Route path="/company/:id" element={<CompanyDetail />} />
               <Route path="/chat" element={<ChatPage />} />
-              <Route path="/proyeccion" element={<ProyeccionFinanciera />} />
+              {/* La proyección se realiza desde la ficha de la empresa; la ruta vieja redirige. */}
+              <Route path="/proyeccion" element={<RedireccionProyeccion />} />
               {/* URL del simulador retirado: los enlaces guardados llevan a la Proyección financiera */}
               <Route path="/investor/simulations" element={<Navigate to="/proyeccion" replace />} />
             </Route>
@@ -66,6 +71,7 @@ export default function App() {
               <Route path="/admin/sectors" element={<SectorsManagement />} />
               <Route path="/admin/audit" element={<ProcessAudit />} />
               <Route path="/admin/backups" element={<BackupsManagement />} />
+              <Route path="/admin/proyeccion" element={<ProyeccionFinanciera />} />
             </Route>
 
             {/* Analyst */}
@@ -94,6 +100,12 @@ export default function App() {
             {/* Bitácora de auditoría: Administrador y Auditor (GET /api/auditoria/) */}
             <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Auditor']} />}>
               <Route path="/auditor/logs" element={<BitacoraAuditoria />} />
+            </Route>
+
+            {/* Revisión humana: Administrador y Analista deciden; el Auditor solo consulta. */}
+            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor']} />}>
+              <Route path="/reportes/revision" element={<ColaRevision />} />
+              <Route path="/reportes/:id/revision" element={<RevisionReporte />} />
             </Route>
 
             {/* Investor */}
