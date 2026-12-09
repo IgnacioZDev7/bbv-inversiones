@@ -28,6 +28,7 @@ from rest_framework import status
 
 from apps.audit.registro import registrar_consulta
 from core.permissions import PermisoDatosFinancieros
+from services.ingestion.revision_humana import hallazgos_de_empresa
 from services.ingestion import revision_humana
 from services.ingestion.pipeline import FinancialPipeline
 
@@ -71,6 +72,11 @@ class EmpresaViewSet(ModelViewSet):
         registrar_consulta(request, Empresa._meta.db_table, empresa.pk, "empresas",
                            f"Consulta de la ficha de la empresa {empresa.codigo_bbv} - {empresa.nombre}.")
         return Response(datos)
+
+    @action(detail=True, methods=["get"], url_path="hallazgos")
+    def hallazgos(self, request, pk=None):
+        """Hallazgos de la validación contable de la serie de la empresa."""
+        return Response(hallazgos_de_empresa(self.get_object()))
 
     # POST: Administrador y Analista (descarga y procesamiento del pipeline).
     @action(

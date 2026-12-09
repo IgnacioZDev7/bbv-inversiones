@@ -177,12 +177,13 @@ def detalle_revision(reporte):
     }
 
 
-def hallazgos_de_la_base():
+def hallazgos_de_la_base(empresa=None):
     """Valida en memoria todos los reportes PROCESADOS y EN REVISIÓN (unas
-    2.000 filas). Devuelve los reportes y sus hallazgos por (empresa,
-    gestión, trimestre)."""
+    2.000 filas), o solo los de ``empresa``. Devuelve los reportes y sus
+    hallazgos por (empresa, gestión, trimestre)."""
+    filtro = {"empresa": empresa} if empresa is not None else {}
     reportes = list(
-        ReporteFinanciero.objects.filter(estado_procesamiento__in=(PROCESADO, REVISION))
+        ReporteFinanciero.objects.filter(estado_procesamiento__in=(PROCESADO, REVISION), **filtro)
         .select_related("empresa")
         .order_by("empresa__codigo_bbv", "gestion", "trimestre")
     )
@@ -196,6 +197,23 @@ def hallazgos_de_la_base():
     for hallazgo in validar_serie([_validable(r, activos_negativos.get(r.pk, [])) for r in reportes]):
         por_periodo[(hallazgo.empresa, hallazgo.gestion, hallazgo.trimestre)].append(hallazgo)
     return reportes, por_periodo
+
+
+def hallazgos_de_empresa(empresa):
+    """Hallazgos de la validación contable de toda la serie de una empresa,
+    cada uno con el reporte y el periodo al que pertenece."""
+    reportes, por_periodo = hallazgos_de_la_base(empresa)
+    id_por_periodo = {(r.gestion, r.trimestre): r.pk for r in reportes}
+    return [
+        {
+            "id_reporte": id_por_periodo.get((gestion, trimestre)),
+            "gestion": gestion,
+            "trimestre": trimestre,
+            **_hallazgo_a_dict(hallazgo),
+        }
+        for (_, gestion, trimestre), hallazgos in sorted(por_periodo.items(), key=lambda k: (k[0][1], k[0][2] or 0))
+        for hallazgo in hallazgos
+    ]
 
 
 def cola_de_revision():
