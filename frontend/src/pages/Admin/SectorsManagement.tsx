@@ -5,6 +5,7 @@ import apiClient from '../../api/client';
 import { createSector, updateSector, deleteSector, getAllSectores } from '../../services/apiServices';
 import type { SectorEmpresa } from '../../types/api';
 import { mensajeErrorApi } from '../../utils/erroresApi';
+import { formatoFecha } from '../../utils/formatoBolivia';
 
 const LONGITUD_MAXIMA_NOMBRE = 100;
 const LONGITUD_MAXIMA_DESCRIPCION = 1000;
@@ -242,7 +243,7 @@ const SectorsManagement: React.FC = () => {
                       <StatusBadge activo={s.activo} />
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                      {new Date(s.created_at).toLocaleDateString('es-BO', { year: 'numeric', month: 'short', day: 'numeric' })}
+                      {formatoFecha(s.created_at)}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1.5">

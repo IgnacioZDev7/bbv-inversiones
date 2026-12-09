@@ -6,6 +6,7 @@ import { getUsuarios, getUsuario, createUsuario, updateUsuario, deleteUsuario, c
 import type { Usuario, PaginatedResponse } from '../../types/api';
 import { StaggerRow, StaggerItem } from '../../components/common/Stagger';
 import { rolPrincipal } from '../../utils/roles';
+import { formatoFecha } from '../../utils/formatoBolivia';
 import {
   leerErroresApi,
   LONGITUD_MINIMA_PASSWORD,
@@ -530,7 +531,7 @@ const UsersManagement = () => {
                   </td>
                   <td className="px-4 py-3"><StatusBadge activo={u.activo} /></td>
                   <td className="truncate px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
-                    {new Date(u.created_at).toLocaleDateString('es-BO', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    {formatoFecha(u.date_joined)}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-1.5">

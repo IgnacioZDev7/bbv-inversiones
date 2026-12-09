@@ -75,7 +75,7 @@ export interface Usuario {
   /** false en cuentas creadas solo con Google (sin contraseña propia). */
   tiene_password?: boolean;
   tiene_foto?: boolean;
-  created_at: string;
+  date_joined: string;
   updated_at: string;
 }
 

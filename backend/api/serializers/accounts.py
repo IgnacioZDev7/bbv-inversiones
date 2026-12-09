@@ -32,11 +32,12 @@ class UsuarioSerializer(serializers.ModelSerializer):
             'profile_complete',
             'tiene_password',
             'tiene_foto',
+            'date_joined',
             'password'
         ]
 
         # groups y group_names son solo lectura para evitar cambios no autorizados via POST/PUT
-        read_only_fields = ['id_usuario', 'groups', 'group_names', 'profile_complete', 'tiene_password', 'tiene_foto']
+        read_only_fields = ['id_usuario', 'groups', 'group_names', 'profile_complete', 'tiene_password', 'tiene_foto', 'date_joined']
 
         extra_kwargs = {
             'password': {
