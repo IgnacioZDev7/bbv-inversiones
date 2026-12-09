@@ -1,4 +1,5 @@
 -r base.txt
 
-gunicorn
-whitenoise
+# Servidor WSGI y driver de PostgreSQL para producción.
+gunicorn==27.0.1
+psycopg[binary]==3.3.10

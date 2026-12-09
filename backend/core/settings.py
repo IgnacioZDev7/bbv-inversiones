@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 
 from pathlib import Path
 from dotenv import load_dotenv
+import dj_database_url
 import os
 
 from core.entorno import (
@@ -30,6 +31,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # DJANGO_SIN_DOTENV=1 omite el .env (pruebas con un entorno controlado).
 if not leer_bool('DJANGO_SIN_DOTENV', False):
     load_dotenv(BASE_DIR / '.env')
+
+# Se aceptan también los nombres sin prefijo (DEBUG, ALLOWED_HOSTS, ...), que son
+# los habituales en Railway y Render. Si están las dos formas, gana DJANGO_*.
+for _nombre in ('DEBUG', 'ALLOWED_HOSTS', 'CSRF_TRUSTED_ORIGINS', 'CORS_ALLOWED_ORIGINS'):
+    if os.environ.get(_nombre, '').strip() and not os.environ.get(f'DJANGO_{_nombre}', '').strip():
+        os.environ[f'DJANGO_{_nombre}'] = os.environ[_nombre]
 
 
 # ──────────────────────────────────────────────────────────────
@@ -118,6 +125,8 @@ ACCOUNT_EMAIL_VERIFICATION = 'none' # Para desarrollo
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Archivos estáticos (admin, DRF) servidos por Django en producción.
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware', # CORS arriba de CommonMiddleware
     'django.middleware.common.CommonMiddleware',
@@ -272,16 +281,26 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'core.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'bbv_inversiones'),
-        'USER': os.environ.get('DB_USER', 'postgres'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': os.environ.get('DB_PORT', '5432'),
+# DATABASE_URL (Railway/Render) tiene prioridad; si no está, se usan las DB_*.
+if os.environ.get('DATABASE_URL', '').strip():
+    DATABASES = {
+        'default': dj_database_url.parse(
+            os.environ['DATABASE_URL'].strip(),
+            conn_max_age=leer_entero('DB_CONN_MAX_AGE', 60),
+            conn_health_checks=True,
+        )
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'bbv_inversiones'),
+            'USER': os.environ.get('DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -304,13 +323,20 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'static'
+STATIC_ROOT = Path(os.environ.get('STATIC_ROOT', '').strip() or BASE_DIR / 'static')
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    # Comprimidos y con caché larga; sin manifiesto para no exigir collectstatic en las pruebas.
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# PDF descargados (media/pdfs) y fotos de perfil. En Railway el disco es
+# efímero: apuntar a un volumen montado, p. ej. MEDIA_ROOT=/data/media.
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', '').strip() or BASE_DIR / 'media')
 
-# Destination of the JSON dumps produced by `manage.py backup_db`.
-BACKUPS_DIR = BASE_DIR.parent / 'scripts' / 'backups'
+# Destino de los respaldos JSON (`manage.py backup_db`); también conviene en el volumen.
+BACKUPS_DIR = Path(os.environ.get('BACKUPS_DIR', '').strip() or BASE_DIR.parent / 'scripts' / 'backups')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

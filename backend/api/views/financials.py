@@ -20,7 +20,7 @@ from api.serializers.financials import (
     validar_trimestre,
 )
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from django.conf import settings
 from django.http import FileResponse
@@ -36,11 +36,22 @@ logger = logging.getLogger(__name__)
 
 
 def ruta_pdf_segura(ruta):
-    """Ruta del PDF si existe y está dentro de MEDIA_ROOT/pdfs; si no, None."""
+    """Ruta del PDF si existe y está dentro de MEDIA_ROOT/pdfs; si no, None.
+
+    `ruta_archivo` guarda la ruta absoluta de la máquina que descargó el PDF
+    (en Windows, algo como C:/.../media/pdfs/NUT/2021/Q1/x.pdf). Se toma lo que sigue
+    a la carpeta "pdfs" y se busca bajo el MEDIA_ROOT actual, así la base
+    restaurada funciona con otro MEDIA_ROOT (p. ej. un volumen en /data/media).
+    """
     if not ruta:
         return None
     base = (Path(settings.MEDIA_ROOT) / "pdfs").resolve()
-    candidata = Path(ruta).resolve()
+    partes = PureWindowsPath(ruta).parts if "\\" in ruta else PurePosixPath(ruta).parts
+    if "pdfs" in partes:
+        indice = len(partes) - 1 - partes[::-1].index("pdfs")
+        candidata = base.joinpath(*partes[indice + 1:]).resolve()
+    else:
+        candidata = Path(ruta).resolve()
     if not candidata.is_file() or base not in candidata.parents or candidata.suffix.lower() != ".pdf":
         return None
     return candidata
