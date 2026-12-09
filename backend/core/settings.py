@@ -185,7 +185,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         # JWT de SimpleJWT que además rechaza a los usuarios con activo=False.
         "apps.accounts.autenticacion.AutenticacionJWT",
-        "rest_framework.authentication.SessionAuthentication",
+        # Sin SessionAuthentication: el frontend usa solo JWT. El login de
+        # dj-rest-auth abre igual una sesión de Django (para las señales de
+        # bitácora y last_login) y, con frontend y API en el mismo origen, esa
+        # cookie hacía que DRF exigiera CSRF en login y logout (403).
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
