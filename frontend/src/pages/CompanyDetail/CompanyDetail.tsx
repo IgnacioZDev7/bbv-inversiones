@@ -9,6 +9,7 @@ import {
   calculateFinancialHealthScore, classifyHealthScore, healthLabelMap,
 } from '../../utils/financialMetrics';
 import { useMetodologiaSalud } from '../../hooks/useMetodologiaSalud';
+import { useAuth } from '../../context/AuthContext';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorBoundary from '../../components/common/ErrorBoundary';
@@ -89,6 +90,8 @@ export default function CompanyDetail() {
   const navigate = useNavigate();
   const [parametros, setParametros] = useSearchParams();
   const empresaId = Number(id);
+  const { user } = useAuth();
+  const puedeVerRevision = ['Administrador', 'Analista', 'Auditor'].includes(user?.role ?? '');
 
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [companies, setCompanies] = useState<Empresa[]>([]);
@@ -307,7 +310,16 @@ export default function CompanyDetail() {
             {/* Gráfico principal histórico */}
             <div ref={historyRef}>
               <ErrorBoundary componentName="HistoricalFinancialChart">
-                <HistoricalFinancialChart reports={reports} companyName={empresa?.nombre} />
+                <HistoricalFinancialChart
+                  reports={reports}
+                  companyName={empresa?.nombre}
+                  hallazgos={hallazgos}
+                  enlaceHallazgos={
+                    puedeVerRevision && empresa?.codigo_bbv
+                      ? `/reportes/revision?empresa=${encodeURIComponent(empresa.codigo_bbv)}`
+                      : null
+                  }
+                />
               </ErrorBoundary>
             </div>
 

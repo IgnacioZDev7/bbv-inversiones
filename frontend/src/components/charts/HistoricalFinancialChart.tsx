@@ -1,6 +1,8 @@
 import { useMemo, useState, useRef, useEffect, memo, useCallback } from 'react';
+import { Link } from 'react-router';
 import {
   Line,
+  ReferenceLine,
   ComposedChart,
   CartesianGrid,
   ResponsiveContainer,
@@ -15,11 +17,23 @@ import { formatoNumero } from '../../utils/formatoBolivia';
 import TimeRangeSelector, { filterByRange } from '../common/TimeRangeSelector';
 import type { RangeKey } from '../common/TimeRangeSelector';
 import { useTheme } from '../../context/ThemeContext';
+import type { HallazgoEmpresa } from '../../services/apiServices';
+import { ETIQUETA_HALLAZGO } from '../../types/revision';
 
 interface HistoricalFinancialChartProps {
   reports: ReporteFinanciero[];
   companyName?: string;
+  /** Hallazgos de la validación contable de la empresa (backend). */
+  hallazgos?: HallazgoEmpresa[];
+  /** Destino del contador de hallazgos; sin enlace si el rol no tiene acceso. */
+  enlaceHallazgos?: string | null;
 }
+
+// Hallazgos que se marcan sobre la serie histórica.
+const TIPOS_MARCADOS = new Set(['VARIACION_ATIPICA', 'TOTAL_FALTANTE', 'ACTIVO_NEGATIVO', 'HUECO_SERIE']);
+const COLOR_HALLAZGO = '#d97706';
+
+const clavePeriodo = (gestion: number, trimestre: number | null) => `${gestion}-${trimestre ?? 0}`;
 
 interface InternalPoint {
   label: string;
@@ -32,6 +46,37 @@ interface InternalPoint {
   pasivo_corriente: number | null;
   liquidez_corriente: number | null;
   endeudamiento: number | null;
+  /** Trimestre sin reporte procesado: se dibuja como corte de la línea. */
+  hueco?: boolean;
+  hallazgos?: HallazgoEmpresa[];
+}
+
+const etiquetaPunto = (gestion: number, trimestre: number | null) =>
+  trimestre ? `${gestion} T${trimestre}` : `${gestion}`;
+
+function puntoVacio(gestion: number, trimestre: number): InternalPoint {
+  return {
+    label: etiquetaPunto(gestion, trimestre), gestion, trimestre, hueco: true,
+    total_activo: null, total_pasivo: null, total_patrimonio: null, activo_corriente: null,
+    pasivo_corriente: null, liquidez_corriente: null, endeudamiento: null,
+  };
+}
+
+/** Inserta un punto vacío por cada trimestre faltante entre dos trimestrales, para no interpolar. */
+function marcarHuecos(points: InternalPoint[]): InternalPoint[] {
+  const resultado: InternalPoint[] = [];
+  for (const punto of points) {
+    const anterior = resultado[resultado.length - 1];
+    if (anterior?.trimestre && punto.trimestre) {
+      let [g, t] = anterior.trimestre < 4 ? [anterior.gestion, anterior.trimestre + 1] : [anterior.gestion + 1, 1];
+      while (g < punto.gestion || (g === punto.gestion && t < punto.trimestre)) {
+        resultado.push(puntoVacio(g, t));
+        [g, t] = t < 4 ? [g, t + 1] : [g + 1, 1];
+      }
+    }
+    resultado.push(punto);
+  }
+  return resultado;
 }
 
 interface SeriesMeta {
@@ -58,14 +103,14 @@ function buildPoints(reports: ReporteFinanciero[]): InternalPoint[] {
   const sorted = [...processed].sort(
     (a, b) => a.gestion - b.gestion || (a.trimestre ?? 0) - (b.trimestre ?? 0),
   );
-  return sorted.map((r) => {
+  return marcarHuecos(sorted.map((r) => {
     const d = r.datos_extraidos_json!;
     const activo = Number(d.total_activo ?? 0);
     const pasivo = Number(d.total_pasivo ?? 0);
     const ac = Number(d.total_activo_corriente ?? 0);
     const pc = Number(d.total_pasivo_corriente ?? 0);
     return {
-      label: r.trimestre ? `${r.gestion} T${r.trimestre}` : `${r.gestion}`,
+      label: etiquetaPunto(r.gestion, r.trimestre),
       gestion: r.gestion,
       trimestre: r.trimestre,
       total_activo: activo || null,
@@ -76,7 +121,7 @@ function buildPoints(reports: ReporteFinanciero[]): InternalPoint[] {
       liquidez_corriente: pc > 0 ? ac / pc : null,
       endeudamiento: activo > 0 ? pasivo / activo : null,
     };
-  });
+  }));
 }
 
 function findAvailableSeries(points: InternalPoint[]): SeriesMeta[] {
@@ -107,6 +152,7 @@ interface ChartTooltipProps {
 
 function ChartTooltipBody({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload || payload.length === 0) return null;
+  const punto = (payload[0] as { payload?: InternalPoint }).payload;
   return (
     <div className="min-w-[200px] rounded-xl border border-gray-200/50 bg-white/95 p-3 shadow-lg backdrop-blur-sm dark:border-gray-700/50 dark:bg-gray-900/95">
       <p className="mb-2 text-xs font-semibold text-gray-600 dark:text-gray-400">{label}</p>
@@ -123,7 +169,37 @@ function ChartTooltipBody({ active, payload, label }: ChartTooltipProps) {
           </div>
         ))}
       </div>
+      {punto?.hueco && (
+        <p className="mt-2 text-xs italic text-gray-500 dark:text-gray-400">Sin reporte procesado en este trimestre.</p>
+      )}
+      {punto?.hallazgos && punto.hallazgos.length > 0 && (
+        <div className="mt-2 max-w-[320px] space-y-1 border-t border-gray-200 pt-2 dark:border-gray-700">
+          {punto.hallazgos.map((h, i) => (
+            <div key={i} className="text-xs">
+              <p className="font-semibold text-amber-700 dark:text-amber-400">{ETIQUETA_HALLAZGO[h.tipo] ?? h.tipo}</p>
+              <p className="text-gray-600 dark:text-gray-400">{h.detalle}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Etiqueta del eje X con un ícono de alerta en los periodos con hallazgos. */
+function TickConHallazgo({
+  x, y, payload, marcados,
+}: { x?: number; y?: number; payload?: { value: string }; marcados: Set<string> }) {
+  const valor = payload?.value ?? '';
+  return (
+    <g transform={`translate(${x ?? 0},${y ?? 0})`}>
+      <text dy={12} textAnchor="middle" fontSize={10} fill="#94a3b8">{valor}</text>
+      {marcados.has(valor) && (
+        <path d="M0 18 L6 28 L-6 28 Z" fill={COLOR_HALLAZGO}>
+          <title>Periodo con hallazgos</title>
+        </path>
+      )}
+    </g>
   );
 }
 
@@ -144,7 +220,7 @@ function CrosshairCursor({ points, width, height }: CrosshairProps) {
   );
 }
 
-function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialChartProps) {
+function HistoricalFinancialChart({ reports, companyName, hallazgos = [], enlaceHallazgos }: HistoricalFinancialChartProps) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const brushColors = isDark
@@ -166,7 +242,19 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
     });
   }, []);
 
-  const allPoints = useMemo(() => buildPoints(reports), [reports]);
+  const hallazgosMarcados = useMemo(() => hallazgos.filter((h) => TIPOS_MARCADOS.has(h.tipo)), [hallazgos]);
+
+  const allPoints = useMemo(() => {
+    const porPeriodo = new Map<string, HallazgoEmpresa[]>();
+    for (const h of hallazgosMarcados) {
+      const clave = clavePeriodo(h.gestion, h.trimestre);
+      porPeriodo.set(clave, [...(porPeriodo.get(clave) ?? []), h]);
+    }
+    return buildPoints(reports).map((p) => {
+      const delPeriodo = porPeriodo.get(clavePeriodo(p.gestion, p.trimestre));
+      return delPeriodo ? { ...p, hallazgos: delPeriodo } : p;
+    });
+  }, [reports, hallazgosMarcados]);
 
   const filteredPoints = useMemo(
     () => filterByRange(allPoints, range),
@@ -176,6 +264,10 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
   const availableSeries = useMemo(() => findAvailableSeries(allPoints), [allPoints]);
 
   const chartData = useMemo(() => filteredPoints, [filteredPoints]);
+  const etiquetasConHallazgos = useMemo(
+    () => new Set(chartData.filter((p) => p.hallazgos?.length).map((p) => p.label)),
+    [chartData],
+  );
 
   // Reinicia la ventana de zoom cada vez que cambia el rango/los datos filtrados.
   useEffect(() => {
@@ -299,7 +391,23 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
               onMouseLeave={() => setHoverIndex(null)}
             >
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+              <XAxis
+                dataKey="label"
+                tick={<TickConHallazgo marcados={etiquetasConHallazgos} />}
+                height={36}
+                axisLine={false}
+                tickLine={false}
+              />
+              {[...etiquetasConHallazgos].map((etiqueta) => (
+                <ReferenceLine
+                  key={etiqueta}
+                  x={etiqueta}
+                  yAxisId="left"
+                  stroke={COLOR_HALLAZGO}
+                  strokeDasharray="2 4"
+                  strokeOpacity={0.7}
+                />
+              ))}
               <YAxis
                 yAxisId="left"
                 tickFormatter={formatMoneyCompact}
@@ -362,6 +470,24 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
             ? 'No hay datos financieros disponibles para este período.'
             : 'Seleccione al menos una serie para visualizar.'}
         </div>
+      )}
+
+      {hallazgosMarcados.length > 0 && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
+          <svg className="h-3 w-3" viewBox="-6 18 12 10" aria-hidden="true">
+            <path d="M0 18 L6 28 L-6 28 Z" fill={COLOR_HALLAZGO} />
+          </svg>
+          {enlaceHallazgos ? (
+            <Link to={enlaceHallazgos} className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
+              {hallazgosMarcados.length} hallazgo{hallazgosMarcados.length !== 1 ? 's' : ''} en la serie
+            </Link>
+          ) : (
+            <span className="font-semibold">
+              {hallazgosMarcados.length} hallazgo{hallazgosMarcados.length !== 1 ? 's' : ''} en la serie
+            </span>
+          )}
+          <span className="text-gray-500 dark:text-gray-400">· pase el cursor sobre el periodo marcado para ver el detalle</span>
+        </p>
       )}
 
       {/* Legend / helper */}

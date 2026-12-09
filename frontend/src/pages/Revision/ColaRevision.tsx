@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getColaRevision } from '../../services/apiServices';
@@ -9,7 +9,9 @@ import type { ReportePendiente } from '../../types/revision';
 /** Cola "Reportes pendientes de revisión": EN REVISIÓN y procesados con hallazgos sin revisar. */
 export default function ColaRevision() {
   const { data, isLoading, error, refetch } = useApi<ReportePendiente[]>(getColaRevision, []);
-  const [texto, setTexto] = useState('');
+  // ?empresa=<código> llega desde la ficha de empresa (contador de hallazgos).
+  const [parametros] = useSearchParams();
+  const [texto, setTexto] = useState(parametros.get('empresa') ?? '');
   const [soloBloqueados, setSoloBloqueados] = useState(false);
 
   const filas = useMemo(() => {
