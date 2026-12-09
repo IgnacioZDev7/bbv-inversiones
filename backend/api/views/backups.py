@@ -17,6 +17,7 @@ from apps.audit.services import (
     ConfirmacionRestauracionError,
     RespaldoInvalidoError,
     create_backup,
+    detalle_respaldo,
     list_backups,
     resolve_backup_path,
     restaurar_respaldo,
@@ -117,3 +118,17 @@ class BackupRestoreView(APIView):
             )
 
         return Response({"mensaje": "Respaldo restaurado correctamente.", **resultado})
+
+
+class BackupDetailView(APIView):
+    """GET: detalle de un respaldo (módulos y registros por tabla)."""
+
+    permission_classes = [IsAuthenticated, IsAdministrador]
+
+    def get(self, request, nombre, format=None):
+        try:
+            return Response(detalle_respaldo(nombre))
+        except BackupPathError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except BackupFileError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_404_NOT_FOUND)

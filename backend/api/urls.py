@@ -10,7 +10,7 @@ from api.views.dashboard import DashboardView, PanelesDashboardView
 from api.views.notificaciones import NotificacionesView
 from api.views.pipeline import ResumenPipelineView
 from api.views.reports import DashboardExportView, ReporteExportView
-from api.views.backups import BackupDownloadView, BackupListCreateView, BackupRestoreView
+from api.views.backups import BackupDetailView, BackupDownloadView, BackupListCreateView, BackupRestoreView
 from api.views.proyeccion import (
     EstadoReentrenamientoView,
     ProyeccionEmpresaView,
@@ -73,6 +73,7 @@ urlpatterns = [
     path('backups/', BackupListCreateView.as_view(), name='backups-list'),
     path('backups/<path:nombre>/download/', BackupDownloadView.as_view(), name='backups-download'),
     path('backups/<path:nombre>/restaurar/', BackupRestoreView.as_view(), name='backups-restaurar'),
+    path('backups/<path:nombre>/', BackupDetailView.as_view(), name='backups-detalle'),
 
     # Proyección financiera — red neuronal (versión activa) y reentrenamiento campeona/retadora
     path('proyeccion/empresas/<str:codigo>/', ProyeccionEmpresaView.as_view(), name='proyeccion-empresa'),

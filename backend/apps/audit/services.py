@@ -15,6 +15,7 @@ real audit trail for this job.
 """
 import io
 import json
+from collections import Counter
 import logging
 import os
 import tempfile
@@ -251,6 +252,7 @@ def create_backup(output=None, tipo=TIPO_COMPLETO, modulos=None, usuario=None, m
         "modulos": modulos,
         "tablas": tablas,
         "registros": len(registros),
+        "conteo_por_tabla": dict(Counter(registro["model"] for registro in registros)),
         "tamano_bytes": tamano,
         "motivo": motivo,
     }
@@ -285,10 +287,23 @@ def create_backup(output=None, tipo=TIPO_COMPLETO, modulos=None, usuario=None, m
     }
 
 
+def _autores_segun_bitacora(nombres):
+    """Usuario que generó cada respaldo según la bitácora (respaldos sin metadatos)."""
+    from apps.audit.models import BitacoraSistema
+
+    eventos = (
+        BitacoraSistema.objects.filter(accion="RESPALDO_GENERADO", id_registro__in=nombres)
+        .order_by("fecha")
+        .values_list("id_registro", "usuario_nombre")
+    )
+    return {nombre: usuario or "sistema" for nombre, usuario in eventos}
+
+
 def list_backups():
     """Return the available backup files (con sus metadatos), newest first."""
     directory = get_backups_dir()
     archivos = []
+    sin_autor = []
 
     for ruta in directory.glob(f"*{BACKUP_FILENAME_SUFFIX}"):
         if not ruta.is_file() or ruta.name.endswith(SUFIJO_METADATOS):
@@ -309,9 +324,18 @@ def list_backups():
                 "tipo": meta.get("tipo", TIPO_COMPLETO),
                 "modulos": meta.get("modulos", []),
                 "tablas": meta.get("tablas", []),
+                "registros": meta.get("registros"),
                 "motivo": meta.get("motivo", ""),
             }
         )
+        if not archivos[-1]["usuario"]:
+            sin_autor.append(ruta.name)
+
+    if sin_autor:
+        autores = _autores_segun_bitacora(sin_autor)
+        for archivo in archivos:
+            if not archivo["usuario"]:
+                archivo["usuario"] = autores.get(archivo["nombre"], "")
 
     return sorted(archivos, key=lambda item: (item["fecha"], item["nombre"]), reverse=True)
 
@@ -339,6 +363,63 @@ def resolve_backup_path(nombre):
         raise BackupFileError("El archivo de respaldo no existe.")
 
     return candidato
+
+
+def _modulo_de_modelo():
+    """'financials.empresa' -> 'empresas_sectores' (minúsculas, como en dumpdata)."""
+    return {
+        modelo.lower(): modulo for modulo, modelos in MODULOS_RESPALDO.items() for modelo in modelos
+    }
+
+
+def detalle_respaldo(nombre):
+    """Metadatos de un respaldo con el conteo de registros por tabla y módulo.
+
+    Los respaldos anteriores al conteo se leen una vez y el conteo queda
+    guardado en sus metadatos.
+    """
+    ruta = resolve_backup_path(nombre)
+    meta = leer_metadatos(ruta)
+    conteo = meta.get("conteo_por_tabla")
+    if not isinstance(conteo, dict):
+        try:
+            with ruta.open("r", encoding="utf-8") as handler:
+                registros = json.load(handler)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            raise BackupFileError(f"El respaldo {ruta.name} no es un JSON válido: {exc}")
+        if not isinstance(registros, list):
+            registros = []
+        conteo = dict(Counter(r.get("model", "desconocido") for r in registros if isinstance(r, dict)))
+        meta = {**meta, "conteo_por_tabla": conteo, "registros": sum(conteo.values()),
+                "tablas": sorted(conteo)}
+        try:
+            ruta_meta = ruta_metadatos(ruta)
+            ruta_meta.parent.mkdir(parents=True, exist_ok=True)
+            with ruta_meta.open("w", encoding="utf-8") as handler:
+                json.dump(meta, handler, indent=2, ensure_ascii=False)
+        except OSError:
+            logger.exception("No se pudo guardar el conteo del respaldo %s", ruta.name)
+
+    modulos = _modulo_de_modelo()
+    por_modulo = {}
+    for tabla, cantidad in sorted(conteo.items()):
+        modulo = modulos.get(tabla, "otros")
+        grupo = por_modulo.setdefault(modulo, {"modulo": modulo, "registros": 0, "tablas": []})
+        grupo["registros"] += cantidad
+        grupo["tablas"].append({"tabla": tabla, "registros": cantidad})
+
+    usuario = meta.get("usuario") or _autores_segun_bitacora([ruta.name]).get(ruta.name, "")
+    return {
+        "nombre": ruta.name,
+        "fecha": meta.get("fecha"),
+        "usuario": usuario,
+        "tipo": meta.get("tipo", TIPO_COMPLETO),
+        "modulos": meta.get("modulos", []),
+        "motivo": meta.get("motivo", ""),
+        "tamano_bytes": ruta.stat().st_size,
+        "registros": sum(conteo.values()),
+        "por_modulo": list(por_modulo.values()),
+    }
 
 
 def validate_backup_file(ruta):
