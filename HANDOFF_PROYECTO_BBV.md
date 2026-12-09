@@ -340,6 +340,42 @@ Hecho: diagnóstico, datos (pipeline v2, reproceso, validación contable) e IA (
       - medir con 10 preguntas reales calidad, alucinaciones (p. ej. "precio de la acción" debe responder que no tiene el dato) y tiempo; recomendar un modelo con la RAM necesaria.
   - Hallazgos sobre el ChatBBV actual: envía solo el texto, sin historial ni datos; guarda `localStorage` sin separar por usuario y no lo borra al cerrar sesión; si Gemini falla responde 200 con una disculpa.
   - Forma de trabajo pedida por el usuario: un solo revisor y solo en cambios críticos (seguridad, datos, modelo); sin revisores en UI o texto; menos agentes en paralelo.
+- **Estado al 8/12** (todo en `feat/pipeline-v2`, pusheado):
+  - Rediseño del frontend: login, landing `/inicio`, marca GEDECON S.R.L. (b3bf2e3).
+  - Bloque 1 (b7238e4):
+    - Login con correo conectado; rol por prioridad.
+    - `crear_usuarios_demo --password <clave>` o variables `DEMO_PASSWORD_<ROL>`.
+    - `/api/docs`, `/api/schema` y `/api/redoc` solo para el Administrador.
+    - Emails enmascarados en el dashboard.
+    - `Usuario.activo=False` bloquea el login.
+    - Logger `seguridad`.
+    - Asistente GEDECON con plantilla de datos reales; Ollama opcional con `OLLAMA_*`; Gemini eliminado.
+    - Se quitaron opencv, camelot y tabula.
+  - Bloque 2 (0387a0d):
+    - Validaciones en backend y frontend.
+    - Filtros por sector y trimestre.
+    - Exportación para el Inversionista.
+    - `docs/respaldos.md` y `docs/normalizacion_3fn.md`.
+  - Parte A (a394537): contraseñas de los tests generadas en tiempo de ejecución.
+    - Alerta de GitGuardian sobre `b7238e4`: claves de prueba; se marca como falso positivo.
+    - La SECRET_KEY vieja sigue en el historial (29cbb3b): no reutilizarla.
+  - Parte B (57d0205):
+    - Bitácora con rol y módulo, consultas, exportaciones, respaldos y accesos denegados.
+    - Exportación PDF, Excel y CSV de la bitácora y los reportes.
+    - Respaldos completos o por módulo, con historial, descarga y restauración desde la UI con doble confirmación.
+    - La bitácora no se restaura, por inmutabilidad.
+    - Migración `audit.0003`.
+  - Suite: 797 tests.
+  - Saltado:
+    - Endpoint de comparación de empresas: no existe.
+    - Programador automático de backups: decisión del usuario.
+    - No hay indicadores de rentabilidad en el catálogo.
+  - El usuario debe editar `.env.example`:
+    - Quitar `GEMINI_API_KEY` y `AWS_*`.
+    - Agregar `OLLAMA_*` y `DEMO_PASSWORD_*`.
+  - Despliegue: plan propuesto, pendiente de confirmación del usuario. Antes de desplegar:
+    - agregar `whitenoise` al MIDDLEWARE, para los estáticos del admin;
+    - en la nube, `BACKUPS_DIR` es disco efímero.
 - **Lunes 7/12:**
   - Despliegue en Render o Railway (sección 1.7).
   - Asistente del pipeline con revisión (sección 1.3).
