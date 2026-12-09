@@ -96,7 +96,8 @@ CASOS = (
     # Borrar empresas, sectores y reportes
     Caso("borrar_empresa", "borrar", "delete", "/api/empresas/{empresa}/", 204),
     Caso("borrar_sector", "borrar", "delete", "/api/sectores/{sector_libre}/", 204),
-    Caso("borrar_reporte", "borrar", "delete", "/api/reportes/{reporte}/", 204),
+    # Los reportes no se borran por la API (trazabilidad): ni el Administrador; 405.
+    Caso("borrar_reporte", "borrar", "delete", "/api/reportes/{reporte}/", 405),
     # Pipeline: disparar descarga y procesamiento, recalcular indicadores
     Caso("pipeline_actualizar_reportes", "pipeline", "post", "/api/empresas/{empresa}/actualizar-reportes/", 200,
          lambda c: {"gestion": 2026, "trimestre": 3}),

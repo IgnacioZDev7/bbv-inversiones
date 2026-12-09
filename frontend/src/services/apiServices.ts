@@ -192,8 +192,6 @@ export const deleteSector = (id: number) =>
 export const updateReporte = (id: number, data: Partial<ReporteFinanciero>) =>
   apiClient.patch<ReporteFinanciero>(`/reportes/${id}/`, data).then((r) => r.data);
 
-export const deleteReporte = (id: number) =>
-  apiClient.delete(`/reportes/${id}/`).then((r) => r.data);
 
 // ──────────────────────────────────────────────────────────────
 // CHAT

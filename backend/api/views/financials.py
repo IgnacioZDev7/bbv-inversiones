@@ -168,6 +168,9 @@ class EmpresaViewSet(ModelViewSet):
 
 
 class ReporteFinancieroViewSet(ModelViewSet):
+    # Sin DELETE: los reportes son la traza de la carga y de la revisión, y un
+    # borrado rompería la auditoría. Para corregir uno se reprocesa o se rechaza.
+    http_method_names = ["get", "post", "put", "patch", "head", "options"]
     queryset = ReporteFinanciero.objects.all().order_by('-created_at')
     serializer_class = ReporteFinancieroSerializer
     permission_classes = PERMISOS_DATOS_FINANCIEROS

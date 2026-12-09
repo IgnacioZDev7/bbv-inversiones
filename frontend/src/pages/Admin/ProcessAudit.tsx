@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
-import { getReportes, getEmpresas, updateReporte, deleteReporte, ejecutarPipeline } from '../../services/apiServices';
+import { getReportes, getEmpresas, updateReporte, ejecutarPipeline } from '../../services/apiServices';
 import type { ReporteFinanciero, PaginatedResponse, Empresa } from '../../types/api';
 
 // --- Formateador de Fecha ---
@@ -97,26 +97,6 @@ export default function ProcessAudit() {
       refetch();
     } catch {
       notify('Error al ejecutar el pipeline.', 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleDelete = async (reporte: ReporteFinanciero) => {
-    const ok = await confirm({
-      title: 'Eliminar reporte',
-      message: `¿Eliminar reporte #${reporte.id_reporte} de ${reporte.empresa_nombre}?`,
-      confirmText: 'Eliminar',
-      variant: 'danger',
-    });
-    if (!ok) return;
-    setActionLoading(reporte.id_reporte);
-    try {
-      await deleteReporte(reporte.id_reporte);
-      notify(`Reporte #${reporte.id_reporte} eliminado.`, 'success');
-      refetch();
-    } catch {
-      notify('Error al eliminar el reporte.', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -263,13 +243,6 @@ export default function ProcessAudit() {
                           className="rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 disabled:opacity-50"
                         >
                           Reprocesar
-                        </button>
-                        <button
-                          onClick={() => handleDelete(reporte)}
-                          disabled={actionLoading === reporte.id_reporte}
-                          className="rounded-xl bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30 disabled:opacity-50"
-                        >
-                          🗑
                         </button>
                       </div>
                     </td>
