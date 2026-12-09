@@ -74,85 +74,119 @@
 - **Graphviz** (opcional) — para generar diagramas entidad-relación
 - **Gemini API Key** (opcional) — para el asistente financiero ChatBBV
 
-## Instalación y configuración
+## Ejecutar en local
 
-### 1. Clonar el repositorio
-
-```bash
-git clone https://github.com/tu-usuario/bbv-inversiones.git
-cd bbv-inversiones
-```
-
-### 2. Crear la base de datos PostgreSQL
-
-```bash
-psql -U postgres
-CREATE DATABASE bbv_inversiones;
-\q
-```
-
-### 3. Configurar variables de entorno
+### Backend (Django)
 
 ```bash
 cd backend
-cp .env.example .env
-```
-
-Editar `.env` con los valores correspondientes:
-
-```env
-DB_NAME=bbv_inversiones
-DB_USER=postgres
-DB_PASSWORD=tu_password
-DB_HOST=localhost
-DB_PORT=5432
-
-GOOGLE_CLIENT_ID=tu_google_client_id
-GOOGLE_CLIENT_SECRET=tu_google_client_secret
-
-GEMINI_API_KEY=tu_gemini_api_key
-```
-
-### 4. Instalar dependencias del backend
-
-```bash
+python -m venv venv
+venv\Scriptsctivate            # Linux/macOS: source venv/bin/activate
 pip install -r requirements/dev.txt
+pip install -r requirements/ml.txt   # opcional: solo para reentrenar la red neuronal
 ```
 
-### 5. Ejecutar migraciones
+Crear `backend/.env` con al menos `DJANGO_DEBUG=True` y las variables `DB_*`
+(ver [Variables de entorno](#variables-de-entorno)). Después:
 
 ```bash
 python manage.py migrate
-```
-
-### 6. Sembrar roles y datos iniciales
-
-```bash
 python manage.py seed_roles
+python manage.py runserver          # http://127.0.0.1:8000
 ```
 
-### 7. Iniciar el servidor backend
+### Restaurar la base de datos
+
+Con un volcado de PostgreSQL (recomendado, conserva todo tal cual):
 
 ```bash
-python manage.py runserver
+createdb -U postgres bbv_inversiones
+pg_restore -U postgres -d bbv_inversiones --no-owner bbv_inversiones.dump
+python manage.py migrate            # aplica las migraciones posteriores al volcado
 ```
 
-El backend estará disponible en `http://localhost:8000`.
+Con un respaldo JSON generado por la aplicación (`scripts/backups/`):
 
-### 8. Instalar dependencias del frontend
+```bash
+python manage.py migrate
+python manage.py restore_db ../scripts/backups/<archivo>.json --force
+```
+
+Los PDF de los reportes no están en la base: se guardan en `MEDIA_ROOT/pdfs`
+(por defecto `backend/media/pdfs`). Copiar esa carpeta para que funcionen
+"Ver PDF" y la Revisión.
+
+### Frontend (React + Vite)
 
 ```bash
 cd frontend
 npm install
+npm run dev                         # http://localhost:5173
 ```
 
-### 9. Iniciar el servidor frontend
+Sin `VITE_API_URL`, el frontend llama a `/api/` y Vite lo redirige al Django
+local (proxy en `vite.config.ts`).
+
+### Pruebas
 
 ```bash
-npm run dev
+cd backend && venv\Scripts\python -m pytest -q
+cd frontend && npm run build        # tsc + build
 ```
 
-La aplicación estará disponible en `http://localhost:5173`.
+## Despliegue (Railway)
+
+Dos servicios desde este repositorio y una base PostgreSQL administrada.
+
+- **Backend** (raíz `backend/`):
+  - Instalación: `pip install -r requirements/prod.txt`
+  - Arranque:
+    `python manage.py migrate && python manage.py collectstatic --noinput && gunicorn core.wsgi --bind 0.0.0.0:$PORT --timeout 120 --workers 2`
+  - Volumen montado en `/data` con `MEDIA_ROOT=/data/media` y `BACKUPS_DIR=/data/backups`:
+    el disco del contenedor se borra en cada despliegue.
+- **Frontend** (raíz `frontend/`):
+  - Build: `npm ci && npm run build` (con `VITE_API_URL` definida al momento del build).
+  - Arranque: `npm start` (sirve `dist/` con fallback de SPA en `$PORT`).
+
+El pipeline corre en un hilo del proceso web y guarda su avance en la base
+(`ejecucion_pipeline`), así que la petición no queda abierta mientras descarga.
+
+## Variables de entorno
+
+Ninguna variable lleva valores secretos en el repositorio. Las de `DJANGO_*`
+también se aceptan sin el prefijo (`DEBUG`, `ALLOWED_HOSTS`,
+`CSRF_TRUSTED_ORIGINS`, `CORS_ALLOWED_ORIGINS`); si están las dos, gana la
+que tiene prefijo.
+
+### Backend
+
+| Variable | Obligatoria en producción | Descripción |
+|---|---|---|
+| `DJANGO_DEBUG` / `DEBUG` | No (por defecto `False`) | `True` solo en desarrollo. |
+| `DJANGO_SECRET_KEY` | Sí | Clave de Django; larga y aleatoria. |
+| `DJANGO_ALLOWED_HOSTS` / `ALLOWED_HOSTS` | Sí | Dominios del backend, separados por comas. |
+| `DJANGO_CORS_ALLOWED_ORIGINS` / `CORS_ALLOWED_ORIGINS` | Sí | Origen del frontend, con `https://`. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` / `CSRF_TRUSTED_ORIGINS` | No | Por defecto, los mismos orígenes de CORS. |
+| `FRONTEND_URL` | Sí | URL pública del frontend (callback del login con Google). |
+| `DRF_NUM_PROXIES` | Sí | Proxies delante de la app; en Railway, `1`. |
+| `DATABASE_URL` | Sí (o las `DB_*`) | Cadena de conexión de PostgreSQL; tiene prioridad sobre `DB_*`. |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Si no hay `DATABASE_URL` | Conexión por partes. |
+| `DB_CONN_MAX_AGE` | No (60) | Segundos que se reutiliza una conexión. |
+| `MEDIA_ROOT` | Recomendada | Carpeta de PDF y fotos; en Railway, el volumen (`/data/media`). |
+| `BACKUPS_DIR` | Recomendada | Carpeta de respaldos JSON (`/data/backups`). |
+| `STATIC_ROOT` | No | Destino de `collectstatic` (por defecto `backend/static`). |
+| `DJANGO_SECURE_SSL_REDIRECT` | No (`True`) | Redirección a HTTPS. |
+| `DJANGO_SECURE_HSTS_SECONDS` | No (3600) | Duración de HSTS. |
+| `JWT_ACCESS_TOKEN_MINUTES` | No (30) | Vida del token de acceso. |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT` | No | Asistente con Ollama; sin ellas responde la plantilla con datos reales. |
+| `DJANGO_SIN_DOTENV` | No | `1` para ignorar `backend/.env` (pruebas). |
+
+### Frontend (se leen al compilar)
+
+| Variable | Descripción |
+|---|---|
+| `VITE_API_URL` | URL de la API, p. ej. `https://<backend>.up.railway.app/api/`. |
+| `VITE_GOOGLE_CLIENT_ID` | Client ID de Google OAuth. |
 
 ## Estructura del proyecto
 
