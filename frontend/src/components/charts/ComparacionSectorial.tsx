@@ -7,6 +7,7 @@ import EmptyState from '../common/EmptyState';
 import { formatPercent, getHealthScoreBreakdown } from '../../utils/financialMetrics';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EJE, useColoresGrafico } from '../paneles/comunes';
+import SectorRadarChart from './SectorRadarChart';
 
 interface CompanyMetrics {
   endeudamiento: number;
@@ -182,7 +183,8 @@ export default function ComparacionSectorial({
       {fetchError && !loading && <div className="mb-4"><ErrorState message="Error al cargar datos del sector." /></div>}
 
       {!loading && radarData && (
-        <div className="mb-6 border-b border-gray-100 pb-6 dark:border-gray-700">
+        <div className="mb-6 grid grid-cols-1 gap-6 border-b border-gray-100 pb-6 dark:border-gray-700 lg:grid-cols-2">
+          <SectorRadarChart data={radarData} />
           <BarrasEmpresaVsSector data={radarData} />
         </div>
       )}
@@ -277,14 +279,18 @@ function BarrasEmpresaVsSector({ data }: { data: { axis: string; empresa: number
   return (
     <div>
       <h4 className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Puntaje frente al promedio del sector</h4>
-      <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">0 a 100; más alto es mejor en todas las dimensiones.</p>
+      <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">Puntaje 0–100; mayor = mejor. Endeudamiento invertido.</p>
       <div className="h-64 text-gray-600 dark:text-gray-400">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barGap={2}>
             <CartesianGrid vertical={false} strokeOpacity={0.15} />
             <XAxis dataKey="axis" tick={EJE} tickLine={false} axisLine={false} />
             <YAxis domain={[0, 100]} tick={EJE} tickLine={false} axisLine={false} width={32} />
-            <Tooltip contentStyle={{ ...TOOLTIP_ESTILO, backgroundColor: colores.superficie }} cursor={{ fillOpacity: 0.06 }} />
+            <Tooltip
+              formatter={(v, nombre) => [`${Number(v)} / 100`, nombre]}
+              contentStyle={{ ...TOOLTIP_ESTILO, backgroundColor: colores.superficie }}
+              cursor={{ fillOpacity: 0.06 }}
+            />
             <Legend wrapperStyle={{ fontSize: 12 }} iconType="square" />
             <Bar dataKey="empresa" name="Esta empresa" fill={colores.principal} radius={[3, 3, 0, 0]} />
             <Bar dataKey="sector" name="Promedio del sector" fill={colores.secundaria} radius={[3, 3, 0, 0]} />
