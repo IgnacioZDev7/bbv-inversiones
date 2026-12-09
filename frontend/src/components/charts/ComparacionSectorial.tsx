@@ -4,7 +4,7 @@ import { getReportesByEmpresa } from '../../services/apiServices';
 import SkeletonLoader from '../common/SkeletonLoader';
 import ErrorState from '../common/ErrorState';
 import EmptyState from '../common/EmptyState';
-import { formatPercent, getHealthScoreBreakdown } from '../../utils/financialMetrics';
+import { formatPercent, formatRatio, getHealthScoreBreakdown } from '../../utils/financialMetrics';
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { EJE, useColoresGrafico } from '../paneles/comunes';
 import SectorRadarChart from './SectorRadarChart';
@@ -35,7 +35,7 @@ interface MetricDef {
 
 const METRICS: MetricDef[] = [
   { key: 'endeudamiento', title: 'Endeudamiento', lowerIsBetter: true, formatter: formatPercent },
-  { key: 'liquidez', title: 'Liquidez', lowerIsBetter: false, formatter: (v) => v.toFixed(2) },
+  { key: 'liquidez', title: 'Liquidez', lowerIsBetter: false, formatter: formatRatio },
 ];
 
 export default function ComparacionSectorial({

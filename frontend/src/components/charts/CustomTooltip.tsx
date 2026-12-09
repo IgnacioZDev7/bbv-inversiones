@@ -1,4 +1,5 @@
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
+import { formatoNumero } from '../../utils/formatoBolivia';
 
 interface CustomTooltipProps {
   active?: boolean;
@@ -55,7 +56,7 @@ export function CustomTooltipContent({ active, payload, label }: CustomTooltipPr
           <div key={index} className="flex items-center justify-between gap-3 text-xs">
             <span className="text-gray-500 dark:text-gray-400">{entry.name}</span>
             <span className="font-medium text-gray-900 dark:text-white">
-              {typeof entry.value === 'number' ? entry.value.toFixed(2) : entry.value}
+              {typeof entry.value === 'number' ? formatoNumero(entry.value) : entry.value}
             </span>
           </div>
         ))}

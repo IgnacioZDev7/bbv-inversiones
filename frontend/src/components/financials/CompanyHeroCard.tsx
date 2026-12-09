@@ -2,7 +2,7 @@ import Sparkline from '../common/Sparkline';
 import ChevronFlow from '../common/ChevronFlow';
 import SpotlightCard from '../common/SpotlightCard';
 import RippleButton from '../common/RippleButton';
-import { formatMoneyCompact } from '../../utils/financialMetrics';
+import { formatMoneyCompact, formatPercent } from '../../utils/financialMetrics';
 
 interface CompanyHeroCardProps {
   codigoBbv?: string;
@@ -39,7 +39,7 @@ export default function CompanyHeroCard({
             {trend !== 0 && (
               <p className={`mt-1 flex items-center gap-1.5 text-xs font-bold ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                 <ChevronFlow direction={isPositive ? 'up' : 'down'} color={isPositive ? '#10b981' : '#ef4444'} size={12} />
-                {Math.abs(trend * 100).toFixed(1)}% que el periodo anterior
+                {formatPercent(Math.abs(trend))} {isPositive ? 'más' : 'menos'} que el periodo anterior
               </p>
             )}
           </div>

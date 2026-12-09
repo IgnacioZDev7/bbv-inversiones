@@ -1,6 +1,6 @@
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { FinancialPoint } from '../../utils/financialMetrics';
-import { formatMoneyCompact, formatPercent } from '../../utils/financialMetrics';
+import { formatMoneyCompact, formatPercent, formatRatio } from '../../utils/financialMetrics';
 import { EJE, useColoresGrafico } from '../paneles/comunes';
 
 type Estado = 'bueno' | 'atencion' | 'critico';
@@ -25,7 +25,7 @@ const RATIOS: Ratio[] = [
   {
     clave: 'liquidez',
     titulo: 'Liquidez corriente',
-    formato: (v) => v.toFixed(2),
+    formato: (v) => formatRatio(v),
     tramos: [[1.2, null, 'bueno'], [1, 1.2, 'atencion'], [null, 1, 'critico']],
     umbrales: 'Saludable ≥ 1,2 · Observación 1,0–1,2 · Crítico < 1,0',
   },

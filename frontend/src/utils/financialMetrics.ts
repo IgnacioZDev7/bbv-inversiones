@@ -1,4 +1,5 @@
 import type { ReporteFinanciero } from '../types/api';
+import { formatoFraccion, formatoNumero } from './formatoBolivia';
 
 const PERIODO_MES_FIN: Record<number, string> = { 1: '03', 2: '06', 3: '09', 4: '12' };
 const PERIODO_DIA_FIN: Record<number, string> = { 1: '31', 2: '30', 3: '30', 4: '31' };
@@ -72,16 +73,14 @@ export const formatMoneyCompact = (value: number) =>
     maximumFractionDigits: 1,
   }).format(value);
 
-export const formatRatio = (value: number) =>
-  new Intl.NumberFormat('es-BO', {
-    maximumFractionDigits: 2,
-  }).format(value);
+/** Ratio en veces con 2 decimales: 1.4321 -> "1,43". Delegado en formatoBolivia. */
+export const formatRatio = (value: number) => formatoNumero(value, 2);
 
-export const formatPercent = (value: number) =>
-  new Intl.NumberFormat('es-BO', {
-    style: 'percent',
-    maximumFractionDigits: 1,
-  }).format(value);
+/** Fracción como porcentaje con 1 decimal: 0.582 -> "58,2 %". Delegado en formatoBolivia. */
+export const formatPercent = (value: number) => formatoFraccion(value, 1);
+
+/** Variación con signo: 0.176 -> "+17,6 %". */
+export const formatVariacion = (value: number) => `${value > 0 ? '+' : ''}${formatPercent(value)}`;
 
 const getFinancialValue = (report: ReporteFinanciero | null, key: string): number => {
   if (!report?.datos_extraidos_json) return 0;
@@ -167,6 +166,20 @@ export function resumenSalud(
   if (vigilar.length) partes.push(`A vigilar: ${lista(vigilar)}.`);
   if (!partes.length) partes.push('Ningún componente destaca ni queda rezagado: todos están en un nivel intermedio.');
   return partes.join(' ');
+}
+
+export type NivelComponente = 'favorable' | 'intermedio' | 'vigilar';
+
+/** Semáforo de un componente del puntaje, con los mismos umbrales que el texto de salud. */
+export function nivelComponente(
+  componente: { score: number; max: number },
+  umbralFortaleza: number,
+  umbralVigilar: number,
+): NivelComponente {
+  const fraccion = componente.max > 0 ? componente.score / componente.max : 0;
+  if (fraccion >= umbralFortaleza) return 'favorable';
+  if (fraccion < umbralVigilar) return 'vigilar';
+  return 'intermedio';
 }
 
 export function calculateFinancialHealthScore(params: {

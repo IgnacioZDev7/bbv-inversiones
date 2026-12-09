@@ -1,8 +1,9 @@
-import { useEffect, useRef, useMemo, useCallback, useState } from 'react';
+import { useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   calculateFinancialHealthScore, classifyHealthScore, formatPercent, formatRatio, getHealthScoreBreakdown, resumenSalud,
 } from '../../utils/financialMetrics';
-import { getMetodologiaSalud, type ComponenteSalud, type MetodologiaSalud } from '../../services/apiServices';
+import type { ComponenteSalud, MetodologiaSalud } from '../../services/apiServices';
+import { useMetodologiaSalud } from '../../hooks/useMetodologiaSalud';
 import SemiGauge from '../common/SemiGauge';
 
 type HealthState = 'excelente' | 'saludable' | 'observacion' | 'riesgo';
@@ -174,10 +175,7 @@ export default function FinancialHealthBanner({ liquidez, endeudamiento, trendPa
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  const [metodologia, setMetodologia] = useState<MetodologiaSalud | null>(null);
-  useEffect(() => {
-    getMetodologiaSalud().then(setMetodologia).catch(() => setMetodologia(null));
-  }, []);
+  const metodologia = useMetodologiaSalud();
 
   const { score, state, label } = useMemo(
     () => computeHealth(liquidez, endeudamiento, trendPatrimonio, solvencia),

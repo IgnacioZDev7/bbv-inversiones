@@ -3,7 +3,11 @@ import { useParams, useNavigate, useSearchParams } from 'react-router';
 import PageMeta from '../../components/common/PageMeta';
 import { getEmpresaById, getAllReportes, getAllEmpresas } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
-import { toFinancialPoint, formatMoneyCompact, formatPercent } from '../../utils/financialMetrics';
+import {
+  toFinancialPoint, formatMoneyCompact, formatPercent, formatRatio, formatVariacion,
+  getHealthScoreBreakdown, nivelComponente, type NivelComponente,
+} from '../../utils/financialMetrics';
+import { useMetodologiaSalud } from '../../hooks/useMetodologiaSalud';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorBoundary from '../../components/common/ErrorBoundary';
@@ -39,6 +43,14 @@ const mapReporteToMetric = (r: ReporteFinanciero): Metric => {
     endeudamiento: activo > 0 ? pasivo / activo : 0,
   };
 };
+
+// Semáforo de los KPI: el mismo que usa el puntaje de salud financiera.
+const SEMAFORO_KPI: Record<NivelComponente, { etiqueta: string; texto: string; hex: string }> = {
+  favorable: { etiqueta: 'Favorable', texto: 'text-emerald-600 dark:text-emerald-400', hex: '#10b981' },
+  intermedio: { etiqueta: 'Intermedio', texto: 'text-amber-600 dark:text-amber-400', hex: '#f59e0b' },
+  vigilar: { etiqueta: 'A vigilar', texto: 'text-red-600 dark:text-red-400', hex: '#ef4444' },
+};
+const SEMAFORO_NEUTRO = { etiqueta: undefined, texto: 'text-gray-900 dark:text-white', hex: '#6b7280' };
 
 function MiniKpi({
   label,
@@ -119,6 +131,20 @@ export default function CompanyDetail() {
     if (!current || !previous || previous.patrimonio === 0) return 0;
     return (current.patrimonio - previous.patrimonio) / previous.patrimonio;
   }, [current, previous]);
+
+  const metodologia = useMetodologiaSalud();
+  const semaforo = useMemo(() => {
+    if (!current || !metodologia) return { liquidez: SEMAFORO_NEUTRO, endeudamiento: SEMAFORO_NEUTRO };
+    const desglose = getHealthScoreBreakdown({
+      liquidez: current.liquidez_corriente,
+      endeudamiento: current.endeudamiento,
+      crecimientoPatrimonial: trendPatrimonio,
+      solvencia: current.pasivos > 0 ? current.activos / current.pasivos : 0,
+    });
+    const nivel = (c: { score: number; max: number }) =>
+      SEMAFORO_KPI[nivelComponente(c, metodologia.umbral_fortaleza, metodologia.umbral_vigilar)];
+    return { liquidez: nivel(desglose.liquidez), endeudamiento: nivel(desglose.endeudamiento) };
+  }, [current, metodologia, trendPatrimonio]);
 
   if (error) {
     return (
@@ -206,7 +232,7 @@ export default function CompanyDetail() {
                   value={`Bs ${formatMoneyCompact(current.patrimonio)}`}
                   trend={
                     trendPatrimonio !== 0
-                      ? `${trendPatrimonio > 0 ? '+' : ''}${(trendPatrimonio * 100).toFixed(1)}%`
+                      ? formatVariacion(trendPatrimonio)
                       : 'Estable'
                   }
                   color={trendPatrimonio >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
@@ -222,19 +248,19 @@ export default function CompanyDetail() {
                 />
                 <MiniKpi
                   label="Liquidez"
-                  value={current.liquidez_corriente.toFixed(2)}
-                  trend={current.liquidez_corriente >= 1.2 ? 'Saludable' : 'Riesgo'}
-                  color={current.liquidez_corriente >= 1.2 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}
+                  value={formatRatio(current.liquidez_corriente)}
+                  trend={semaforo.liquidez.etiqueta}
+                  color={semaforo.liquidez.texto}
                   sparklineData={points.map((p) => p.liquidez)}
-                  sparklineColor={current.liquidez_corriente >= 1.2 ? '#10b981' : '#f59e0b'}
+                  sparklineColor={semaforo.liquidez.hex}
                 />
                 <MiniKpi
                   label="Endeudamiento"
                   value={formatPercent(current.endeudamiento)}
-                  trend={current.endeudamiento <= 0.6 ? 'Independiente' : 'Apalancado'}
+                  trend={semaforo.endeudamiento.etiqueta}
                   sparklineData={points.map((p) => p.endeudamiento)}
-                  sparklineColor={current.endeudamiento <= 0.6 ? '#10b981' : '#ef4444'}
-                  color={current.endeudamiento <= 0.6 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
+                  sparklineColor={semaforo.endeudamiento.hex}
+                  color={semaforo.endeudamiento.texto}
                 />
               </div>
             </div>

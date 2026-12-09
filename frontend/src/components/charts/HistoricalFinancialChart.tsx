@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import type { ReporteFinanciero } from '../../types/api';
 import { formatMoneyCompact } from '../../utils/financialMetrics';
+import { formatoNumero } from '../../utils/formatoBolivia';
 import TimeRangeSelector, { filterByRange } from '../common/TimeRangeSelector';
 import type { RangeKey } from '../common/TimeRangeSelector';
 import { useTheme } from '../../context/ThemeContext';
@@ -90,8 +91,7 @@ const DEFAULT_VISIBLE = new Set([
 
 function formatChartValue(value: number): string {
   if (Math.abs(value) >= 1_000_000) return formatMoneyCompact(value);
-  if (Math.abs(value) >= 1) return value.toFixed(2);
-  return value.toFixed(3);
+  return formatoNumero(value, Math.abs(value) >= 1 ? 2 : 3);
 }
 
 interface ChartTooltipProps {
