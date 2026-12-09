@@ -359,11 +359,11 @@ export const getEstadoReentrenamiento = (idEjecucion: number) =>
     .then((r) => r.data);
 
 // ──────────────────────────────────────────────────────────────
-// EXPORTACIONES CSV / EXCEL
+// EXPORTACIONES CSV / EXCEL / PDF
 // Los archivos se guardan con `saveBlobResponse` (utils/fileDownload).
 // ──────────────────────────────────────────────────────────────
 
-export type ExportFormat = 'csv' | 'excel';
+export type ExportFormat = 'csv' | 'excel' | 'pdf';
 
 /**
  * Turn an axios failure into a message for the user.
@@ -408,6 +408,7 @@ export interface ReporteExportFilters {
 const EXPORT_EXTENSION: Record<ExportFormat, string> = {
   csv: 'csv',
   excel: 'xlsx',
+  pdf: 'pdf',
 };
 
 /** Drop empty values so the backend never receives `empresa=`. */
@@ -459,10 +460,29 @@ export const exportDashboard = (formato: ExportFormat): Promise<string> =>
 // RESPALDOS DE BASE DE DATOS (solo rol Administrador)
 // ──────────────────────────────────────────────────────────────
 
+export type TipoRespaldo = 'completo' | 'parcial';
+
+export type ModuloRespaldo =
+  | 'usuarios_roles'
+  | 'empresas_sectores'
+  | 'reportes'
+  | 'indicadores'
+  | 'bitacora';
+
 export interface BackupFile {
   nombre: string;
   tamano_bytes: number;
   created_at: string;
+  /** Fecha de generación (de los metadatos; si faltan, la del archivo). */
+  fecha: string;
+  /** Usuario que lo generó; vacío en respaldos anteriores a los metadatos. */
+  usuario: string;
+  tipo: TipoRespaldo;
+  modulos: ModuloRespaldo[];
+  /** Modelos incluidos (app_label.modelo). */
+  tablas: string[];
+  /** Por ejemplo, el respaldo de seguridad previo a una restauración. */
+  motivo: string;
 }
 
 export interface BackupCreateResponse {
@@ -470,13 +490,33 @@ export interface BackupCreateResponse {
   nombre: string;
   tamano_bytes: number;
   id_ejecucion: number;
+  tipo: TipoRespaldo;
+  modulos: ModuloRespaldo[];
+  tablas: string[];
+}
+
+export interface BackupRestoreResponse {
+  mensaje: string;
+  nombre: string;
+  respaldo_seguridad: string;
+  restaurados: number;
+  /** Filas de la bitácora omitidas: la bitácora nunca se restaura. */
+  excluidos_bitacora: number;
 }
 
 export const listBackups = () =>
   apiClient.get<BackupFile[]>('/backups/').then((r) => r.data);
 
-export const createBackup = () =>
-  apiClient.post<BackupCreateResponse>('/backups/', {}).then((r) => r.data);
+export const createBackup = (tipo: TipoRespaldo = 'completo', modulos: ModuloRespaldo[] = []) =>
+  apiClient
+    .post<BackupCreateResponse>('/backups/', { tipo, modulos: tipo === 'parcial' ? modulos : [] })
+    .then((r) => r.data);
+
+/** Restaura un respaldo. `confirmacion` debe ser exactamente el nombre del archivo. */
+export const restoreBackup = (nombre: string, confirmacion: string) =>
+  apiClient
+    .post<BackupRestoreResponse>(`/backups/${encodeURIComponent(nombre)}/restaurar/`, { confirmacion })
+    .then((r) => r.data);
 
 /** Download one backup file. Resolves with the filename that was saved. */
 export const downloadBackup = (nombre: string): Promise<string> =>
@@ -494,7 +534,9 @@ export const downloadBackup = (nombre: string): Promise<string> =>
 const sinVacios = (params: Record<string, string | number | undefined>) =>
   Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
 
-export const getBitacora = (filtros: FiltrosBitacora & { page?: number; page_size?: number }) =>
+export const getBitacora = (
+  filtros: FiltrosBitacora & { ordering?: string; page?: number; page_size?: number },
+) =>
   apiClient
     .get<PaginatedResponse<EntradaBitacora>>('/auditoria/', { params: sinVacios({ ...filtros }) })
     .then((r) => r.data);
@@ -504,3 +546,15 @@ export const getEntradaBitacora = (id: number) =>
 
 export const getOpcionesBitacora = () =>
   apiClient.get<OpcionesBitacora>('/auditoria/opciones/').then((r) => r.data);
+
+/** Descarga la bitácora filtrada (PDF, Excel o CSV). Resuelve con el nombre guardado. */
+export const exportBitacora = (
+  filtros: FiltrosBitacora & { ordering?: string },
+  formato: ExportFormat,
+): Promise<string> =>
+  apiClient
+    .get<Blob>('/auditoria/exportar/', {
+      params: { ...sinVacios({ ...filtros }), formato },
+      responseType: 'blob',
+    })
+    .then((r) => saveBlobResponse(r, `bitacora_auditoria_${downloadTimestamp()}.${EXPORT_EXTENSION[formato]}`));

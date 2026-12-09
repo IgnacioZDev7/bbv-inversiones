@@ -17,6 +17,8 @@ pandas==3.0.2
 numpy==2.4.4
 
 openpyxl==3.1.5
+# 4.x: la 5.x exige pillow>=13.
+reportlab==4.5.1
 
 pdfplumber==0.11.9
 pdfminer.six==20251230

@@ -3,34 +3,44 @@ import PageMeta from '../../components/common/PageMeta';
 import FiltrosBitacora from '../../components/auditoria/FiltrosBitacora';
 import TablaBitacora from '../../components/auditoria/TablaBitacora';
 import DetalleBitacora from '../../components/auditoria/DetalleBitacora';
+import ExportButtons from '../../components/common/ExportButtons';
 import { Cargando, MensajeInfo } from '../../components/proyeccion/ui';
 import { useConsulta } from '../../hooks/useConsulta';
-import { getBitacora, getOpcionesBitacora } from '../../services/apiServices';
-import type { FiltrosBitacora as Filtros } from '../../types/auditoria';
+import { exportBitacora, getBitacora, getOpcionesBitacora } from '../../services/apiServices';
+import type { ExportFormat } from '../../services/apiServices';
+import type { FiltrosBitacora as Filtros, OrdenBitacora } from '../../types/auditoria';
 
 const TAMANO_PAGINA = 20;
 
 /**
  * Bitácora de auditoría (Administrador y Auditor): altas, bajas y
- * modificaciones de registros, inicios de sesión, cambios de rol y de
- * contraseña. Contenedor: maneja filtros, página y evento seleccionado.
+ * modificaciones de registros, sesiones, consultas, exportaciones, respaldos y
+ * accesos denegados. Contenedor: maneja filtros, orden, página, exportación y
+ * evento seleccionado.
  */
 export default function BitacoraAuditoria() {
   const [filtros, setFiltros] = useState<Filtros>({});
+  const [orden, setOrden] = useState<OrdenBitacora>('-fecha');
   const [pagina, setPagina] = useState(1);
   const [seleccion, setSeleccion] = useState<number | null>(null);
 
   const opciones = useConsulta(getOpcionesBitacora, []);
   const listado = useConsulta(
-    () => getBitacora({ ...filtros, page: pagina, page_size: TAMANO_PAGINA }),
-    [filtros, pagina],
+    () => getBitacora({ ...filtros, ordering: orden, page: pagina, page_size: TAMANO_PAGINA }),
+    [filtros, orden, pagina],
   );
 
   const aplicarFiltros = useCallback((nuevos: Filtros) => {
     setFiltros(nuevos);
     setPagina(1);
   }, []);
+  const ordenar = useCallback((nuevo: OrdenBitacora) => {
+    setOrden(nuevo);
+    setPagina(1);
+  }, []);
   const cerrarDetalle = useCallback(() => setSeleccion(null), []);
+  // La exportación usa los mismos filtros y el mismo orden que la tabla.
+  const exportar = (formato: ExportFormat) => exportBitacora({ ...filtros, ordering: orden }, formato);
 
   const total = listado.datos?.count ?? 0;
   const totalPaginas = Math.max(1, Math.ceil(total / TAMANO_PAGINA));
@@ -42,8 +52,9 @@ export default function BitacoraAuditoria() {
         <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Auditoría</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Bitácora del sistema</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Altas, bajas y modificaciones de registros, inicios de sesión y cambios de rol o de contraseña, con el
-          usuario, la fecha, el origen y los valores anterior y nuevo. La bitácora es de solo lectura.
+          Altas, bajas y modificaciones, sesiones, consultas, exportaciones, respaldos y accesos denegados, con
+          el usuario, su rol, el módulo, la fecha, la IP y los valores anterior y nuevo. La bitácora es de solo
+          lectura.
         </p>
       </div>
 
@@ -58,11 +69,18 @@ export default function BitacoraAuditoria() {
           <h2 id="titulo-eventos" className="text-sm font-bold uppercase tracking-wider text-gray-900 dark:text-white">
             Eventos
           </h2>
+          <div className="flex flex-wrap items-center gap-3">
           {listado.datos && (
             <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 dark:bg-white/5 dark:text-gray-300">
               {total.toLocaleString('es-BO')} {total === 1 ? 'evento' : 'eventos'}
             </span>
           )}
+            <ExportButtons
+              onExport={exportar}
+              disabled={listado.cargando || total === 0}
+              formatos={['pdf', 'excel', 'csv']}
+            />
+          </div>
         </div>
 
         {listado.cargando && <Cargando texto="Cargando la bitácora…" />}
@@ -76,7 +94,12 @@ export default function BitacoraAuditoria() {
           <MensajeInfo>No hay eventos que coincidan con los filtros.</MensajeInfo>
         )}
         {listado.datos && listado.datos.results.length > 0 && (
-          <TablaBitacora entradas={listado.datos.results} onVerDetalle={setSeleccion} />
+          <TablaBitacora
+            entradas={listado.datos.results}
+            orden={orden}
+            onOrdenar={ordenar}
+            onVerDetalle={setSeleccion}
+          />
         )}
 
         {listado.datos && total > TAMANO_PAGINA && (

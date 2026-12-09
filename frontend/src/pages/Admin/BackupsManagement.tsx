@@ -1,18 +1,32 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import {
   listBackups,
   createBackup,
   downloadBackup,
+  restoreBackup,
   getApiErrorMessage,
 } from '../../services/apiServices';
-import type { BackupFile } from '../../services/apiServices';
+import type { BackupFile, ModuloRespaldo, TipoRespaldo } from '../../services/apiServices';
 import { formatBytes } from '../../utils/fileDownload';
+
+const MODULOS: { valor: ModuloRespaldo; etiqueta: string; detalle: string }[] = [
+  { valor: 'usuarios_roles', etiqueta: 'Usuarios y roles', detalle: 'Usuarios, grupos, perfiles, direcciones y géneros' },
+  { valor: 'empresas_sectores', etiqueta: 'Empresas y sectores', detalle: 'Sectores y empresas' },
+  { valor: 'reportes', etiqueta: 'Reportes', detalle: 'Reportes financieros y sus cuentas' },
+  { valor: 'indicadores', etiqueta: 'Indicadores', detalle: 'Catálogo, indicadores y valores' },
+  { valor: 'bitacora', etiqueta: 'Bitácora', detalle: 'Solo como archivo: la bitácora no se restaura' },
+];
+
+const ETIQUETA_MODULO = Object.fromEntries(MODULOS.map((m) => [m.valor, m.etiqueta])) as Record<
+  ModuloRespaldo,
+  string
+>;
 
 const SkeletonRow: React.FC = () => (
   <tr>
-    {[1, 2, 3, 4].map((i) => (
+    {[1, 2, 3, 4, 5, 6].map((i) => (
       <td key={i} className="px-6 py-4">
         <div className="h-4 rounded bg-gray-100 dark:bg-gray-700 animate-pulse" />
       </td>
@@ -21,7 +35,7 @@ const SkeletonRow: React.FC = () => (
 );
 
 const Spinner: React.FC<{ className?: string }> = ({ className = 'h-4 w-4' }) => (
-  <svg className={`${className} animate-spin`} fill="none" viewBox="0 0 24 24">
+  <svg className={`${className} animate-spin`} fill="none" viewBox="0 0 24 24" aria-hidden="true">
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
     <path
       className="opacity-75"
@@ -43,27 +57,148 @@ const formatBackupDate = (iso: string): string => {
   });
 };
 
+const describirContenido = (backup: BackupFile): string => {
+  if (backup.tipo === 'completo') return backup.motivo ? 'Completo (seguridad)' : 'Completo';
+  return backup.modulos.map((m) => ETIQUETA_MODULO[m] ?? m).join(', ') || 'Parcial';
+};
+
+interface DialogoRestaurarProps {
+  respaldo: BackupFile | null;
+  restaurando: boolean;
+  onConfirmar: (respaldo: BackupFile, confirmacion: string) => void;
+  onCerrar: () => void;
+}
+
+/**
+ * Doble confirmación de la restauración: el diálogo modal (nativo, con foco
+ * inicial en Cancelar) y además escribir exactamente el nombre del archivo.
+ */
+const DialogoRestaurar: React.FC<DialogoRestaurarProps> = ({ respaldo, restaurando, onConfirmar, onCerrar }) => {
+  const id = useId();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [texto, setTexto] = useState('');
+
+  useEffect(() => {
+    const elemento = dialogo.current;
+    if (!elemento) return;
+    if (respaldo && !elemento.open) {
+      setTexto('');
+      elemento.showModal();
+    } else if (!respaldo && elemento.open) {
+      elemento.close();
+    }
+  }, [respaldo]);
+
+  const coincide = respaldo !== null && texto === respaldo.nombre;
+
+  return (
+    <dialog
+      ref={dialogo}
+      aria-labelledby={`${id}-titulo`}
+      aria-describedby={`${id}-descripcion`}
+      onClose={onCerrar}
+      onCancel={(e) => {
+        if (restaurando) e.preventDefault();
+      }}
+      className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-0 text-gray-800 shadow-xl [overscroll-behavior:contain] backdrop:bg-gray-900/50 backdrop:[overflow:hidden] backdrop:[overscroll-behavior:contain] dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+    >
+      {respaldo && (
+        <form
+          className="space-y-4 p-6"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (coincide && !restaurando) onConfirmar(respaldo, texto);
+          }}
+        >
+          <h2 id={`${id}-titulo`} className="text-lg font-bold text-gray-900 dark:text-white">
+            Restaurar respaldo
+          </h2>
+          <div id={`${id}-descripcion`} className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
+            <p>
+              Se cargarán los datos de <span className="font-mono font-semibold">{respaldo.nombre}</span>{' '}
+              ({describirContenido(respaldo)}). Los registros del archivo sobrescriben a los actuales con el
+              mismo identificador.
+            </p>
+            <p>
+              Antes de restaurar se generará automáticamente un respaldo completo de seguridad. La bitácora de
+              auditoría no se restaura.
+            </p>
+          </div>
+          <div>
+            <label htmlFor={`${id}-confirmacion`} className="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+              Para confirmar, escriba el nombre del archivo
+            </label>
+            <input
+              id={`${id}-confirmacion`}
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder={respaldo.nombre}
+              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 font-mono text-sm outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              autoFocus
+              disabled={restaurando}
+              onClick={() => dialogo.current?.close()}
+              className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={!coincide || restaurando}
+              className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {restaurando && <Spinner />}
+              {restaurando ? 'Restaurando…' : 'Restaurar'}
+            </button>
+          </div>
+        </form>
+      )}
+    </dialog>
+  );
+};
+
 const BackupsManagement: React.FC = () => {
-  const { notify, confirm } = useUIFeedback();
+  const id = useId();
+  const { notify, confirm, alertModal } = useUIFeedback();
   const [generating, setGenerating] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<TipoRespaldo>('completo');
+  const [modulos, setModulos] = useState<ModuloRespaldo[]>([]);
+  const [aRestaurar, setARestaurar] = useState<BackupFile | null>(null);
+  const [restaurando, setRestaurando] = useState(false);
 
   const { data, isLoading, error, refetch } = useApi<BackupFile[]>(() => listBackups(), []);
 
   const backups = data ?? [];
+  const parcialSinModulos = tipo === 'parcial' && modulos.length === 0;
+
+  const alternarModulo = (modulo: ModuloRespaldo) =>
+    setModulos((actuales) =>
+      actuales.includes(modulo) ? actuales.filter((m) => m !== modulo) : [...actuales, modulo],
+    );
 
   const handleCreateBackup = async () => {
+    const descripcion =
+      tipo === 'completo'
+        ? 'Se generará un respaldo completo de la base de datos. El proceso puede tardar unos segundos y el archivo puede superar los 10 MB.'
+        : `Se generará un respaldo parcial de: ${modulos.map((m) => ETIQUETA_MODULO[m]).join(', ')}.`;
     const ok = await confirm({
       title: 'Generar respaldo',
-      message:
-        'Se generará un respaldo completo de la base de datos. El proceso puede tardar unos segundos y el archivo puede superar los 10 MB. ¿Desea continuar?',
+      message: `${descripcion} ¿Desea continuar?`,
       confirmText: 'Generar respaldo',
     });
     if (!ok) return;
 
     setGenerating(true);
     try {
-      const resultado = await createBackup();
+      const resultado = await createBackup(tipo, modulos);
       notify(
         `Respaldo "${resultado.nombre}" generado correctamente (${formatBytes(resultado.tamano_bytes)}).`,
         'success',
@@ -88,56 +223,122 @@ const BackupsManagement: React.FC = () => {
     }
   };
 
+  const handleRestore = async (backup: BackupFile, confirmacion: string) => {
+    setRestaurando(true);
+    try {
+      const resultado = await restoreBackup(backup.nombre, confirmacion);
+      setARestaurar(null);
+      refetch();
+      await alertModal({
+        variant: 'success',
+        title: 'Respaldo restaurado',
+        message:
+          `Se restauraron ${resultado.restaurados} registros desde ${resultado.nombre}. ` +
+          `Respaldo de seguridad previo: ${resultado.respaldo_seguridad}.` +
+          (resultado.excluidos_bitacora
+            ? ` Se omitieron ${resultado.excluidos_bitacora} filas de la bitácora (no se restaura).`
+            : ''),
+      });
+    } catch (err) {
+      notify(await getApiErrorMessage(err, 'No se pudo restaurar el respaldo.'), 'error');
+    } finally {
+      setRestaurando(false);
+    }
+  };
+
+  const claseOpcionTipo = (activo: boolean) =>
+    `flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
+      activo
+        ? 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300'
+        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300'
+    }`;
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Administración</p>
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
-            Respaldos de Base de Datos
-          </h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {isLoading
-              ? 'Cargando respaldos…'
-              : `${backups.length} respaldo${backups.length !== 1 ? 's' : ''} disponible${backups.length !== 1 ? 's' : ''}`}
-          </p>
-        </div>
-
-        <button
-          onClick={handleCreateBackup}
-          disabled={generating}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {generating ? (
-            <>
-              <Spinner />
-              Generando respaldo…
-            </>
-          ) : (
-            <>
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
-                />
-              </svg>
-              Generar respaldo
-            </>
-          )}
-        </button>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Administración</p>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Respaldos de Base de Datos</h1>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          {isLoading
+            ? 'Cargando respaldos…'
+            : `${backups.length} respaldo${backups.length !== 1 ? 's' : ''} disponible${backups.length !== 1 ? 's' : ''}`}
+        </p>
       </div>
 
-      {generating && (
-        <div className="flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
-          <Spinner className="h-4 w-4 shrink-0" />
-          <span>
-            Generando el respaldo de la base de datos. No cierre esta página; el proceso puede
-            tardar unos segundos.
-          </span>
-        </div>
-      )}
+      <section
+        aria-labelledby={`${id}-nuevo`}
+        className="space-y-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      >
+        <h2 id={`${id}-nuevo`} className="text-sm font-bold uppercase tracking-wider text-gray-900 dark:text-white">
+          Nuevo respaldo
+        </h2>
+        <fieldset>
+          <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+            Tipo
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {(['completo', 'parcial'] as TipoRespaldo[]).map((opcion) => (
+              <label key={opcion} className={claseOpcionTipo(tipo === opcion)}>
+                <input
+                  type="radio"
+                  name={`${id}-tipo`}
+                  value={opcion}
+                  checked={tipo === opcion}
+                  onChange={() => setTipo(opcion)}
+                  className="accent-brand-500"
+                />
+                {opcion === 'completo' ? 'Completo' : 'Parcial (por módulos)'}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {tipo === 'parcial' && (
+          <fieldset aria-describedby={`${id}-ayuda-modulos`}>
+            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+              Módulos
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {MODULOS.map((modulo) => (
+                <label
+                  key={modulo.valor}
+                  className="flex cursor-pointer items-start gap-2 rounded-xl border border-gray-200 p-3 text-sm hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-white/[0.03]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={modulos.includes(modulo.valor)}
+                    onChange={() => alternarModulo(modulo.valor)}
+                    className="mt-0.5 accent-brand-500"
+                  />
+                  <span>
+                    <span className="block font-semibold text-gray-800 dark:text-white/90">{modulo.etiqueta}</span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">{modulo.detalle}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p id={`${id}-ayuda-modulos`} className="mt-2 text-xs text-gray-500 dark:text-gray-400" role="status">
+              {parcialSinModulos ? 'Elija al menos un módulo.' : `${modulos.length} módulo(s) seleccionado(s).`}
+            </p>
+          </fieldset>
+        )}
+
+        <button
+          type="button"
+          onClick={handleCreateBackup}
+          disabled={generating || parcialSinModulos}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {generating && <Spinner />}
+          {generating ? 'Generando respaldo…' : 'Generar respaldo'}
+        </button>
+
+        {generating && (
+          <p className="text-sm text-brand-700 dark:text-brand-300" role="status">
+            Generando el respaldo. No cierre esta página; el proceso puede tardar unos segundos.
+          </p>
+        )}
+      </section>
 
       {error && (
         <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-400 sm:flex-row sm:items-center sm:justify-between">
@@ -154,18 +355,19 @@ const BackupsManagement: React.FC = () => {
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-700">
+            <caption className="sr-only">Historial de respaldos, del más reciente al más antiguo</caption>
             <thead className="bg-gray-50 dark:bg-gray-900/50">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  Archivo
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  Tamaño
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                  Fecha
-                </th>
-                <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                {['Fecha', 'Archivo', 'Tipo y módulos', 'Usuario', 'Tamaño'].map((titulo) => (
+                  <th
+                    key={titulo}
+                    scope="col"
+                    className="px-6 py-4 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+                  >
+                    {titulo}
+                  </th>
+                ))}
+                <th scope="col" className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                   Acciones
                 </th>
               </tr>
@@ -175,66 +377,49 @@ const BackupsManagement: React.FC = () => {
                 Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
               ) : backups.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center">
+                  <td colSpan={6} className="px-6 py-12 text-center">
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {error
-                        ? 'No se pudo obtener la lista de respaldos.'
-                        : 'Aún no se ha generado ningún respaldo.'}
+                      {error ? 'No se pudo obtener la lista de respaldos.' : 'Aún no se ha generado ningún respaldo.'}
                     </p>
-                    {!error && (
-                      <p className="mt-1 text-xs italic text-gray-400">
-                        Use el botón «Generar respaldo» para crear el primero.
-                      </p>
-                    )}
                   </td>
                 </tr>
               ) : (
                 backups.map((backup) => (
-                  <tr
-                    key={backup.nombre}
-                    className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
-                  >
+                  <tr key={backup.nombre} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                    <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
+                      {formatBackupDate(backup.fecha || backup.created_at)}
+                    </td>
                     <td className="px-6 py-4">
-                      <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">
-                        {backup.nombre}
-                      </span>
+                      <span className="font-mono text-xs font-bold text-gray-900 dark:text-white">{backup.nombre}</span>
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
+                      <span title={backup.tablas.join(', ') || undefined}>{describirContenido(backup)}</span>
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{backup.usuario || '—'}</td>
+                    <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
                       {formatBytes(backup.tamano_bytes)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                      {formatBackupDate(backup.created_at)}
-                    </td>
                     <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleDownload(backup)}
-                        disabled={downloading === backup.nombre}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {downloading === backup.nombre ? (
-                          <>
-                            <Spinner className="h-3.5 w-3.5" />
-                            Descargando…
-                          </>
-                        ) : (
-                          <>
-                            <svg
-                              className="h-3.5 w-3.5"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
-                              />
-                            </svg>
-                            Descargar
-                          </>
-                        )}
-                      </button>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleDownload(backup)}
+                          disabled={downloading === backup.nombre}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {downloading === backup.nombre && <Spinner className="h-3.5 w-3.5" />}
+                          {downloading === backup.nombre ? 'Descargando…' : 'Descargar'}
+                          <span className="sr-only"> {backup.nombre}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setARestaurar(backup)}
+                          disabled={restaurando}
+                          className="rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-600 transition-all hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-500/40 dark:bg-transparent dark:text-red-400"
+                        >
+                          Restaurar<span className="sr-only"> {backup.nombre}</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -243,6 +428,13 @@ const BackupsManagement: React.FC = () => {
           </table>
         </div>
       </div>
+
+      <DialogoRestaurar
+        respaldo={aRestaurar}
+        restaurando={restaurando}
+        onConfirmar={handleRestore}
+        onCerrar={() => setARestaurar(null)}
+      />
     </div>
   );
 };

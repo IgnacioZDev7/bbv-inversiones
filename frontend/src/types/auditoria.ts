@@ -12,7 +12,29 @@ export type AccionBitacora =
   | 'LOGOUT'
   | 'CAMBIO_ROL'
   | 'CAMBIO_CONTRASENA'
-  | 'PROCESO';
+  | 'PROCESO'
+  | 'CONSULTA'
+  | 'EXPORTACION'
+  | 'RESPALDO_GENERADO'
+  | 'RESPALDO_DESCARGADO'
+  | 'RESPALDO_RESTAURADO'
+  | 'ACCESO_DENEGADO';
+
+export type ModuloBitacora =
+  | 'autenticacion'
+  | 'empresas'
+  | 'proyeccion'
+  | 'indicadores'
+  | 'reportes'
+  | 'exportacion'
+  | 'respaldos'
+  | 'usuarios'
+  | 'bitacora'
+  | 'sistema';
+
+/** Campos admitidos en ?ordering= (con "-" delante para descendente). */
+export type CampoOrdenBitacora = 'fecha' | 'usuario' | 'accion' | 'modulo';
+export type OrdenBitacora = CampoOrdenBitacora | `-${CampoOrdenBitacora}`;
 
 export type OrigenBitacora = 'api' | 'admin' | 'comando' | 'pipeline';
 
@@ -24,8 +46,12 @@ export interface EntradaBitacora {
   usuario: number | null;
   /** Username al momento del cambio; vacío si fue el sistema. */
   usuario_nombre: string;
+  /** Rol principal del usuario al momento del evento; vacío si no tenía. */
+  rol: string;
   accion: AccionBitacora;
   accion_display: string;
+  modulo: ModuloBitacora;
+  modulo_display: string;
   tabla: string;
   id_registro: string;
   origen: OrigenBitacora;
@@ -57,6 +83,8 @@ export interface OpcionesBitacora {
   tablas: string[];
   acciones: OpcionBitacora<AccionBitacora>[];
   origenes: OpcionBitacora<OrigenBitacora>[];
+  roles: OpcionBitacora[];
+  modulos: OpcionBitacora<ModuloBitacora>[];
 }
 
 export interface FiltrosBitacora {
@@ -64,6 +92,8 @@ export interface FiltrosBitacora {
   usuario?: string;
   tabla?: string;
   accion?: AccionBitacora | '';
+  rol?: string;
+  modulo?: ModuloBitacora | '';
   /** Fechas YYYY-MM-DD, inclusivas. */
   desde?: string;
   hasta?: string;

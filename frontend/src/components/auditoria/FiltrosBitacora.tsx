@@ -7,7 +7,16 @@ interface FiltrosBitacoraProps {
   onAplicar: (filtros: Filtros) => void;
 }
 
-const VACIOS: Filtros = { usuario: '', tabla: '', accion: '', desde: '', hasta: '', texto: '' };
+const VACIOS: Filtros = {
+  usuario: '',
+  rol: '',
+  tabla: '',
+  accion: '',
+  modulo: '',
+  desde: '',
+  hasta: '',
+  texto: '',
+};
 
 const claseCampo =
   'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-800 outline-none transition-all focus:border-brand-300 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90';
@@ -35,7 +44,7 @@ export default function FiltrosBitacora({ filtros, opciones, onAplicar }: Filtro
       aria-label="Filtros de la bitácora"
       className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5 dark:border-gray-800 dark:bg-white/[0.03]"
     >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor={`${id}-usuario`} className={claseEtiqueta}>Usuario</label>
           <input
@@ -46,6 +55,34 @@ export default function FiltrosBitacora({ filtros, opciones, onAplicar }: Filtro
             placeholder="Id o nombre"
             className={claseCampo}
           />
+        </div>
+        <div>
+          <label htmlFor={`${id}-rol`} className={claseEtiqueta}>Rol</label>
+          <select
+            id={`${id}-rol`}
+            value={borrador.rol ?? ''}
+            onChange={(e) => cambiar('rol')(e.target.value)}
+            className={claseCampo}
+          >
+            <option value="">Todos</option>
+            {opciones?.roles.map((rol) => (
+              <option key={rol.valor} value={rol.valor}>{rol.etiqueta}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor={`${id}-modulo`} className={claseEtiqueta}>Módulo</label>
+          <select
+            id={`${id}-modulo`}
+            value={borrador.modulo ?? ''}
+            onChange={(e) => cambiar('modulo')(e.target.value)}
+            className={claseCampo}
+          >
+            <option value="">Todos</option>
+            {opciones?.modulos.map((modulo) => (
+              <option key={modulo.valor} value={modulo.valor}>{modulo.etiqueta}</option>
+            ))}
+          </select>
         </div>
         <div>
           <label htmlFor={`${id}-tabla`} className={claseEtiqueta}>Tabla</label>

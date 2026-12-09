@@ -8,7 +8,7 @@ from api.views.chat import ChatView
 from api.views.salud import SaludView
 from api.views.dashboard import DashboardView
 from api.views.reports import DashboardExportView, ReporteExportView
-from api.views.backups import BackupDownloadView, BackupListCreateView
+from api.views.backups import BackupDownloadView, BackupListCreateView, BackupRestoreView
 from api.views.proyeccion import (
     EstadoReentrenamientoView,
     ProyeccionEmpresaView,
@@ -56,13 +56,14 @@ urlpatterns = [
     # Dashboard — Datos agregados para la vista principal
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
 
-    # Exportación — Reportes financieros y resumen del dashboard en CSV/Excel
+    # Exportación — Reportes financieros (CSV/Excel/PDF) y resumen del dashboard (CSV/Excel)
     path('reports/export/', ReporteExportView.as_view(), name='reports-export'),
     path('reports/export/dashboard/', DashboardExportView.as_view(), name='reports-export-dashboard'),
 
     # Respaldos de base de datos — Solo Administrador
     path('backups/', BackupListCreateView.as_view(), name='backups-list'),
     path('backups/<path:nombre>/download/', BackupDownloadView.as_view(), name='backups-download'),
+    path('backups/<path:nombre>/restaurar/', BackupRestoreView.as_view(), name='backups-restaurar'),
 
     # Proyección financiera — red neuronal (versión activa) y reentrenamiento campeona/retadora
     path('proyeccion/empresas/<str:codigo>/', ProyeccionEmpresaView.as_view(), name='proyeccion-empresa'),

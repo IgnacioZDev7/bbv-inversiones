@@ -20,6 +20,7 @@ from api.serializers.financials import (
     validar_trimestre,
 )
 
+from apps.audit.registro import registrar_consulta
 from core.permissions import PermisoDatosFinancieros
 from services.ingestion.pipeline import FinancialPipeline
 
@@ -44,6 +45,14 @@ class EmpresaViewSet(ModelViewSet):
     filterset_fields = ['sector']
     search_fields = ['nombre', 'codigo_bbv', 'sigla']
     ordering_fields = ['nombre', 'codigo_bbv', 'created_at']
+
+    def retrieve(self, request, *args, **kwargs):
+        """Ficha de la empresa; queda registrada como CONSULTA en la bitácora."""
+        empresa = self.get_object()
+        datos = self.get_serializer(empresa).data
+        registrar_consulta(request, Empresa._meta.db_table, empresa.pk, "empresas",
+                           f"Consulta de la ficha de la empresa {empresa.codigo_bbv} - {empresa.nombre}.")
+        return Response(datos)
 
     # POST: Administrador y Analista (descarga y procesamiento del pipeline).
     @action(

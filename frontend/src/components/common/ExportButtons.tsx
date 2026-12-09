@@ -6,15 +6,20 @@ import type { ExportFormat } from '../../services/apiServices';
 interface ExportButtonsProps {
   /** Runs the export and resolves with the saved filename. */
   onExport: (formato: ExportFormat) => Promise<string>;
-  /** Disables both buttons (e.g. while the table is still loading). */
+  /** Disables every button (e.g. while the table is still loading). */
   disabled?: boolean;
+  /** Formatos a ofrecer, en orden. Por defecto CSV y Excel. */
+  formatos?: ExportFormat[];
   className?: string;
 }
 
 const FORMAT_LABELS: Record<ExportFormat, string> = {
   csv: 'CSV',
   excel: 'Excel',
+  pdf: 'PDF',
 };
+
+const FORMATOS_POR_DEFECTO: ExportFormat[] = ['csv', 'excel'];
 
 const Spinner: React.FC = () => (
   <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -39,10 +44,15 @@ const DownloadGlyph: React.FC = () => (
 );
 
 /**
- * CSV + Excel export pair. The caller owns the filters; this component only
+ * Export buttons (CSV y Excel por defecto; PDF opcional). The caller owns the filters; this component only
  * owns the per-format loading state and the success/error feedback.
  */
-const ExportButtons: React.FC<ExportButtonsProps> = ({ onExport, disabled = false, className = '' }) => {
+const ExportButtons: React.FC<ExportButtonsProps> = ({
+  onExport,
+  disabled = false,
+  formatos = FORMATOS_POR_DEFECTO,
+  className = '',
+}) => {
   const { notify } = useUIFeedback();
   const [running, setRunning] = useState<ExportFormat | null>(null);
 
@@ -63,7 +73,7 @@ const ExportButtons: React.FC<ExportButtonsProps> = ({ onExport, disabled = fals
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      {(['csv', 'excel'] as ExportFormat[]).map((formato) => (
+      {formatos.map((formato) => (
         <button
           key={formato}
           type="button"

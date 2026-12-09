@@ -252,3 +252,178 @@ class TestBackupPathResolution:
         archivo.write_text("[]", encoding="utf-8")
 
         assert resolve_backup_path(archivo.name) == archivo.resolve()
+
+
+# ──────────────────────────────────────────────────────────────
+# Respaldos personalizables, historial y restauración desde la API
+# ──────────────────────────────────────────────────────────────
+
+def _restaurar_url(nombre):
+    return "/api/backups/{}/restaurar/".format(quote(nombre, safe=""))
+
+
+@pytest.fixture
+def analista_client(db):
+    grupo, _ = Group.objects.get_or_create(name="Analista")
+    usuario = Usuario.objects.create_user(
+        username="analista_backup", email="analista_backup@example.com",
+        password=clave_segura(), nombre="Analista",
+    )
+    usuario.groups.add(grupo)
+    client = APIClient()
+    client.force_authenticate(user=usuario)
+    return client
+
+
+@pytest.fixture
+def sector(db):
+    from apps.financials.models import Empresa, SectorEmpresa
+
+    sector = SectorEmpresa.objects.create(nombre="Restaurable")
+    Empresa.objects.create(nombre="Empresa Restaurable", codigo_bbv="RST", sector=sector)
+    return sector
+
+
+@pytest.mark.django_db
+class TestRespaldosPersonalizables:
+
+    def test_parcial_solo_vuelca_los_modulos_elegidos(self, backups_dir, admin_client, sector):
+        respuesta = admin_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["empresas_sectores"]}, format="json",
+        )
+        assert respuesta.status_code == 201, respuesta.data
+        assert respuesta.data["tipo"] == "parcial"
+        assert respuesta.data["modulos"] == ["empresas_sectores"]
+        registros = json.loads((backups_dir / respuesta.data["nombre"]).read_text(encoding="utf-8"))
+        assert {r["model"] for r in registros} == {"financials.sectorempresa", "financials.empresa"}
+
+    def test_parcial_con_varios_modulos(self, backups_dir, admin_client, sector):
+        respuesta = admin_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["usuarios_roles", "bitacora"]}, format="json",
+        )
+        assert respuesta.status_code == 201
+        modelos = set(respuesta.data["tablas"])
+        assert "accounts.usuario" in modelos
+        assert "auth.group" in modelos
+        assert "audit.bitacorasistema" in modelos
+        assert not modelos & {"financials.empresa", "financials.sectorempresa"}
+
+    @pytest.mark.parametrize("cuerpo", [
+        {"tipo": "parcial"},
+        {"tipo": "parcial", "modulos": []},
+        {"tipo": "parcial", "modulos": ["inexistente"]},
+        {"tipo": "incremental"},
+    ])
+    def test_tipo_o_modulos_invalidos_responden_400(self, backups_dir, admin_client, cuerpo):
+        respuesta = admin_client.post(reverse("backups-list"), cuerpo, format="json")
+        assert respuesta.status_code == 400
+        assert list(backups_dir.glob("*.json")) == []
+
+    def test_historial_con_metadatos(self, backups_dir, admin_client, admin_user, sector):
+        admin_client.post(reverse("backups-list"), {"tipo": "parcial", "modulos": ["reportes"]}, format="json")
+        [item] = admin_client.get(reverse("backups-list")).data
+        assert item["tipo"] == "parcial"
+        assert item["modulos"] == ["reportes"]
+        assert item["usuario"] == admin_user.username
+        assert item["tamano_bytes"] > 0
+        assert {"nombre", "fecha", "tablas"} <= set(item)
+
+    def test_generar_y_descargar_quedan_en_la_bitacora(self, backups_dir, admin_client, admin_user):
+        from apps.audit.models import BitacoraSistema
+
+        creado = admin_client.post(reverse("backups-list")).data
+        admin_client.get(reverse("backups-download", kwargs={"nombre": creado["nombre"]}))
+        generado = BitacoraSistema.objects.get(accion="RESPALDO_GENERADO")
+        descargado = BitacoraSistema.objects.get(accion="RESPALDO_DESCARGADO")
+        for fila in (generado, descargado):
+            assert fila.usuario == admin_user
+            assert fila.rol == "Administrador"
+            assert fila.modulo == "respaldos"
+            assert fila.id_registro == creado["nombre"]
+        assert generado.valor_nuevo["tipo"] == "completo"
+
+    def test_no_administrador_recibe_403(self, backups_dir, analista_client, admin_client):
+        creado = admin_client.post(reverse("backups-list")).data
+        assert analista_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["reportes"]}, format="json",
+        ).status_code == 403
+        assert analista_client.post(
+            _restaurar_url(creado["nombre"]), {"confirmacion": creado["nombre"]}, format="json",
+        ).status_code == 403
+
+
+@pytest.mark.django_db
+class TestRestauracionApi:
+
+    def test_confirmacion_incorrecta_no_restaura_ni_respalda(self, backups_dir, admin_client, sector):
+        creado = admin_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["empresas_sectores"]}, format="json",
+        ).data
+        for confirmacion in (None, "", "otro.json", creado["nombre"].upper()):
+            respuesta = admin_client.post(
+                _restaurar_url(creado["nombre"]), {"confirmacion": confirmacion}, format="json",
+            )
+            assert respuesta.status_code == 400
+        assert list(backups_dir.glob("backup_seguridad_*.json")) == []
+
+    def test_restaura_y_genera_antes_el_respaldo_de_seguridad(self, backups_dir, admin_client, sector):
+        from apps.audit.models import BitacoraSistema
+        from apps.financials.models import Empresa, SectorEmpresa
+
+        creado = admin_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["empresas_sectores"]}, format="json",
+        ).data
+        Empresa.objects.filter(codigo_bbv="RST").delete()
+        SectorEmpresa.objects.filter(pk=sector.pk).delete()
+
+        respuesta = admin_client.post(
+            _restaurar_url(creado["nombre"]), {"confirmacion": creado["nombre"]}, format="json",
+        )
+
+        assert respuesta.status_code == 200, respuesta.data
+        seguridad = respuesta.data["respaldo_seguridad"]
+        assert seguridad.startswith("backup_seguridad_")
+        assert (backups_dir / seguridad).is_file()
+        # El respaldo de seguridad es completo y se tomó antes de restaurar (sin la empresa).
+        modelos = {r["model"] for r in json.loads((backups_dir / seguridad).read_text(encoding="utf-8"))}
+        assert "accounts.usuario" in modelos
+        assert Empresa.objects.filter(codigo_bbv="RST").exists()
+        assert SectorEmpresa.objects.filter(pk=sector.pk).exists()
+        fila = BitacoraSistema.objects.get(accion="RESPALDO_RESTAURADO")
+        assert fila.valor_nuevo["respaldo_seguridad"] == seguridad
+        assert fila.id_registro == creado["nombre"]
+
+    def test_la_bitacora_no_se_restaura(self, backups_dir, admin_client, sector):
+        from apps.audit.models import BitacoraSistema
+
+        creado = admin_client.post(
+            reverse("backups-list"), {"tipo": "parcial", "modulos": ["bitacora", "empresas_sectores"]},
+            format="json",
+        ).data
+        registros = json.loads((backups_dir / creado["nombre"]).read_text(encoding="utf-8"))
+        respaldadas = [r for r in registros if r["model"] == "audit.bitacorasistema"]
+        assert respaldadas
+        # Se "altera" la copia: si la restauración la cargara, reescribiría la fila original.
+        for registro in respaldadas:
+            registro["fields"]["descripcion"] = "ALTERADA"
+        (backups_dir / creado["nombre"]).write_text(json.dumps(registros), encoding="utf-8")
+
+        respuesta = admin_client.post(
+            _restaurar_url(creado["nombre"]), {"confirmacion": creado["nombre"]}, format="json",
+        )
+
+        assert respuesta.status_code == 200, respuesta.data
+        assert respuesta.data["excluidos_bitacora"] == len(respaldadas)
+        assert not BitacoraSistema.objects.filter(descripcion="ALTERADA").exists()
+
+    def test_restaurar_rechaza_path_traversal(self, backups_dir, admin_client, tmp_path):
+        (tmp_path / "secreto.json").write_text("[]", encoding="utf-8")
+        respuesta = admin_client.post(
+            _restaurar_url("../secreto.json"), {"confirmacion": "secreto.json"}, format="json",
+        )
+        assert respuesta.status_code == 400
+
+    def test_restaurar_inexistente_responde_404(self, backups_dir, admin_client):
+        nombre = "backup_19000101_000000.json"
+        respuesta = admin_client.post(_restaurar_url(nombre), {"confirmacion": nombre}, format="json")
+        assert respuesta.status_code == 404

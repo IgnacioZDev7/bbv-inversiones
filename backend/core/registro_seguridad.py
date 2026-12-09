@@ -2,7 +2,9 @@
 
 - Login correcto y fallido: señales user_logged_in y user_login_failed de Django
   (las mismas que alimentan la bitácora de auditoría).
-- Accesos denegados (401/403) de la API: manejador de excepciones de DRF.
+- Accesos denegados (401/403) de la API: manejador de excepciones de DRF, que
+  además deja una fila ACCESO_DENEGADO en la bitácora de auditoría (método,
+  ruta sin query string y código; nunca las cabeceras).
 
 Nunca se registran contraseñas ni tokens.
 """
@@ -36,12 +38,51 @@ def al_fallar_inicio_de_sesion(sender, credentials, request=None, **kwargs):
     )
 
 
+# Prefijo de ruta de la API -> módulo de la bitácora (el primero que coincide).
+MODULOS_POR_RUTA = (
+    ("/api/auth/", "autenticacion"),
+    ("/api/accounts/", "usuarios"),
+    ("/api/usuarios/", "usuarios"),
+    ("/api/empresas/", "empresas"),
+    ("/api/sectores/", "empresas"),
+    ("/api/proyeccion/", "proyeccion"),
+    ("/api/indicadores/", "indicadores"),
+    ("/api/reports/export/", "exportacion"),
+    ("/api/auditoria/exportar/", "exportacion"),
+    ("/api/reportes/", "reportes"),
+    ("/api/backups/", "respaldos"),
+    ("/api/auditoria/", "bitacora"),
+)
+
+
+def modulo_de_ruta(ruta):
+    ruta = ruta or ""
+    return next((modulo for prefijo, modulo in MODULOS_POR_RUTA if ruta.startswith(prefijo)), "sistema")
+
+
+def _registrar_acceso_denegado(peticion, codigo, usuario):
+    from apps.audit.registro import registrar_evento
+
+    ruta = getattr(peticion, "path", "") or ""
+    metodo = getattr(peticion, "method", "-")
+    registrar_evento(
+        "ACCESO_DENEGADO", "api", "",
+        nuevo={"codigo": codigo, "metodo": metodo, "ruta": ruta},
+        descripcion=f"Acceso denegado ({codigo}) a {metodo} {ruta}.",
+        usuario=usuario if getattr(usuario, "is_authenticated", False) else None,
+        peticion=peticion,
+        modulo=modulo_de_ruta(ruta),
+    )
+
+
 def manejador_excepciones(exc, context):
-    """El de DRF, más una línea en el log ante 401 y 403."""
+    """El de DRF, más una línea en el log y una fila en la bitácora ante 401 y 403."""
     respuesta = exception_handler(exc, context)
     if respuesta is not None and respuesta.status_code in (401, 403):
         peticion = context.get("request")
         usuario = getattr(peticion, "user", None)
+        if peticion is not None:
+            _registrar_acceso_denegado(peticion, respuesta.status_code, usuario)
         logger.warning(
             "Acceso denegado %s: %s %s usuario=%s ip=%s",
             respuesta.status_code,

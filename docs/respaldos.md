@@ -2,40 +2,90 @@
 
 Los respaldos son archivos JSON generados con `dumpdata` (sin `contenttypes` ni
 `auth.permission`, que las migraciones vuelven a crear). Solo el rol
-Administrador puede generarlos, listarlos y descargarlos.
+Administrador puede generarlos, listarlos, descargarlos y restaurarlos.
 
-## Generar y descargar desde la interfaz
+## Generar desde la interfaz: completo o parcial
 
 1. Iniciar sesión como Administrador y abrir **Administración → Respaldos**
    (`/admin/backups`).
-2. Pulsar **Generar respaldo**. El backend (`POST /api/backups/`) escribe
-   `backup_AAAAMMDD_HHMMSS.json` en `scripts/backups/` (o en `BACKUPS_DIR`) y
-   registra la ejecución en la bitácora de tareas.
-3. En la tabla, pulsar **Descargar** en la fila del respaldo
-   (`GET /api/backups/<nombre>/download/`). El archivo se guarda con su nombre
-   original.
+2. Elegir el tipo:
+   - **Completo**: toda la base (como `backup_db`). Archivo
+     `backup_AAAAMMDD_HHMMSS.json`.
+   - **Parcial**: solo los módulos marcados. Archivo
+     `backup_parcial_AAAAMMDD_HHMMSS.json`.
+3. Pulsar **Generar respaldo** (`POST /api/backups/` con
+   `{"tipo": "completo" | "parcial", "modulos": [...]}`).
 
-Desde la consola se obtiene lo mismo con:
+Módulos del respaldo parcial (modelos que se vuelcan con `dumpdata`):
+
+| Módulo              | Modelos                                                                  |
+| ------------------- | ------------------------------------------------------------------------ |
+| `usuarios_roles`    | `accounts.Genero`, `auth.Group`, `accounts.Usuario`, `accounts.PerfilUsuario`, `accounts.Direccion` |
+| `empresas_sectores` | `financials.SectorEmpresa`, `financials.Empresa`                         |
+| `reportes`          | `financials.ReporteFinanciero`, `financials.CuentaReporte`               |
+| `indicadores`       | `analytics.CatalogoIndicador`, `analytics.IndicadorFinanciero`, `analytics.ValorIndicador` |
+| `bitacora`          | `audit.BitacoraSistema` (solo como archivo; ver "Restaurar")            |
+
+Un respaldo parcial no es autosuficiente: por ejemplo, `reportes` sin
+`empresas_sectores` solo se puede restaurar sobre una base donde ya existan
+esas empresas.
+
+## Historial
+
+`GET /api/backups/` devuelve, del más reciente al más antiguo: nombre, fecha,
+usuario, tipo, módulos, tablas (modelos incluidos), tamaño y motivo. Los
+metadatos se guardan en `metadatos/<respaldo>.meta.json` dentro de la carpeta
+de respaldos (sin tablas nuevas en la base). Los respaldos anteriores a este
+cambio no tienen metadatos y se muestran como completos.
+
+## Descargar
+
+En la tabla, **Descargar** (`GET /api/backups/<nombre>/download/`). El archivo
+se guarda con su nombre original. Solo se sirven archivos `.json` que estén
+directamente en la carpeta de respaldos (sin rutas absolutas ni `..`).
+
+## Restaurar desde la interfaz
+
+1. En la fila del respaldo, **Restaurar**.
+2. Primera confirmación: un diálogo advierte que se sobrescribirán los datos.
+3. Segunda confirmación: escribir exactamente el nombre del archivo.
+4. El backend (`POST /api/backups/<nombre>/restaurar/` con
+   `{"confirmacion": "<nombre del archivo>"}`):
+   - rechaza la petición (400) si la confirmación no coincide;
+   - genera **antes** un respaldo completo de seguridad
+     (`backup_seguridad_AAAAMMDD_HHMMSS.json`) y devuelve su nombre;
+   - carga el archivo con `loaddata` (la misma lógica que `restore_db`).
+
+**La bitácora de auditoría nunca se restaura.** Es de solo inserción, y
+`loaddata` sobrescribiría por clave primaria las filas existentes (reescribiría
+la historia). Las filas de `audit.BitacoraSistema` del archivo se descartan y la
+respuesta indica cuántas (`excluidos_bitacora`). El módulo `bitacora` sirve para
+archivar o entregar una copia de la bitácora, no para volver a cargarla.
+
+## Bitácora
+
+Cada operación queda en la bitácora de auditoría (módulo `respaldos`):
+`RESPALDO_GENERADO` (incluye el respaldo de seguridad previo a una
+restauración y los generados con `backup_db`), `RESPALDO_DESCARGADO` y
+`RESPALDO_RESTAURADO` (con el nombre del respaldo de seguridad).
+
+## Desde la consola
 
 ```bash
 python manage.py backup_db                      # archivo con fecha en scripts/backups/
 python manage.py backup_db --output ruta.json   # destino explícito
-```
-
-## Restaurar
-
-```bash
 python manage.py restore_db <archivo> [--force]
 ```
 
-- `<archivo>`: ruta del JSON. Se valida que exista y que sea JSON válido antes
-  de tocar la base.
-- Sin `--force`, el comando pide escribir `si` para confirmar; con `--force`
-  restaura sin preguntar (útil en scripts).
+- `restore_db` valida que el archivo exista y sea JSON antes de tocar la base.
+  Sin `--force` pide escribir `si` para confirmar.
 - Usa `loaddata`: inserta o sobrescribe los registros del archivo por clave
   primaria, pero **no borra** los registros que no estén en el respaldo. Para
   volver exactamente al estado del respaldo, restaurar sobre una base vacía y
   migrada (`python manage.py migrate` primero).
+- Igual que desde la interfaz, descarta las filas de la bitácora de auditoría.
+  A diferencia de la interfaz, no genera un respaldo de seguridad previo:
+  conviene correr `backup_db` antes.
 
 ## En la nube: el disco es efímero
 

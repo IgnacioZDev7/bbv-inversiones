@@ -105,7 +105,7 @@ const FinancialReports: React.FC = () => {
             {isLoading ? 'Cargando\u2026' : `${totalCount} reporte${totalCount !== 1 ? 's' : ''} encontrado${totalCount !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <ExportButtons onExport={handleExport} disabled={isLoading} />
+        <ExportButtons onExport={handleExport} disabled={isLoading} formatos={['pdf', 'excel', 'csv']} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">

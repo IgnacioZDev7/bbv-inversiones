@@ -54,10 +54,15 @@ class Command(BaseCommand):
                 raise CommandError("Restauracion cancelada. Use --force para omitir la confirmacion.")
 
         try:
-            restore_backup(archivo)
+            resultado = restore_backup(archivo)
         except BackupFileError as exc:
             raise CommandError(str(exc))
         except Exception as exc:
             raise CommandError(f"No se pudo restaurar el respaldo: {exc}")
 
         self.stdout.write(self.style.SUCCESS(f"Base de datos restaurada desde: {archivo}"))
+        self.stdout.write(f"Objetos restaurados: {resultado['restaurados']}")
+        if resultado["excluidos_bitacora"]:
+            self.stdout.write(
+                f"Filas de la bitacora omitidas (la bitacora no se restaura): {resultado['excluidos_bitacora']}"
+            )

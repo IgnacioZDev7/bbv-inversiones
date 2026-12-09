@@ -1,11 +1,13 @@
 """
-CSV / Excel export endpoints.
+CSV / Excel / PDF export endpoints.
 
 Two exports are exposed:
-  * ReporteExportView       -> ReporteFinanciero rows, honouring the same
-                               filters as ReporteFinancieroViewSet
+  * ReporteExportView       -> ReporteFinanciero rows (CSV, Excel o PDF con
+                               el formato común de api.exportacion), honouring
+                               the same filters as ReporteFinancieroViewSet
                                (empresa, sector, gestion, trimestre,
-                               estado_procesamiento).
+                               estado_procesamiento). Cada exportación queda
+                               en la bitácora (EXPORTACION).
   * DashboardExportView     -> the aggregated dashboard summary, reusing
                                api.views.dashboard.build_dashboard_payload().
 
@@ -23,8 +25,10 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from api.exportacion import DocumentoExportacion, normalizar_formato, respuesta_exportacion, usuario_exportador
 from api.views.dashboard import build_dashboard_payload
-from apps.financials.models import ReporteFinanciero
+from apps.audit.registro import registrar_exportacion
+from apps.financials.models import Empresa, ReporteFinanciero, SectorEmpresa
 from core.permissions import ADMINISTRADOR, tiene_rol
 
 CSV_CONTENT_TYPE = "text/csv; charset=utf-8"
@@ -259,29 +263,63 @@ def dashboard_sheets(payload):
     ]
 
 
+def filtros_legibles(query_params):
+    """Filtros aplicados a la exportación de reportes, con nombres legibles."""
+    filtros = {}
+    empresa = query_params.get("empresa")
+    if empresa:
+        nombre = Empresa.objects.filter(pk=empresa).values_list("nombre", flat=True).first()
+        filtros["Empresa"] = nombre or empresa
+    sector = query_params.get("sector")
+    if sector:
+        nombre = SectorEmpresa.objects.filter(pk=sector).values_list("nombre", flat=True).first()
+        filtros["Sector"] = nombre or sector
+    if query_params.get("gestion"):
+        filtros["Gestión"] = query_params.get("gestion")
+    if query_params.get("trimestre"):
+        filtros["Trimestre"] = query_params.get("trimestre")
+    estado = query_params.get("estado_procesamiento") or query_params.get("estado")
+    if estado:
+        filtros["Estado"] = estado
+    return filtros
+
+
 class ReporteExportView(APIView):
-    """Export ReporteFinanciero rows as CSV or Excel."""
+    """Export ReporteFinanciero rows as CSV, Excel or PDF."""
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request, format=None):
-        formato = _formato(request)
-
-        if formato not in FORMATOS_CSV | FORMATOS_EXCEL:
-            return _formato_no_soportado()
+        formato = normalizar_formato(request.query_params.get("formato"))
+        if formato is None:
+            return Response(
+                {"error": "Formato no soportado. Use 'csv', 'excel' o 'pdf'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             queryset = build_reporte_queryset(request.query_params)
-        except ExportFilterError as exc:
-            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            filtros = filtros_legibles(request.query_params)
+        except (ExportFilterError, ValueError) as exc:
+            mensaje = str(exc) if isinstance(exc, ExportFilterError) else "Filtro inválido."
+            return Response({"error": mensaje}, status=status.HTTP_400_BAD_REQUEST)
 
         rows = list(reporte_rows(queryset))
-        base = f"reportes_financieros_{_timestamp()}"
-
-        if formato in FORMATOS_CSV:
-            return _csv_response(f"{base}.csv", rows)
-
-        return _excel_response(f"{base}.xlsx", [("Reportes", rows)])
+        documento = DocumentoExportacion(
+            titulo="Reportes financieros",
+            nombre_base="reportes_financieros",
+            columnas=rows[0],
+            filas=rows[1:],
+            usuario=usuario_exportador(request.user),
+            filtros=filtros,
+            titulo_hoja="Reportes",
+        )
+        respuesta = respuesta_exportacion(documento, formato)
+        registrar_exportacion(
+            request, ReporteFinanciero._meta.db_table, formato, filtros, documento.total,
+            f"Exportación de reportes financieros en {formato.upper()} ({documento.total} registros).",
+        )
+        return respuesta
 
 
 class DashboardExportView(APIView):
@@ -299,6 +337,10 @@ class DashboardExportView(APIView):
             build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR))
         )
         base = f"resumen_dashboard_{_timestamp()}"
+        registrar_exportacion(
+            request, "dashboard", "excel" if formato in FORMATOS_EXCEL else "csv", {}, None,
+            "Exportación del resumen del dashboard.",
+        )
 
         if formato in FORMATOS_EXCEL:
             return _excel_response(f"{base}.xlsx", sheets)

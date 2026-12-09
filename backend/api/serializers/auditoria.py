@@ -8,6 +8,7 @@ class BitacoraListaSerializer(serializers.ModelSerializer):
 
     accion_display = serializers.CharField(source="get_accion_display", read_only=True)
     origen_display = serializers.CharField(source="get_origen_display", read_only=True)
+    modulo_display = serializers.CharField(source="get_modulo_display", read_only=True)
 
     class Meta:
         model = BitacoraSistema
@@ -16,8 +17,11 @@ class BitacoraListaSerializer(serializers.ModelSerializer):
             "fecha",
             "usuario",
             "usuario_nombre",
+            "rol",
             "accion",
             "accion_display",
+            "modulo",
+            "modulo_display",
             "tabla",
             "id_registro",
             "origen",

@@ -12,6 +12,12 @@ export const COLOR_ACCION: Record<AccionBitacora, ColorInsignia> = {
   CAMBIO_ROL: 'primary',
   CAMBIO_CONTRASENA: 'primary',
   PROCESO: 'dark',
+  CONSULTA: 'light',
+  EXPORTACION: 'info',
+  RESPALDO_GENERADO: 'success',
+  RESPALDO_DESCARGADO: 'info',
+  RESPALDO_RESTAURADO: 'warning',
+  ACCESO_DENEGADO: 'error',
 };
 
 /** Nombre a mostrar del autor: el sistema cuando no hay usuario. */

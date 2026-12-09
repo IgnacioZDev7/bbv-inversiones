@@ -45,6 +45,8 @@ function Contenido({ detalle }: { detalle: Detalle }) {
           <time dateTime={detalle.fecha}>{formatoFechaHora(detalle.fecha, { conSegundos: true })}</time>
         </Dato>
         <Dato etiqueta="Usuario">{nombreAutor(detalle.usuario_nombre, detalle.usuario)}</Dato>
+        <Dato etiqueta="Rol">{detalle.rol || '—'}</Dato>
+        <Dato etiqueta="Módulo">{detalle.modulo_display}</Dato>
         <Dato etiqueta="Acción">
           <Badge size="sm" color={COLOR_ACCION[detalle.accion] ?? 'light'}>{detalle.accion_display}</Badge>
         </Dato>

@@ -15,6 +15,7 @@ from api.serializers.analytics import (
     RecomendacionSerializer
 )
 from apps.financials.models import ReporteFinanciero
+from apps.audit.registro import registrar_consulta
 from core.permissions import CanManageData
 
 class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
@@ -46,6 +47,8 @@ class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
             return Response({"mensaje": "No hay indicadores para esta empresa"}, status=404)
         
         serializer = self.get_serializer(latest)
+        registrar_consulta(request, IndicadorFinanciero._meta.db_table, empresa_id, "indicadores",
+                           f"Consulta del resumen de indicadores de la empresa {empresa_id}.")
         return Response(serializer.data)
 
     @action(detail=False, methods=['get'])
@@ -59,6 +62,8 @@ class IndicadorViewSet(viewsets.ReadOnlyModelViewSet):
         
         queryset = self.get_queryset().filter(reporte__empresa_id=empresa_id).order_by('reporte__gestion', 'reporte__trimestre')
         serializer = self.get_serializer(queryset, many=True)
+        registrar_consulta(request, IndicadorFinanciero._meta.db_table, empresa_id, "indicadores",
+                           f"Consulta del histórico de indicadores de la empresa {empresa_id}.")
         return Response(serializer.data)
 
     # Recalcular es una operación del pipeline: Administrador y Analista.

@@ -12,6 +12,7 @@ from rest_framework.views import APIView
 from api.serializers.proyeccion import VersionModeloProyeccionSerializer
 from apps.analytics import proyeccion as servicio
 from apps.analytics.models import VersionModeloProyeccion
+from apps.audit.registro import registrar_consulta
 from apps.financials.models import Empresa, SectorEmpresa
 from core.permissions import IsAdministrador
 
@@ -42,6 +43,8 @@ class ProyeccionEmpresaView(_VistaVersionActiva):
         respuesta = servicio.respuesta_empresa(version, empresa)
         if respuesta is None:
             return _error(f"La empresa {empresa.codigo_bbv} no forma parte del modelo de proyección activo.")
+        registrar_consulta(request, Empresa._meta.db_table, empresa.pk, "proyeccion",
+                           f"Consulta de la proyección de la empresa {empresa.codigo_bbv}.")
         return Response(respuesta)
 
 
@@ -55,7 +58,10 @@ class ProyeccionSectorView(_VistaVersionActiva):
         sector = SectorEmpresa.objects.filter(pk=id_sector).first()
         if sector is None:
             return _error(f"No existe el sector {id_sector}.")
-        return Response(servicio.respuesta_sector(version, sector))
+        respuesta = servicio.respuesta_sector(version, sector)
+        registrar_consulta(request, SectorEmpresa._meta.db_table, sector.pk, "proyeccion",
+                           f"Consulta de la proyección del sector {sector.nombre}.")
+        return Response(respuesta)
 
 
 class ValidacionProyeccionView(_VistaVersionActiva):

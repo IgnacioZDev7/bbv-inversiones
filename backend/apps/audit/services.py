@@ -5,13 +5,19 @@ Shared by the `backup_db` / `restore_db` management commands and by the
 admin-only REST endpoints, so both paths produce identical files and identical
 `EjecucionTarea` bookkeeping.
 
+Respaldos completos o parciales (por módulos), metadatos en
+"metadatos/<respaldo>.meta.json" y restauración con respaldo de seguridad previo. La
+bitácora de auditoría nunca se restaura (es inmutable).
+
 Every backup run is recorded against the `TareaProgramada` row named
 BACKUP_TASK_NAME, which turns the previously unused scheduling schema into the
 real audit trail for this job.
 """
 import io
 import json
+import logging
 import os
+import tempfile
 from pathlib import Path
 
 from django.conf import settings
@@ -19,6 +25,8 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from apps.audit.models import EjecucionTarea, TareaProgramada
+
+logger = logging.getLogger(__name__)
 
 # Scheduled task identity used to group every backup execution.
 BACKUP_TASK_NAME = "Respaldo de base de datos"
@@ -40,6 +48,42 @@ BACKUP_FILENAME_PREFIX = "backup_"
 BACKUP_FILENAME_SUFFIX = ".json"
 BACKUP_TIMESTAMP_FORMAT = "%Y%m%d_%H%M%S"
 
+# Metadatos de cada respaldo: "<carpeta de respaldos>/metadatos/<respaldo>.meta.json".
+# En una subcarpeta para que los listados de *.json solo vean respaldos.
+CARPETA_METADATOS = "metadatos"
+SUFIJO_METADATOS = ".meta.json"
+
+TIPO_COMPLETO = "completo"
+TIPO_PARCIAL = "parcial"
+TIPOS_RESPALDO = (TIPO_COMPLETO, TIPO_PARCIAL)
+
+# Módulos de un respaldo parcial -> modelos (app_label.Modelo) que se vuelcan.
+MODULOS_RESPALDO = {
+    "usuarios_roles": [
+        "accounts.Genero",
+        "auth.Group",
+        "accounts.Usuario",
+        "accounts.PerfilUsuario",
+        "accounts.Direccion",
+    ],
+    "empresas_sectores": ["financials.SectorEmpresa", "financials.Empresa"],
+    "reportes": ["financials.ReporteFinanciero", "financials.CuentaReporte"],
+    "indicadores": [
+        "analytics.CatalogoIndicador",
+        "analytics.IndicadorFinanciero",
+        "analytics.ValorIndicador",
+    ],
+    "bitacora": ["audit.BitacoraSistema"],
+}
+
+# La bitácora es de solo inserción: loaddata (save_base con raw=True) haría
+# UPDATE sobre las filas existentes con el mismo id y reescribiría la historia.
+# Por eso nunca se restaura; el respaldo de la bitácora sirve como archivo.
+MODELOS_NO_RESTAURABLES = {"audit.bitacorasistema"}
+
+PREFIJO_PARCIAL = "backup_parcial_"
+PREFIJO_SEGURIDAD = "backup_seguridad_"
+
 
 class BackupPathError(Exception):
     """Raised when a requested backup path escapes the backups directory."""
@@ -47,6 +91,14 @@ class BackupPathError(Exception):
 
 class BackupFileError(Exception):
     """Raised when a backup file is missing or is not valid JSON."""
+
+
+class RespaldoInvalidoError(Exception):
+    """Tipo o módulos de respaldo no válidos."""
+
+
+class ConfirmacionRestauracionError(Exception):
+    """La confirmación escrita no coincide con el nombre del respaldo."""
 
 
 def get_backups_dir():
@@ -57,11 +109,61 @@ def get_backups_dir():
     return directory
 
 
-def build_backup_filename(moment=None):
+def build_backup_filename(moment=None, prefijo=BACKUP_FILENAME_PREFIX):
     """Return a timestamped backup filename such as `backup_20260907_143000.json`."""
     moment = moment or timezone.localtime()
     stamp = moment.strftime(BACKUP_TIMESTAMP_FORMAT)
-    return f"{BACKUP_FILENAME_PREFIX}{stamp}{BACKUP_FILENAME_SUFFIX}"
+    return f"{prefijo}{stamp}{BACKUP_FILENAME_SUFFIX}"
+
+
+def _destino_libre(directorio, nombre):
+    """Agrega _1, _2... si ya existe un respaldo con ese nombre (mismo segundo)."""
+    destino = directorio / nombre
+    contador = 1
+    while destino.exists():
+        destino = directorio / f"{Path(nombre).stem}_{contador}{BACKUP_FILENAME_SUFFIX}"
+        contador += 1
+    return destino
+
+
+def validar_modulos(tipo, modulos):
+    """Normaliza (tipo, modulos). Lanza RespaldoInvalidoError si no son válidos."""
+    tipo = (tipo or TIPO_COMPLETO).strip().lower()
+    if tipo not in TIPOS_RESPALDO:
+        raise RespaldoInvalidoError("El tipo de respaldo debe ser 'completo' o 'parcial'.")
+    if tipo == TIPO_COMPLETO:
+        return tipo, []
+    if not isinstance(modulos, (list, tuple)) or not modulos:
+        raise RespaldoInvalidoError("Un respaldo parcial requiere al menos un módulo.")
+    desconocidos = [m for m in modulos if m not in MODULOS_RESPALDO]
+    if desconocidos:
+        raise RespaldoInvalidoError(
+            "Módulos no válidos: " + ", ".join(str(m) for m in desconocidos)
+            + ". Disponibles: " + ", ".join(MODULOS_RESPALDO) + "."
+        )
+    # Sin duplicados y en el orden canónico (respeta dependencias entre modelos).
+    return tipo, [m for m in MODULOS_RESPALDO if m in modulos]
+
+
+def modelos_de(modulos):
+    return [modelo for modulo in modulos for modelo in MODULOS_RESPALDO[modulo]]
+
+
+def ruta_metadatos(ruta_respaldo):
+    ruta = Path(ruta_respaldo)
+    return ruta.parent / CARPETA_METADATOS / (ruta.stem + SUFIJO_METADATOS)
+
+
+def leer_metadatos(ruta_respaldo):
+    ruta = ruta_metadatos(ruta_respaldo)
+    if not ruta.is_file():
+        return {}
+    try:
+        with ruta.open("r", encoding="utf-8") as handler:
+            datos = json.load(handler)
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return {}
 
 
 def get_backup_task():
@@ -77,19 +179,27 @@ def get_backup_task():
     return tarea
 
 
-def create_backup(output=None):
+def create_backup(output=None, tipo=TIPO_COMPLETO, modulos=None, usuario=None, motivo=""):
     """
-    Dump the whole database to a JSON file and record the run as an EjecucionTarea.
+    Dump the database (completo) or only the models of the chosen modules
+    (parcial) to a JSON file and record the run as an EjecucionTarea.
 
     `output` overrides the destination path; otherwise a timestamped file is
-    written inside the backups directory. Raises whatever `dumpdata` raises
-    after flagging the execution as failed.
+    written inside the backups directory. En metadatos/ se escribe
+    "<nombre>.meta.json" (fecha, usuario, tipo, módulos, tablas, tamaño) y se
+    registra RESPALDO_GENERADO en la bitácora. Raises whatever `dumpdata`
+    raises after flagging the execution as failed.
     """
+    from apps.audit.registro import registrar_evento
+
+    tipo, modulos = validar_modulos(tipo, modulos)
     if output:
         destino = Path(output).expanduser().resolve()
         destino.parent.mkdir(parents=True, exist_ok=True)
     else:
-        destino = get_backups_dir() / build_backup_filename()
+        prefijo = PREFIJO_SEGURIDAD if motivo else (PREFIJO_PARCIAL if tipo == TIPO_PARCIAL else BACKUP_FILENAME_PREFIX)
+        directorio = get_backups_dir()
+        destino = _destino_libre(directorio, build_backup_filename(prefijo=prefijo))
 
     ejecucion = EjecucionTarea.objects.create(
         tarea=get_backup_task(),
@@ -103,13 +213,16 @@ def create_backup(output=None):
         # extracted financial data. Capture the dump instead and write it
         # ourselves as explicit UTF-8.
         buffer = io.StringIO()
-        call_command(
-            "dumpdata",
-            exclude=list(EXCLUDED_MODELS),
-            natural_foreign=True,
-            stdout=buffer,
-            verbosity=0,
-        )
+        if tipo == TIPO_PARCIAL:
+            call_command("dumpdata", *modelos_de(modulos), natural_foreign=True, stdout=buffer, verbosity=0)
+        else:
+            call_command(
+                "dumpdata",
+                exclude=list(EXCLUDED_MODELS),
+                natural_foreign=True,
+                stdout=buffer,
+                verbosity=0,
+            )
 
         # Parsing here also validates the dump before it is stored.
         registros = json.loads(buffer.getvalue())
@@ -129,39 +242,78 @@ def create_backup(output=None):
         ejecucion.save(update_fields=["estado", "fecha_fin", "resultado"])
         raise
 
+    tablas = sorted({registro["model"] for registro in registros})
+    metadatos = {
+        "nombre": destino.name,
+        "fecha": timezone.localtime().isoformat(),
+        "usuario": usuario.get_username() if usuario is not None else "sistema",
+        "tipo": tipo,
+        "modulos": modulos,
+        "tablas": tablas,
+        "registros": len(registros),
+        "tamano_bytes": tamano,
+        "motivo": motivo,
+    }
+    try:
+        ruta_meta = ruta_metadatos(destino)
+        ruta_meta.parent.mkdir(parents=True, exist_ok=True)
+        with ruta_meta.open("w", encoding="utf-8") as handler:
+            json.dump(metadatos, handler, indent=2, ensure_ascii=False)
+    except OSError:
+        logger.exception("No se pudieron guardar los metadatos del respaldo %s", destino.name)
+
     ejecucion.estado = ESTADO_EXITOSO
     ejecucion.fecha_fin = timezone.now()
-    ejecucion.resultado = f"Respaldo generado: {destino.name} ({tamano} bytes)"
+    ejecucion.resultado = f"Respaldo {tipo} generado: {destino.name} ({tamano} bytes)"
     ejecucion.save(update_fields=["estado", "fecha_fin", "resultado"])
+
+    registrar_evento(
+        "RESPALDO_GENERADO", "respaldo", destino.name,
+        nuevo={"tipo": tipo, "modulos": modulos, "tablas": tablas, "tamano_bytes": tamano, "motivo": motivo},
+        descripcion=f"Respaldo {tipo} generado: {destino.name}." + (f" Motivo: {motivo}." if motivo else ""),
+        usuario=usuario,
+    )
 
     return {
         "nombre": destino.name,
         "ruta": str(destino),
         "tamano_bytes": tamano,
         "id_ejecucion": ejecucion.id_ejecucion,
+        "tipo": tipo,
+        "modulos": modulos,
+        "tablas": tablas,
     }
 
 
 def list_backups():
-    """Return the available backup files, newest first."""
+    """Return the available backup files (con sus metadatos), newest first."""
     directory = get_backups_dir()
     archivos = []
 
     for ruta in directory.glob(f"*{BACKUP_FILENAME_SUFFIX}"):
-        if not ruta.is_file():
+        if not ruta.is_file() or ruta.name.endswith(SUFIJO_METADATOS):
             continue
         estadisticas = ruta.stat()
+        creado = timezone.datetime.fromtimestamp(
+            estadisticas.st_mtime, tz=timezone.get_current_timezone()
+        ).isoformat()
+        meta = leer_metadatos(ruta)
         archivos.append(
             {
                 "nombre": ruta.name,
                 "tamano_bytes": estadisticas.st_size,
-                "created_at": timezone.datetime.fromtimestamp(
-                    estadisticas.st_mtime, tz=timezone.get_current_timezone()
-                ).isoformat(),
+                "created_at": creado,
+                "fecha": meta.get("fecha") or creado,
+                "usuario": meta.get("usuario", ""),
+                # Los respaldos anteriores a los metadatos eran siempre completos.
+                "tipo": meta.get("tipo", TIPO_COMPLETO),
+                "modulos": meta.get("modulos", []),
+                "tablas": meta.get("tablas", []),
+                "motivo": meta.get("motivo", ""),
             }
         )
 
-    return sorted(archivos, key=lambda item: item["nombre"], reverse=True)
+    return sorted(archivos, key=lambda item: (item["fecha"], item["nombre"]), reverse=True)
 
 
 def resolve_backup_path(nombre):
@@ -180,7 +332,7 @@ def resolve_backup_path(nombre):
     if candidato.parent != base:
         raise BackupPathError("Ruta de respaldo no permitida.")
 
-    if candidato.suffix.lower() != BACKUP_FILENAME_SUFFIX:
+    if candidato.suffix.lower() != BACKUP_FILENAME_SUFFIX or candidato.name.endswith(SUFIJO_METADATOS):
         raise BackupPathError("Solo se pueden descargar respaldos en formato JSON.")
 
     if not candidato.is_file():
@@ -206,7 +358,68 @@ def validate_backup_file(ruta):
 
 
 def restore_backup(ruta):
-    """Load a validated backup file into the database."""
+    """
+    Load a validated backup file into the database.
+
+    Las filas de la bitácora (MODELOS_NO_RESTAURABLES) se descartan antes de
+    `loaddata`: la bitácora es inmutable y no se reescribe. Devuelve un dict
+    con el archivo, los objetos restaurados y los descartados.
+    """
     archivo = validate_backup_file(ruta)
-    call_command("loaddata", str(archivo), verbosity=0)
-    return archivo
+    with archivo.open("r", encoding="utf-8") as handler:
+        registros = json.load(handler)
+    if not isinstance(registros, list):
+        raise BackupFileError(f"El archivo '{archivo}' no tiene el formato de un respaldo.")
+
+    restaurables = [r for r in registros if str(r.get("model", "")).lower() not in MODELOS_NO_RESTAURABLES]
+    excluidos = len(registros) - len(restaurables)
+
+    # loaddata necesita una ruta con extensión de fixture.
+    descriptor, temporal = tempfile.mkstemp(suffix=BACKUP_FILENAME_SUFFIX)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handler:
+            json.dump(restaurables, handler, ensure_ascii=False)
+        if restaurables:
+            call_command("loaddata", temporal, verbosity=0)
+    finally:
+        os.unlink(temporal)
+
+    return {"archivo": archivo, "restaurados": len(restaurables), "excluidos_bitacora": excluidos}
+
+
+def restaurar_respaldo(nombre, confirmacion, usuario=None):
+    """
+    Restauración desde la interfaz: exige que `confirmacion` sea exactamente el
+    nombre del archivo, genera antes un respaldo completo de seguridad y
+    registra RESPALDO_RESTAURADO en la bitácora.
+    """
+    from apps.audit.registro import registrar_evento
+
+    ruta = resolve_backup_path(nombre)
+    if (confirmacion or "").strip() != ruta.name:
+        raise ConfirmacionRestauracionError(
+            "La confirmación no coincide: escriba exactamente el nombre del archivo de respaldo."
+        )
+    validate_backup_file(ruta)
+
+    seguridad = create_backup(usuario=usuario, motivo=f"seguridad previa a restaurar {ruta.name}")
+    resultado = restore_backup(ruta)
+
+    registrar_evento(
+        "RESPALDO_RESTAURADO", "respaldo", ruta.name,
+        nuevo={
+            "respaldo_seguridad": seguridad["nombre"],
+            "restaurados": resultado["restaurados"],
+            "excluidos_bitacora": resultado["excluidos_bitacora"],
+        },
+        descripcion=(
+            f"Restauración desde {ruta.name}. Respaldo de seguridad previo: {seguridad['nombre']}."
+        ),
+        usuario=usuario,
+    )
+    return {
+        "nombre": ruta.name,
+        "respaldo_seguridad": seguridad["nombre"],
+        "restaurados": resultado["restaurados"],
+        "excluidos_bitacora": resultado["excluidos_bitacora"],
+    }

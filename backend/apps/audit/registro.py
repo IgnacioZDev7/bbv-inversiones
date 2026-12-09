@@ -23,6 +23,55 @@ LIMITE_CARACTERES_VALOR = 4000
 MAXIMO_CLAVES_EN_RESUMEN = 50
 LARGO_MAXIMO_DESCRIPCION = 2000
 
+# Rol principal: el primero de esta lista al que pertenece el usuario.
+ROLES_POR_PRIORIDAD = ("Administrador", "Analista", "Auditor", "Inversionista")
+
+# Módulo por acción (tiene prioridad) y por tabla afectada.
+MODULO_POR_ACCION = {
+    "LOGIN": "autenticacion",
+    "LOGIN_FALLIDO": "autenticacion",
+    "LOGOUT": "autenticacion",
+    "CAMBIO_CONTRASENA": "autenticacion",
+    "CAMBIO_ROL": "usuarios",
+    "EXPORTACION": "exportacion",
+    "RESPALDO_GENERADO": "respaldos",
+    "RESPALDO_DESCARGADO": "respaldos",
+    "RESPALDO_RESTAURADO": "respaldos",
+}
+MODULO_POR_TABLA = {
+    "usuario": "usuarios",
+    "genero": "usuarios",
+    "direccion": "usuarios",
+    "perfil_usuario": "usuarios",
+    "auth_group": "usuarios",
+    "sesion_usuario": "usuarios",
+    "empresa": "empresas",
+    "sector_empresa": "empresas",
+    "reporte_financiero": "reportes",
+    "cuenta_reporte": "reportes",
+    "proceso_carga": "reportes",
+    "archivo_procesado": "reportes",
+    "catalogo_indicador": "indicadores",
+    "indicador_financiero": "indicadores",
+    "valor_indicador": "indicadores",
+    "version_modelo_proyeccion": "proyeccion",
+    "bitacora_sistema": "bitacora",
+}
+MODULO_POR_DEFECTO = "sistema"
+
+
+def rol_principal(usuario):
+    """Rol de mayor jerarquía del usuario, o "" si no tiene ninguno."""
+    if usuario is None or not getattr(usuario, "pk", None):
+        return ""
+    grupos = set(usuario.groups.values_list("name", flat=True))
+    return next((rol for rol in ROLES_POR_PRIORIDAD if rol in grupos), "")
+
+
+def modulo_de(accion, tabla):
+    """Módulo funcional de un evento según su acción o la tabla afectada."""
+    return MODULO_POR_ACCION.get(accion) or MODULO_POR_TABLA.get(tabla) or MODULO_POR_DEFECTO
+
 
 def serializar_valor(valor):
     """Convierte un valor de modelo en algo que se puede guardar en un JSONField."""
@@ -75,7 +124,7 @@ def _resolver_usuario(usuario):
 
 
 def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, descripcion="",
-                     usuario=None, peticion=None, origen=None, usuario_eliminado=None):
+                     usuario=None, peticion=None, origen=None, usuario_eliminado=None, modulo=None):
     """Inserta una fila en la bitácora. Devuelve la fila, o None si falló.
 
     `usuario`, `peticion` y `origen` reemplazan a los del contexto vigente. Un
@@ -85,6 +134,9 @@ def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, d
     `usuario_eliminado`: id de un usuario cuya fila se acaba de borrar. Si es el
     actor, la fila queda sin FK (apuntaría a una fila inexistente) y conserva
     su nombre en usuario_nombre.
+
+    `modulo`: si no se indica, se deduce de la acción y la tabla (modulo_de).
+    El rol se toma de los grupos del usuario en ese momento.
     """
     from apps.audit.models import BitacoraSistema
 
@@ -105,7 +157,9 @@ def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, d
             return BitacoraSistema.objects.create(
                 usuario=None if actor_eliminado else actor,
                 usuario_nombre=actor.get_username() if actor is not None else "",
+                rol="" if actor_eliminado else rol_principal(actor),
                 accion=accion,
+                modulo=modulo or modulo_de(accion, tabla),
                 tabla=tabla,
                 id_registro="" if id_registro in (None, "") else str(id_registro),
                 valor_anterior=anterior,
@@ -118,3 +172,24 @@ def registrar_evento(accion, tabla, id_registro="", anterior=None, nuevo=None, d
     except Exception:  # la auditoría nunca debe tumbar la operación auditada
         logger.exception("No se pudo registrar el evento de auditoría %s sobre %s %s", accion, tabla, id_registro)
         return None
+
+
+def _usuario_autenticado(peticion):
+    usuario = getattr(peticion, "user", None)
+    return usuario if getattr(usuario, "is_authenticated", False) else None
+
+
+def registrar_consulta(peticion, tabla, id_registro, modulo, descripcion):
+    """CONSULTA: lectura de detalle importante (ficha, proyección, indicadores)."""
+    return registrar_evento("CONSULTA", tabla, id_registro, descripcion=descripcion,
+                            usuario=_usuario_autenticado(peticion), peticion=peticion, modulo=modulo)
+
+
+def registrar_exportacion(peticion, tabla, formato, filtros, total, descripcion):
+    """EXPORTACION: formato, filtros aplicados y cantidad de filas exportadas."""
+    return registrar_evento(
+        "EXPORTACION", tabla, "",
+        nuevo={"formato": formato, "filtros": serializar_valor(filtros), "total_registros": total},
+        descripcion=descripcion,
+        usuario=_usuario_autenticado(peticion), peticion=peticion, modulo="exportacion",
+    )

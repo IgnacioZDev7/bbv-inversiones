@@ -164,7 +164,8 @@ class TestReporteExport:
         assert response.status_code == 400
 
     def test_unsupported_format_returns_400(self, auth_client, datos):
-        response = auth_client.get(reverse("reports-export"), {"formato": "pdf"})
+        # PDF ya está soportado; "docx" no.
+        response = auth_client.get(reverse("reports-export"), {"formato": "docx"})
 
         assert response.status_code == 400
 

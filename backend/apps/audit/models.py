@@ -42,6 +42,24 @@ class BitacoraSistema(models.Model):
         CAMBIO_ROL = "CAMBIO_ROL", "Cambio de rol"
         CAMBIO_CONTRASENA = "CAMBIO_CONTRASENA", "Cambio de contraseña"
         PROCESO = "PROCESO", "Ejecución de proceso"
+        CONSULTA = "CONSULTA", "Consulta"
+        EXPORTACION = "EXPORTACION", "Exportación"
+        RESPALDO_GENERADO = "RESPALDO_GENERADO", "Respaldo generado"
+        RESPALDO_DESCARGADO = "RESPALDO_DESCARGADO", "Respaldo descargado"
+        RESPALDO_RESTAURADO = "RESPALDO_RESTAURADO", "Respaldo restaurado"
+        ACCESO_DENEGADO = "ACCESO_DENEGADO", "Acceso denegado"
+
+    class Modulo(models.TextChoices):
+        AUTENTICACION = "autenticacion", "Autenticación"
+        EMPRESAS = "empresas", "Empresas"
+        PROYECCION = "proyeccion", "Proyección"
+        INDICADORES = "indicadores", "Indicadores"
+        REPORTES = "reportes", "Reportes"
+        EXPORTACION = "exportacion", "Exportación"
+        RESPALDOS = "respaldos", "Respaldos"
+        USUARIOS = "usuarios", "Usuarios"
+        BITACORA = "bitacora", "Bitácora"
+        SISTEMA = "sistema", "Sistema"
 
     class Origen(models.TextChoices):
         API = "api", "API"
@@ -64,7 +82,13 @@ class BitacoraSistema(models.Model):
     # Copia del username: identifica al autor aunque luego se elimine el usuario.
     usuario_nombre = models.CharField(max_length=150, blank=True, default="")
 
+    # Rol principal del usuario al momento del evento (Administrador > Analista
+    # > Auditor > Inversionista); vacío si no tenía rol o no hubo usuario.
+    rol = models.CharField(max_length=30, blank=True, default="", db_index=True)
+
     accion = models.CharField(max_length=30, choices=Accion.choices, db_index=True)
+
+    modulo = models.CharField(max_length=20, choices=Modulo.choices, default=Modulo.SISTEMA, db_index=True)
 
     # db_table del modelo afectado (p. ej. "empresa").
     tabla = models.CharField(max_length=100, db_index=True)
