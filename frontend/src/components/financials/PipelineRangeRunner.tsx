@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getPeriodosPipeline, type PeriodoGrilla } from '../../services/apiServices';
+import { Link } from 'react-router';
+import { avisarRevisionActualizada, getPeriodosPipeline, type PeriodoGrilla } from '../../services/apiServices';
+import { useUIFeedback } from '../../context/UIFeedbackContext';
 import { useEjecucionPipeline } from '../../hooks/useEjecucionPipeline';
 import GrillaPeriodos, { clavePeriodo, esSeleccionable } from '../pipeline/GrillaPeriodos';
 import ProgresoEjecucion from '../pipeline/ProgresoEjecucion';
@@ -25,10 +27,17 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [recarga, setRecarga] = useState(0);
 
-  const { ejecucion, error, iniciando, enCurso, iniciar, cancelar, reiniciar } = useEjecucionPipeline(() => {
+  const { notify } = useUIFeedback();
+  const { ejecucion, error, iniciando, enCurso, iniciar, cancelar, reiniciar } = useEjecucionPipeline((final) => {
     setRecarga((n) => n + 1);
     onDone?.();
+    avisarRevisionActualizada();
+    const porRevisar = final.periodos.filter((p) => p.estado === 'verificar' || p.estado === 'revision').length;
+    if (porRevisar > 0) notify(`Ejecución terminada: ${porRevisar} periodo(s) en revisión.`, 'warning');
   });
+  const enRevision = (ejecucion?.periodos ?? []).filter(
+    (p) => (p.estado === 'verificar' || p.estado === 'revision') && p.id_reporte,
+  );
 
   const rangoValido = desde >= 1990 && hasta <= ANIO_ACTUAL && desde <= hasta && hasta - desde <= 30;
 
@@ -119,6 +128,14 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
       )}
 
       {ejecucion && <ProgresoEjecucion ejecucion={ejecucion} />}
+      {ejecucion && !enCurso && enRevision.length > 0 && (
+        <Link
+          to={`/reportes/${enRevision[0].id_reporte}/revision`}
+          className="inline-flex rounded-lg bg-brand-600 px-4 py-2 text-sm font-bold text-white hover:bg-brand-700"
+        >
+          Revisar ahora ({enRevision.length})
+        </Link>
+      )}
       {error && <p className="text-xs font-semibold text-red-700 dark:text-red-300">{error}</p>}
       {ejecucion?.estado === 'CANCELADO' && (
         <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">Ejecución cancelada. No se procesa ningún periodo más.</p>

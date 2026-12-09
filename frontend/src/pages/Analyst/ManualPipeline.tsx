@@ -5,7 +5,7 @@ import type { ResumenPipeline } from '../../services/apiServices';
 import type { Empresa } from '../../types/api';
 import KpiCard from '../../components/common/KpiCard';
 import { AlertIcon, CalenderIcon, CheckCircleIcon, PieChartIcon, TimeIcon } from '../../icons';
-import PipelineRangeRunner from '../../components/financials/PipelineRangeRunner';
+import AsistenteCarga from '../../components/pipeline/asistente/AsistenteCarga';
 import GraficosPipeline from '../../components/pipeline/GraficosPipeline';
 import HistorialEjecuciones, { formatoFecha } from '../../components/pipeline/HistorialEjecuciones';
 
@@ -44,69 +44,69 @@ function Kpis({ datos, cargando }: { datos: ResumenPipeline | null; cargando: bo
   );
 }
 
+type Pestana = 'carga' | 'resumen';
+
 const ManualPipeline: React.FC = () => {
-  const [empresaId, setEmpresaId] = useState<number | ''>('');
+  const [pestana, setPestana] = useState<Pestana>('carga');
   const { data: empresas, isLoading: cargandoEmpresas } = useApi<Empresa[]>(() => getAllEmpresas(), []);
   const resumen = useApi<ResumenPipeline>(() => getResumenPipeline(), []);
 
+  const pestanas: [Pestana, string][] = [
+    ['carga', 'Nueva carga'],
+    ['resumen', 'Resumen'],
+  ];
+
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Pipeline de datos</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Pipeline de datos</h1>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            Carga guiada de estados financieros desde la BBV: selección, descarga y extracción, verificación y resultado.
+          </p>
+        </div>
+        <div role="tablist" aria-label="Secciones del pipeline" className="inline-flex rounded-xl border border-gray-200 bg-white p-1 dark:border-gray-800 dark:bg-white/[0.03]">
+          {pestanas.map(([valor, texto]) => (
+            <button
+              key={valor}
+              id={`pestana-${valor}`}
+              role="tab"
+              type="button"
+              aria-selected={pestana === valor}
+              aria-controls={`panel-${valor}`}
+              onClick={() => setPestana(valor)}
+              className={`rounded-lg px-4 py-2 text-sm font-semibold ${
+                pestana === valor ? 'bg-brand-600 text-white' : 'text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-white/10'
+              }`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {resumen.error && (
-        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-          No se pudo cargar el resumen del pipeline.
-        </p>
-      )}
-      <Kpis datos={resumen.data} cargando={resumen.isLoading} />
+      {/* El asistente queda montado al cambiar de pestaña: una carga en curso sigue su avance. */}
+      <div id="panel-carga" role="tabpanel" aria-labelledby="pestana-carga" hidden={pestana !== 'carga'}>
+        <AsistenteCarga empresas={empresas ?? []} cargandoEmpresas={cargandoEmpresas} alTerminar={resumen.refetch} />
+      </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,420px)_1fr]">
-        <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-          <div>
-            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Nueva ejecución</h2>
-            <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
-              Descarga y procesa un periodo o un rango de años; el avance se ve periodo por periodo.
-            </p>
-          </div>
-          <div>
-            <label htmlFor="empresa-pipeline" className="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-gray-300">
-              Empresa
-            </label>
-            <select
-              id="empresa-pipeline"
-              value={empresaId}
-              onChange={(e) => setEmpresaId(e.target.value === '' ? '' : Number(e.target.value))}
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm text-gray-900 outline-none transition-all focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
-            >
-              <option value="">Seleccionar empresa…</option>
-              {cargandoEmpresas ? (
-                <option disabled>Cargando…</option>
-              ) : (
-                (empresas ?? []).map((emp) => (
-                  <option key={emp.id_empresa} value={emp.id_empresa}>
-                    {emp.nombre} ({emp.codigo_bbv})
-                  </option>
-                ))
-              )}
-            </select>
-          </div>
-          {empresaId !== '' ? (
-            <PipelineRangeRunner empresaId={empresaId} onDone={resumen.refetch} />
-          ) : (
-            <p className="text-xs text-gray-600 dark:text-gray-400">Seleccione una empresa para continuar.</p>
-          )}
-        </section>
-
+      {/* Las gráficas se montan al mostrarse, para que midan su contenedor visible. */}
+      {pestana === 'resumen' && (
+      <div id="panel-resumen" role="tabpanel" aria-labelledby="pestana-resumen" className="space-y-6">
+        {resumen.error && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+            No se pudo cargar el resumen del pipeline.
+          </p>
+        )}
+        <Kpis datos={resumen.data} cargando={resumen.isLoading} />
         {resumen.data ? (
           <GraficosPipeline datos={resumen.data} />
         ) : (
           <div className="h-64 animate-pulse rounded-2xl bg-gray-100 dark:bg-gray-800" />
         )}
+        {resumen.data && <HistorialEjecuciones filas={resumen.data.historial} />}
       </div>
-
-      {resumen.data && <HistorialEjecuciones filas={resumen.data.historial} />}
+      )}
     </div>
   );
 };

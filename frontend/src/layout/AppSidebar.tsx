@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useMemo, type FC, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { getAllEmpresas, getAllSectores } from "../services/apiServices";
+import { EVENTO_REVISION_ACTUALIZADA, getAllEmpresas, getAllSectores, getConteoRevision } from "../services/apiServices";
 import { useAuth } from "../context/AuthContext";
 import { useSidebar } from "../context/SidebarContext";
 
@@ -361,6 +361,25 @@ const AppSidebar: FC = () => {
     }
   };
 
+  // Badge de "Revisión": reportes EN REVISIÓN. Se recalcula al navegar y
+  // cuando una ejecución o una verificación avisa que cambió la cola.
+  const [enRevision, setEnRevision] = useState(0);
+  const veRevision = Boolean(user && ["Administrador", "Analista", "Auditor"].includes(user.role));
+  useEffect(() => {
+    if (!veRevision) return;
+    let vigente = true;
+    const consultar = () =>
+      getConteoRevision()
+        .then((r) => vigente && setEnRevision(r.en_revision))
+        .catch(() => undefined);
+    consultar();
+    window.addEventListener(EVENTO_REVISION_ACTUALIZADA, consultar);
+    return () => {
+      vigente = false;
+      window.removeEventListener(EVENTO_REVISION_ACTUALIZADA, consultar);
+    };
+  }, [veRevision, location.pathname]);
+
   // Al iniciar sesión y al navegar, todo cerrado salvo el grupo (o el sector)
   // que contiene la página actual.
   useEffect(() => {
@@ -463,6 +482,14 @@ const AppSidebar: FC = () => {
                                 }`}
                               >
                                 {sub.name}
+                                {sub.path === "/reportes/revision" && enRevision > 0 && (
+                                  <span
+                                    className="ml-auto rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold leading-none text-gray-900"
+                                    aria-label={`${enRevision} en revisión`}
+                                  >
+                                    {enRevision}
+                                  </span>
+                                )}
                               </Link>
                             </li>
                           ))}

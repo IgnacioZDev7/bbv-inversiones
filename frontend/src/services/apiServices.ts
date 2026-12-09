@@ -27,7 +27,7 @@ import type {
   RespuestaReentrenar,
   EstadoReentrenamiento,
 } from '../types/proyeccion';
-import type { CampoTotal, DetalleRevision, ReportePendiente } from '../types/revision';
+import type { CampoTotal, DatosDecision, DetalleRevision, LineaTiempoReporte, ReportePendiente } from '../types/revision';
 import type { PanelesDashboard } from '../types/paneles';
 import type {
   DetalleBitacora,
@@ -759,6 +759,24 @@ export const aplicarSugerenciaRevision = (idReporte: number, indice: number, com
 
 export const rechazarRevision = (idReporte: number, motivo: string) =>
   apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/rechazar/`, { motivo }).then((r) => r.data);
+
+/** Decisión de la verificación por cuenta o total; no aprueba el periodo. */
+export const decidirVerificacion = (idReporte: number, datos: DatosDecision) =>
+  apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/decision/`, datos).then((r) => r.data);
+
+/** "Aprobar periodo": 400 si la ecuación no cuadra o quedan cuentas sin resolver. */
+export const aprobarPeriodo = (idReporte: number, comentario = '') =>
+  apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/aprobar/`, { comentario }).then((r) => r.data);
+
+export const getConteoRevision = () =>
+  apiClient.get<{ en_revision: number }>('/reportes/conteo_revision/').then((r) => r.data);
+
+export const getLineaTiempoReporte = (idReporte: number) =>
+  apiClient.get<LineaTiempoReporte>(`/reportes/${idReporte}/linea_tiempo/`).then((r) => r.data);
+
+/** Aviso para que la barra lateral recalcule el badge de Revisión. */
+export const EVENTO_REVISION_ACTUALIZADA = 'revision:actualizada';
+export const avisarRevisionActualizada = () => window.dispatchEvent(new Event(EVENTO_REVISION_ACTUALIZADA));
 
 // ──────────────────────────────────────────────────────────────
 // NOTIFICACIONES — Campana de la cabecera (eventos según el rol)

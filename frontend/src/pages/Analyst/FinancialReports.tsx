@@ -248,12 +248,13 @@ const FinancialReports: React.FC = () => {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex items-center gap-2">
+                      {/* EN REVISIÓN: "Revisar" con acciones; PROCESADO: "Ver extracción" en solo lectura. */}
                       {(r.estado_procesamiento === 'PROCESADO' || r.estado_procesamiento === 'REVISION') && (
                         <Link
-                          to={`/reportes/${r.id_reporte}/revision`}
+                          to={r.estado_procesamiento === 'REVISION' ? `/reportes/${r.id_reporte}/revision` : `/reportes/${r.id_reporte}/revision?modo=lectura`}
                           className="inline-flex items-center gap-1 rounded-xl border border-brand-600 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50 dark:border-brand-300 dark:text-brand-200 dark:hover:bg-brand-900/40 transition-all"
                         >
-                          Revisar
+                          {r.estado_procesamiento === 'REVISION' ? 'Revisar' : 'Ver extracción'}
                         </Link>
                       )}
                       {r.url_pdf ? (

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import LineaTiempoReporte from '../../components/auditoria/LineaTiempoReporte';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import { getReportes, getEmpresas, updateReporte, ejecutarPipeline } from '../../services/apiServices';
@@ -19,6 +21,7 @@ const formatDateTime = (dateStr: string) => {
 const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
   const styles: Record<string, string> = {
     'PROCESADO': 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+    'REVISION': 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
     'ERROR': 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400',
     'PENDIENTE': 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
     'DESCARGADO': 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
@@ -34,8 +37,11 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
 export default function ProcessAudit() {
   const { notify, confirm } = useUIFeedback();
   const [page, setPage] = useState(1);
+  // ?empresa=<id> llega desde el resultado del asistente de carga ("Ver en auditoría").
+  const [parametros] = useSearchParams();
+  const [detalle, setDetalle] = useState<number | null>(null);
   const [filters, setFilters] = useState({
-    empresa: '',
+    empresa: parametros.get('empresa') ?? '',
     gestion: '',
     estado_procesamiento: ''
   });
@@ -154,6 +160,7 @@ export default function ProcessAudit() {
             <option value="PENDIENTE">Pendiente</option>
             <option value="DESCARGADO">Descargado</option>
             <option value="PROCESADO">Procesado</option>
+            <option value="REVISION">En revisión</option>
             <option value="ERROR">Error</option>
           </select>
         </div>
@@ -216,6 +223,21 @@ export default function ProcessAudit() {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetalle(reporte.id_reporte)}
+                          className="rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-white/5"
+                        >
+                          Detalle
+                        </button>
+                        {(reporte.estado_procesamiento === 'PROCESADO' || reporte.estado_procesamiento === 'REVISION') && (
+                          <Link
+                            to={reporte.estado_procesamiento === 'REVISION' ? `/reportes/${reporte.id_reporte}/revision` : `/reportes/${reporte.id_reporte}/revision?modo=lectura`}
+                            className="rounded-xl border border-brand-600 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50 dark:border-brand-300 dark:text-brand-200 dark:hover:bg-brand-900/40"
+                          >
+                            {reporte.estado_procesamiento === 'REVISION' ? 'Revisar' : 'Ver extracción'}
+                          </Link>
+                        )}
                         {reporte.url_pdf ? (
                           <a
                             href={reporte.url_pdf}
@@ -281,6 +303,8 @@ export default function ProcessAudit() {
           </div>
         )}
       </div>
+
+      {detalle !== null && <LineaTiempoReporte idReporte={detalle} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

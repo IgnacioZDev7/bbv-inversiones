@@ -5,13 +5,17 @@ import { getColaRevision } from '../../services/apiServices';
 import { ETIQUETA_HALLAZGO } from '../../types/revision';
 import type { ReportePendiente } from '../../types/revision';
 
-/** Cola "Reportes pendientes de revisión": EN REVISIÓN y procesados con hallazgos sin revisar. */
+/**
+ * Cola de Revisión: por defecto, los reportes EN REVISIÓN (los que cuenta el
+ * badge de la barra lateral); opcionalmente, también los procesados con
+ * hallazgos que nadie revisó.
+ */
 export default function ColaRevision() {
   const { data, isLoading, error, refetch } = useApi<ReportePendiente[]>(getColaRevision, []);
   // ?empresa=<código> llega desde la ficha de empresa (contador de hallazgos).
   const [parametros] = useSearchParams();
   const [texto, setTexto] = useState(parametros.get('empresa') ?? '');
-  const [soloBloqueados, setSoloBloqueados] = useState(false);
+  const [soloBloqueados, setSoloBloqueados] = useState(true);
 
   const filas = useMemo(() => {
     const consulta = texto.trim().toLowerCase();
@@ -126,7 +130,7 @@ export default function ColaRevision() {
                         to={`/reportes/${r.id_reporte}/revision`}
                         className="inline-flex rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700"
                       >
-                        Revisar
+                        {r.estado_procesamiento === 'REVISION' ? 'Revisar' : 'Verificar hallazgos'}
                       </Link>
                     </td>
                   </tr>

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import LineaTiempoReporte from '../../components/auditoria/LineaTiempoReporte';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, getEmpresas } from '../../services/apiServices';
 import type { ReporteFinanciero, PaginatedResponse, Empresa } from '../../types/api';
@@ -15,6 +17,7 @@ const formatDateTime = (dateStr: string) =>
 const StatusBadge = ({ status }: { status: string }) => {
   const styles: Record<string, string> = {
     PROCESADO: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400',
+    REVISION: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
     ERROR: 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400',
     PENDIENTE: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400',
     DESCARGADO: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400',
@@ -28,6 +31,7 @@ const StatusBadge = ({ status }: { status: string }) => {
 
 export default function ProcessHistory() {
   const [page, setPage] = useState(1);
+  const [detalle, setDetalle] = useState<number | null>(null);
   const [filters, setFilters] = useState({ empresa: '', estado: '', gestion: '' });
 
   const { data: companiesData } = useApi<PaginatedResponse<Empresa>>(
@@ -123,18 +127,19 @@ export default function ProcessHistory() {
                 <th className="px-6 py-4">Estado</th>
                 <th className="px-6 py-4">Fecha procesamiento</th>
                 <th className="px-6 py-4">Error</th>
+                <th className="px-6 py-4">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} className="animate-pulse">
-                    <td colSpan={5} className="px-6 py-4"><div className="h-4 w-full rounded bg-gray-100 dark:bg-gray-700" /></td>
+                    <td colSpan={6} className="px-6 py-4"><div className="h-4 w-full rounded bg-gray-100 dark:bg-gray-700" /></td>
                   </tr>
                 ))
               ) : (data?.results ?? []).length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-xs text-gray-400 italic">
+                  <td colSpan={6} className="px-6 py-12 text-center text-xs text-gray-400 italic">
                     No se encontraron procesos con los filtros seleccionados.
                   </td>
                 </tr>
@@ -152,6 +157,25 @@ export default function ProcessHistory() {
                     <td className="px-6 py-4 text-xs text-gray-500">{formatDateTime(r.updated_at)}</td>
                     <td className="px-6 py-4 text-xs text-red-600 max-w-[200px] truncate">
                       {r.estado_procesamiento === 'ERROR' ? r.mensaje_error : '—'}
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setDetalle(r.id_reporte)}
+                          className="rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-bold text-gray-800 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-white/5"
+                        >
+                          Detalle
+                        </button>
+                        {(r.estado_procesamiento === 'PROCESADO' || r.estado_procesamiento === 'REVISION') && (
+                          <Link
+                            to={`/reportes/${r.id_reporte}/revision?modo=lectura`}
+                            className="rounded-xl border border-brand-600 px-3 py-1.5 text-xs font-bold text-brand-700 hover:bg-brand-50 dark:border-brand-300 dark:text-brand-200 dark:hover:bg-brand-900/40"
+                          >
+                            Ver extracción
+                          </Link>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -187,6 +211,8 @@ export default function ProcessHistory() {
           </div>
         )}
       </div>
+
+      {detalle !== null && <LineaTiempoReporte idReporte={detalle} alCerrar={() => setDetalle(null)} />}
     </div>
   );
 }

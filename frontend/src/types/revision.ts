@@ -34,11 +34,118 @@ export interface SugerenciaSigno {
   valores_sugeridos: Partial<Record<CampoTotal, number>>;
 }
 
+export type Confianza = 'CONFIABLE' | 'REVISAR' | 'INCONSISTENTE';
+
+export type EstadoVerificacion = 'PENDIENTE' | 'CONFIRMADA' | 'EDITADA' | 'SIGNO_APLICADO' | 'AGREGADA';
+
+export type GrupoCuenta =
+  | 'ACTIVO_CORRIENTE'
+  | 'ACTIVO_NO_CORRIENTE'
+  | 'PASIVO_CORRIENTE'
+  | 'PASIVO_NO_CORRIENTE'
+  | 'PATRIMONIO'
+  | 'OTRAS';
+
 export interface CuentaRevision {
   id_cuenta: number;
   codigo: string;
   nombre: string;
   valor: number;
+  grupo: GrupoCuenta;
+  confianza: Confianza;
+  motivos: string[];
+  estado_verificacion: EstadoVerificacion;
+  valor_original: number | null;
+  signo_sugerido: boolean;
+}
+
+export interface TotalVerificacion {
+  confianza: Confianza;
+  motivos: string[];
+  estado_verificacion: EstadoVerificacion;
+  valor_original: number | null;
+  valor_sugerido: number | null;
+}
+
+export interface RubroVerificacion {
+  suma_cuentas: number;
+  total: number | null;
+  diferencia: number | null;
+  cuadra: boolean;
+  cantidad: number;
+}
+
+export interface ResumenVerificacion {
+  total: number;
+  revisables: number;
+  pendientes: number;
+  editable: boolean;
+  con_cambios: boolean;
+  rubros: Record<'activo' | 'pasivo' | 'patrimonio', RubroVerificacion>;
+}
+
+export type DecisionVerificacion = 'CONFIRMAR' | 'EDITAR' | 'APLICAR_SIGNO' | 'DESCARTAR' | 'AGREGAR' | 'APLICAR_SUGERENCIA';
+
+export interface DatosDecision {
+  accion: DecisionVerificacion;
+  id_cuenta?: number;
+  ids_cuenta?: number[];
+  campo?: CampoTotal;
+  valor?: number | string;
+  codigo?: string;
+  nombre?: string;
+  indice?: number;
+}
+
+export const ETIQUETA_GRUPO: Record<GrupoCuenta, string> = {
+  ACTIVO_CORRIENTE: 'Activo corriente',
+  ACTIVO_NO_CORRIENTE: 'Activo no corriente',
+  PASIVO_CORRIENTE: 'Pasivo corriente',
+  PASIVO_NO_CORRIENTE: 'Pasivo no corriente',
+  PATRIMONIO: 'Patrimonio',
+  OTRAS: 'Otras cuentas',
+};
+
+export const ETIQUETA_ESTADO_VERIFICACION: Record<EstadoVerificacion, string> = {
+  PENDIENTE: 'Pendiente',
+  CONFIRMADA: 'Confirmada',
+  EDITADA: 'Editada',
+  SIGNO_APLICADO: 'Signo aplicado',
+  AGREGADA: 'Agregada',
+};
+
+export interface EventoLineaTiempo {
+  id: number;
+  fecha: string;
+  usuario: string | null;
+  accion: string;
+  decision: string | null;
+  cuenta: string | null;
+  valor_anterior: number | string | null;
+  valor_nuevo: number | string | null;
+  motivo: string | null;
+  descripcion: string;
+}
+
+export interface LineaTiempoReporte {
+  id_reporte: number;
+  empresa: string;
+  gestion: number;
+  trimestre: number | null;
+  estado_procesamiento: string;
+  mensaje_error: string | null;
+  ejecucion: {
+    id_ejecucion: number;
+    fecha_inicio: string;
+    fecha_fin: string | null;
+    usuario: string | null;
+    estado: string;
+    mensaje: string;
+    aprobado_por_regla: boolean;
+    etapas: { clave: string; nombre: string; estado: string; duracion_ms: number | null; error: string }[];
+  } | null;
+  hallazgos: HallazgoRevision[];
+  eventos: EventoLineaTiempo[];
 }
 
 export interface DetalleRevision {
@@ -61,6 +168,8 @@ export interface DetalleRevision {
     tolerancia: number;
   };
   cuentas: CuentaRevision[];
+  totales_verificacion: Record<CampoTotal, TotalVerificacion>;
+  verificacion: ResumenVerificacion;
   observaciones: string[];
   sugerencias: SugerenciaSigno[];
   hallazgos: HallazgoRevision[];

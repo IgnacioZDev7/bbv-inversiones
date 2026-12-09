@@ -94,6 +94,8 @@ export interface ReporteParams {
   gestion?: number;
   trimestre?: number;
   estado_procesamiento?: string;
+  /** Campos de orden del backend, p. ej. "-gestion,-trimestre". */
+  ordering?: string;
   page?: number;
   page_size?: number;
 }

@@ -1280,3 +1280,30 @@ table th,
 table td :is(button, a, select, [class*="rounded-full"], [class*="rounded-md"]) {
   white-space: nowrap;
 }
+
+/* Asistente de carga del pipeline: línea de escaneo sobre la miniatura del PDF
+   mientras se extrae, check grande de la pantalla de éxito y entrada de pasos. */
+.linea-escaneo {
+  animation: recorrer-escaneo 1.6s ease-in-out infinite alternate;
+}
+@keyframes recorrer-escaneo {
+  from { top: 4%; }
+  to { top: 92%; }
+}
+.animar-trazo-largo {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: dibujar-trazo-largo 0.8s 0.15s ease-out forwards;
+}
+.animar-trazo-circulo {
+  stroke-dasharray: 302;
+  stroke-dashoffset: 302;
+  animation: dibujar-trazo-largo 0.7s ease-out forwards;
+}
+@keyframes dibujar-trazo-largo {
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .linea-escaneo { animation: none; top: 48%; }
+  .animar-trazo-largo, .animar-trazo-circulo { animation: none; stroke-dashoffset: 0; }
+}
