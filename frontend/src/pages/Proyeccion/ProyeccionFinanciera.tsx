@@ -1,138 +1,54 @@
-// Contenedor de la página "Proyección financiera": maneja la selección y
-// las consultas; los componentes de components/proyeccion solo presentan.
-import { useCallback, useMemo, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+/**
+ * Validación del modelo de proyección (solo Administrador): MAE de la red
+ * neuronal frente al pronóstico ingenuo, cobertura de las bandas y versiones.
+ * La proyección de una empresa se hace desde su ficha, no aquí.
+ */
+import { useState } from 'react';
 import { useConsulta } from '../../hooks/useConsulta';
-import {
-  getAllEmpresas,
-  getAllSectores,
-  getProyeccionEmpresa,
-  getProyeccionSector,
-  getValidacionProyeccion,
-  getValidacionProyeccionEmpresa,
-} from '../../services/apiServices';
-import type { Empresa, SectorEmpresa } from '../../types/api';
+import { getValidacionProyeccion } from '../../services/apiServices';
 import type { VariableProyeccion } from '../../types/proyeccion';
 import PanelValidacion from '../../components/proyeccion/PanelValidacion';
-import SeccionProyeccion from '../../components/proyeccion/SeccionProyeccion';
-import SelectorProyeccion from '../../components/proyeccion/SelectorProyeccion';
-import TablaSector from '../../components/proyeccion/TablaSector';
 import VersionesModelo from '../../components/proyeccion/VersionesModelo';
-import { Cargando, MensajeInfo } from '../../components/proyeccion/ui';
+import { ETIQUETA_VARIABLE } from '../../components/proyeccion/etiquetas';
 
-interface Catalogo {
-  sectores: SectorEmpresa[];
-  empresas: Empresa[];
-}
-
-const cargarCatalogo = async (): Promise<Catalogo> => {
-  const [sectores, empresas] = await Promise.all([getAllSectores(), getAllEmpresas()]);
-  const ordenar = <T,>(lista: T[], clave: (x: T) => string) =>
-    [...lista].sort((a, b) => clave(a).localeCompare(clave(b), 'es'));
-  return {
-    sectores: ordenar(sectores.filter((s) => s.activo), (s) => s.nombre),
-    empresas: ordenar(empresas, (e) => e.codigo_bbv),
-  };
-};
+const VARIABLES: VariableProyeccion[] = ['activo', 'pasivo', 'patrimonio'];
 
 export default function ProyeccionFinanciera() {
-  const { user } = useAuth();
-  const esAdministrador = user?.role === 'Administrador';
-
-  const [idSector, setIdSector] = useState<number | null>(null);
-  const [codigoEmpresa, setCodigoEmpresa] = useState<string | null>(null);
   const [variable, setVariable] = useState<VariableProyeccion>('activo');
-
-  const catalogo = useConsulta<Catalogo>(cargarCatalogo, []);
   const validacion = useConsulta(getValidacionProyeccion, []);
-  const validacionEmpresa = useConsulta(
-    codigoEmpresa ? () => getValidacionProyeccionEmpresa(codigoEmpresa) : null,
-    [codigoEmpresa],
-  );
-  const proyeccion = useConsulta(codigoEmpresa ? () => getProyeccionEmpresa(codigoEmpresa) : null, [codigoEmpresa]);
-  const verSector = idSector !== null && codigoEmpresa === null;
-  const sector = useConsulta(
-    idSector !== null && codigoEmpresa === null ? () => getProyeccionSector(idSector) : null,
-    [verSector, idSector],
-  );
-
-  const empresas = useMemo(() => catalogo.datos?.empresas ?? [], [catalogo.datos]);
-  const sectores = useMemo(() => catalogo.datos?.sectores ?? [], [catalogo.datos]);
-
-  const cambiarSector = useCallback(
-    (nuevo: number | null) => {
-      setIdSector(nuevo);
-      // Si la empresa elegida no pertenece al sector nuevo, se pasa a la vista del sector.
-      const nombreSector = sectores.find((s) => s.id_sector === nuevo)?.nombre;
-      const empresa = empresas.find((e) => e.codigo_bbv === codigoEmpresa);
-      if (nuevo !== null && empresa && empresa.sector_nombre !== nombreSector) setCodigoEmpresa(null);
-    },
-    [sectores, empresas, codigoEmpresa],
-  );
-
-  const seleccionarEmpresa = useCallback((codigo: string | null) => {
-    setCodigoEmpresa(codigo);
-    if (codigo) window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Modelo de proyección</h1>
-        <p className="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-          Validación del modelo contra los datos reales de 2026, proyección por sector y gestión de versiones. Cada
-          usuario realiza la proyección de una empresa desde su ficha.
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Validación del modelo</h1>
+        <p className="mt-1 max-w-3xl text-sm text-gray-600 dark:text-gray-400">
+          Error de la red neuronal frente al pronóstico ingenuo en los trimestres de 2026 que no vio al entrenar,
+          cobertura de las bandas y versiones del modelo. La proyección de cada empresa está en su ficha.
         </p>
       </div>
 
-      {catalogo.error && <MensajeInfo tono="error">No se pudo cargar la lista de empresas: {catalogo.error}</MensajeInfo>}
-      <SelectorProyeccion
-        sectores={sectores}
-        empresas={empresas}
-        idSector={idSector}
-        codigoEmpresa={codigoEmpresa}
-        variable={variable}
-        cargando={catalogo.cargando}
-        onCambiarSector={cambiarSector}
-        onCambiarEmpresa={seleccionarEmpresa}
-        onCambiarVariable={setVariable}
-      />
+      <div role="radiogroup" aria-label="Variable" className="inline-flex rounded-xl border border-gray-200 p-0.5 dark:border-gray-700">
+        {VARIABLES.map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={variable === v}
+            onClick={() => setVariable(v)}
+            className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
+              variable === v
+                ? 'bg-brand-600 text-white dark:bg-brand-500'
+                : 'text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5'
+            }`}
+          >
+            {ETIQUETA_VARIABLE[v]}
+          </button>
+        ))}
+      </div>
 
-      {codigoEmpresa && (
-        <>
-          {proyeccion.cargando && <Cargando texto="Cargando proyección…" />}
-          {proyeccion.error && (
-            <MensajeInfo tono={proyeccion.estadoHttp === 404 ? 'neutro' : 'error'}>{proyeccion.error}</MensajeInfo>
-          )}
-          {proyeccion.datos && <SeccionProyeccion datos={proyeccion.datos} variable={variable} />}
-        </>
-      )}
+      <PanelValidacion agregado={validacion} variable={variable} />
 
-      {verSector && (
-        <>
-          {sector.cargando && <Cargando texto="Cargando proyección del sector…" />}
-          {sector.error && <MensajeInfo tono={sector.estadoHttp === 404 ? 'neutro' : 'error'}>{sector.error}</MensajeInfo>}
-          {sector.datos && (
-            <TablaSector datos={sector.datos} variable={variable} onSeleccionarEmpresa={seleccionarEmpresa} />
-          )}
-        </>
-      )}
-
-      {!codigoEmpresa && !verSector && (
-        <MensajeInfo>
-          Seleccione una empresa para ver su proyección, o un sector para comparar la variación proyectada de sus
-          empresas.
-        </MensajeInfo>
-      )}
-
-      <PanelValidacion
-        agregado={validacion}
-        detalle={validacionEmpresa}
-        hayEmpresa={codigoEmpresa !== null}
-        variable={variable}
-      />
-
-      {esAdministrador && <VersionesModelo />}
+      <VersionesModelo />
     </div>
   );
 }

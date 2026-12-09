@@ -244,7 +244,7 @@ const MENU_CONFIG: NavItem[] = [
       { name: "Auditoría", path: "/admin/audit" },
       { name: "Bitácora", path: "/auditor/logs", tooltip: "Altas, bajas, modificaciones y eventos de seguridad" },
       { name: "Respaldos", path: "/admin/backups", tooltip: "Generar y descargar respaldos de la base de datos" },
-      { name: "Modelo de proyección", path: "/admin/proyeccion", tooltip: "Validación, versiones y reentrenamiento del modelo" },
+      { name: "Validación del modelo", path: "/admin/proyeccion", tooltip: "MAE frente al pronóstico ingenuo, cobertura de bandas y versiones" },
     ],
   },
   {

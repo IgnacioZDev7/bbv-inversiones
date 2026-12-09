@@ -18,8 +18,9 @@ const HORIZONTES = Array.from({ length: HORIZONTE_MAXIMO }, (_, i) => String(i +
 
 interface PanelValidacionProps {
   agregado: EstadoConsulta<RespuestaValidacion>;
-  detalle: EstadoConsulta<RespuestaValidacionEmpresa>;
-  hayEmpresa: boolean;
+  /** Detalle por empresa; sin él, el panel muestra solo las métricas agregadas. */
+  detalle?: EstadoConsulta<RespuestaValidacionEmpresa>;
+  hayEmpresa?: boolean;
   variable: VariableProyeccion;
 }
 
@@ -210,6 +211,7 @@ export default function PanelValidacion({ agregado, detalle, hayEmpresa, variabl
         {agregado.error && <MensajeInfo tono="error">{agregado.error}</MensajeInfo>}
         {agregado.datos && <ResumenAgregado datos={agregado.datos} variable={variable} />}
 
+        {detalle && (
         <div>
           <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
             Predicho vs. real · {ETIQUETA_VARIABLE[variable]}
@@ -222,6 +224,7 @@ export default function PanelValidacion({ agregado, detalle, hayEmpresa, variabl
           )}
           {hayEmpresa && detalle.datos && <DetalleEmpresa datos={detalle.datos} variable={variable} />}
         </div>
+        )}
       </div>
     </Tarjeta>
   );

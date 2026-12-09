@@ -23,7 +23,7 @@ const TITULOS: Array<[RegExp, string]> = [
   [/^\/perfil|^\/complete-profile/, 'Mi perfil'],
   [/^\/chat/, 'Asistente GEDECON'],
   [/^\/company\//, 'Ficha de empresa'],
-  [/^\/admin\/proyeccion/, 'Modelo de proyección'],
+  [/^\/admin\/proyeccion/, 'Validación del modelo'],
   [/^\/reportes\/(\d+\/)?revision/, 'Revisión de reportes'],
   [/^\/reportes/, 'Reportes financieros'],
   [/^\/pipeline/, 'Pipeline de datos'],
