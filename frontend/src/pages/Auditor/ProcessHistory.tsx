@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, getEmpresas } from '../../services/apiServices';
 import type { ReporteFinanciero, PaginatedResponse, Empresa } from '../../types/api';
@@ -62,8 +61,7 @@ export default function ProcessHistory() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <EtiquetaRol modulo="Auditoría" />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Historial de Procesos</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Historial de Procesos</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Timeline completo de procesamiento de reportes financieros.</p>
       </div>
 

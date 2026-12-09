@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardData, getPanelesDashboard } from '../../services/apiServices';
 import type { DashboardData } from '../../services/apiServices';
@@ -67,8 +66,7 @@ export default function AuditorDashboard() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <EtiquetaRol modulo="Auditoría" />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>
       </div>
 
       {isLoading ? (

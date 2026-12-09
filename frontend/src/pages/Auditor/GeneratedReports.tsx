@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, exportReportes } from '../../services/apiServices';
 import type { ExportFormat } from '../../services/apiServices';
@@ -51,8 +50,7 @@ export default function GeneratedReports() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <EtiquetaRol modulo="Auditoría" />
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes Generados</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Reportes Generados</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             Reportes financieros procesados y disponibles para revisión.
           </p>

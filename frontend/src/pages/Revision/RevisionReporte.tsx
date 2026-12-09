@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useAuth } from '../../context/AuthContext';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import {
@@ -198,8 +197,7 @@ export default function RevisionReporte() {
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <EtiquetaRol modulo="Revisión" />
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
             {detalle.empresa.nombre} · {detalle.gestion}-T{detalle.trimestre ?? '—'}
           </h1>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">

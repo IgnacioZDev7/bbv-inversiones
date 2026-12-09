@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardData, getPanelesDashboard, exportDashboard } from '../../services/apiServices';
 import ExportButtons from '../../components/common/ExportButtons';
@@ -39,8 +38,7 @@ export default function AnalystDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <EtiquetaRol />
-          <h1 className="mt-1 text-2xl font-bold">
+          <h1 className="text-2xl font-bold">
             <GradientText>Panel del analista</GradientText>
           </h1>
         </div>

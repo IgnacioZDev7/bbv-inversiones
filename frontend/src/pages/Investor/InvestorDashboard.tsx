@@ -1,5 +1,4 @@
 import { useState, useMemo } from 'react';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getDashboardData, getAllEmpresas, exportReportes, getPanelesDashboard } from '../../services/apiServices';
@@ -73,8 +72,7 @@ export default function InvestorDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
-        <EtiquetaRol />
-        <h1 className="mt-1 text-2xl font-bold">
+        <h1 className="text-2xl font-bold">
           <GradientText>Panel del inversionista</GradientText>
         </h1>
       </div>

@@ -8,7 +8,6 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, AreaChart, Area, Cell,
 } from 'recharts';
 import SpotlightCard from '../../components/common/SpotlightCard';
-import EtiquetaRol from "../../components/common/EtiquetaRol";
 import { rolPrincipal } from '../../utils/roles';
 
 const IconUsers = () => (
@@ -105,8 +104,7 @@ const AdminDashboard: React.FC = () => {
     <div className="p-4 sm:p-6 lg:p-8 space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <EtiquetaRol />
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del administrador</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Panel del administrador</h1>
         </div>
         <ExportButtons onExport={exportDashboard} disabled={loading} formatos={["pdf", "excel", "csv"]} />
       </div>

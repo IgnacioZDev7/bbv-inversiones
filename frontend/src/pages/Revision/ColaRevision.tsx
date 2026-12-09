@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getColaRevision } from '../../services/apiServices';
 import { ETIQUETA_HALLAZGO } from '../../types/revision';
@@ -29,8 +28,7 @@ export default function ColaRevision() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <EtiquetaRol modulo="Revisión" />
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes pendientes de revisión</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Reportes pendientes de revisión</h1>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
             {isLoading
               ? 'Validando la base…'

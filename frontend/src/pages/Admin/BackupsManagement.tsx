@@ -283,7 +283,6 @@ const BackupsManagement: React.FC = () => {
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Administración</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Respaldos de base de datos</h1>
       </div>
 

@@ -15,7 +15,6 @@ import {
 import type { DatosPerfilPropio } from '../../services/apiServices';
 import type { Usuario } from '../../types/api';
 import AvatarUsuario from '../../components/common/AvatarUsuario';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import PreferenciasSonido from '../../components/common/PreferenciasSonido';
 import { mensajeErrorApi } from '../../utils/erroresApi';
 
@@ -233,8 +232,7 @@ export default function CompleteProfile() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <header>
-        <EtiquetaRol />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Mi perfil</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Mi perfil</h1>
       </header>
 
       <section className={CLASE_TARJETA} aria-labelledby="titulo-foto">

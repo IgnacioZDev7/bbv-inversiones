@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getAllReportes, getAllSectores } from '../../services/apiServices';
@@ -109,8 +108,7 @@ export default function Recommendations() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <EtiquetaRol />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Recomendaciones</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Recomendaciones</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Recomendaciones generadas a partir del análisis de indicadores financieros de cada empresa.
         </p>

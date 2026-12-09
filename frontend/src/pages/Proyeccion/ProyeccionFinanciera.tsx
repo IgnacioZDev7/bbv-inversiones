@@ -78,7 +78,6 @@ export default function ProyeccionFinanciera() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Inteligencia artificial</p>
         <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Modelo de proyección</h1>
         <p className="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
           Validación del modelo contra los datos reales de 2026, proyección por sector y gestión de versiones. Cada

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getResumenPipeline } from '../../services/apiServices';
 import type { ResumenPipeline } from '../../services/apiServices';
@@ -65,8 +64,7 @@ const ManualPipeline: React.FC = () => {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <EtiquetaRol />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Pipeline de datos</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Pipeline de datos</h1>
       </div>
 
       {resumen.error && (

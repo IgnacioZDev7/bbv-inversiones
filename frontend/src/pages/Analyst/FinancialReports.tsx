@@ -1,6 +1,5 @@
 import { useState, useCallback } from 'react';
 import { Link } from 'react-router';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getReportes, getAllEmpresas, getAllSectores, exportReportes } from '../../services/apiServices';
 import type { ExportFormat } from '../../services/apiServices';
@@ -110,8 +109,7 @@ const FinancialReports: React.FC = () => {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <EtiquetaRol />
-          <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Reportes financieros</h1>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Reportes financieros</h1>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {isLoading ? 'Cargando\u2026' : `${totalCount} reporte${totalCount !== 1 ? 's' : ''} encontrado${totalCount !== 1 ? 's' : ''}`}
           </p>
