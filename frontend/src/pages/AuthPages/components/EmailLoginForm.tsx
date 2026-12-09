@@ -32,7 +32,7 @@ type ErroresFormulario = {
 const SIN_ERRORES: ErroresFormulario = { correo: null, contrasena: null };
 
 // Validación de formato simple; la definitiva la hace el backend.
-const FORMATO_CORREO = /^[^s@]+@[^s@]+.[^s@]+$/;
+const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validarCorreo(correo: string): string | null {
   if (correo === "") return "Ingresa tu correo electrónico.";
