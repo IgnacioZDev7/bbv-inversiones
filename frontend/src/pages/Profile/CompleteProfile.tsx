@@ -17,6 +17,7 @@ import type { Usuario } from '../../types/api';
 import AvatarUsuario from '../../components/common/AvatarUsuario';
 import PreferenciasSonido from '../../components/common/PreferenciasSonido';
 import { mensajeErrorApi } from '../../utils/erroresApi';
+import Interruptor from '../../components/common/Interruptor';
 
 const MAXIMO_FOTO_BYTES = 2 * 1024 * 1024;
 
@@ -296,16 +297,7 @@ export default function CompleteProfile() {
               <p className="text-sm font-medium text-gray-900 dark:text-white">Tema oscuro</p>
               <p className="text-xs text-gray-600 dark:text-gray-400">Se guarda en este navegador.</p>
             </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={theme === 'dark'}
-              onClick={toggleTheme}
-              className={`relative h-6 w-11 rounded-full transition-colors ${theme === 'dark' ? 'bg-brand-600' : 'bg-gray-300'}`}
-            >
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${theme === 'dark' ? 'translate-x-5' : 'translate-x-0.5'}`} />
-              <span className="sr-only">Tema oscuro</span>
-            </button>
+            <Interruptor activo={theme === 'dark'} onCambiar={(oscuro) => oscuro !== (theme === 'dark') && toggleTheme()} etiqueta="Tema oscuro" />
           </div>
           <PreferenciasSonido />
         </div>

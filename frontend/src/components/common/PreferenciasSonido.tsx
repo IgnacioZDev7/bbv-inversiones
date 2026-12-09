@@ -5,6 +5,7 @@ import {
   reproducirSonido,
   sonidosActivados,
 } from '../../utils/sonidos';
+import Interruptor from './Interruptor';
 
 /** Interruptor "Sonidos de notificación" (perfil y campana comparten la preferencia). */
 export function useSonidosActivados(): [boolean, (valor: boolean) => void] {
@@ -25,16 +26,7 @@ export default function PreferenciasSonido() {
         <p className="text-sm font-medium text-gray-900 dark:text-white">Sonidos de notificación</p>
         <p className="text-xs text-gray-600 dark:text-gray-400">Un sonido corto distinto para éxito y para error.</p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={activados}
-        onClick={() => cambiar(!activados)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${activados ? 'bg-brand-600' : 'bg-gray-300 dark:bg-gray-600'}`}
-      >
-        <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${activados ? 'translate-x-5' : 'translate-x-0.5'}`} />
-        <span className="sr-only">Sonidos de notificación</span>
-      </button>
+      <Interruptor activo={activados} onCambiar={cambiar} etiqueta="Sonidos de notificación" />
     </div>
   );
 }
