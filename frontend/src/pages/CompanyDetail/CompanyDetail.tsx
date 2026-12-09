@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import PageMeta from '../../components/common/PageMeta';
 import { getEmpresaById, getAllReportes, getAllEmpresas, getHallazgosEmpresa, type HallazgoEmpresa } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
@@ -87,7 +87,6 @@ export default function CompanyDetail() {
   const { id } = useParams<{ id: string }>();
   const historyRef = useRef<HTMLDivElement>(null);
   const sectorRef = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
   const [parametros, setParametros] = useSearchParams();
   const empresaId = Number(id);
   const { user } = useAuth();
@@ -224,12 +223,6 @@ export default function CompanyDetail() {
                 Realizar proyección
               </button>
             )}
-            <button
-              onClick={() => navigate(-1)}
-              className="rounded-xl border border-gray-200 bg-white px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300"
-            >
-              Volver
-            </button>
           </div>
         </div>
 
