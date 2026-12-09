@@ -6,6 +6,7 @@ import type { Empresa, ReporteFinanciero } from '../../types/api';
 import {
   toFinancialPoint, formatMoneyCompact, formatPercent, formatRatio, formatVariacion,
   getHealthScoreBreakdown, nivelComponente, type NivelComponente,
+  calculateFinancialHealthScore, classifyHealthScore, healthLabelMap,
 } from '../../utils/financialMetrics';
 import { useMetodologiaSalud } from '../../hooks/useMetodologiaSalud';
 import ErrorState from '../../components/common/ErrorState';
@@ -132,6 +133,17 @@ export default function CompanyDetail() {
     return (current.patrimonio - previous.patrimonio) / previous.patrimonio;
   }, [current, previous]);
 
+  const indice = useMemo(() => {
+    if (!current) return null;
+    const puntaje = calculateFinancialHealthScore({
+      liquidez: current.liquidez_corriente,
+      endeudamiento: current.endeudamiento,
+      crecimientoPatrimonial: trendPatrimonio,
+      solvencia: current.pasivos > 0 ? current.activos / current.pasivos : 0,
+    });
+    return { puntaje, etiqueta: healthLabelMap[classifyHealthScore(puntaje)].status };
+  }, [current, trendPatrimonio]);
+
   const metodologia = useMetodologiaSalud();
   const semaforo = useMemo(() => {
     if (!current || !metodologia) return { liquidez: SEMAFORO_NEUTRO, endeudamiento: SEMAFORO_NEUTRO };
@@ -177,6 +189,14 @@ export default function CompanyDetail() {
                     ? <div className="h-6 w-48 animate-pulse rounded bg-gray-100 dark:bg-gray-800" />
                     : empresa?.nombre}
                 </h2>
+                {!loading && indice && (
+                  <span
+                    title="Puntaje de salud financiera calculado por GEDECON con los últimos estados financieros. No es una calificación de riesgo."
+                    className="rounded-md bg-brand-500/10 px-2 py-0.5 text-[11px] font-bold text-brand-700 dark:bg-brand-500/20 dark:text-brand-300"
+                  >
+                    Índice GEDECON: {indice.puntaje} · {indice.etiqueta}
+                  </span>
+                )}
               </div>
               <p className="mt-0.5 text-xs font-bold text-gray-400 uppercase tracking-widest">
                 {empresa?.codigo_bbv} · {empresa?.sector_nombre}
