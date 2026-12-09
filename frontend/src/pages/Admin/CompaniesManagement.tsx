@@ -6,6 +6,10 @@ import { getEmpresas, getAllSectores, createEmpresa, updateEmpresa, deleteEmpres
 import type { Empresa, PaginatedResponse, SectorEmpresa } from '../../types/api';
 import { StaggerRow } from '../../components/common/Stagger';
 import RippleButton from '../../components/common/RippleButton';
+import { leerErroresApi, PATRON_CODIGO_BBV, type ErroresCampo } from '../../utils/erroresApi';
+
+const ErrorCampo: React.FC<{ mensaje?: string }> = ({ mensaje }) =>
+  mensaje ? <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{mensaje}</p> : null;
 
 // ── Badges de estado ────────────────────────────────────────────
 const StatusBadge: React.FC<{ activa: boolean }> = ({ activa }) => (
@@ -54,6 +58,7 @@ const CompaniesManagement: React.FC = () => {
     activa: true,
   });
   const [saving, setSaving] = useState(false);
+  const [errores, setErrores] = useState<ErroresCampo>({});
 
   // Cerrar modal con Escape
   useEffect(() => {
@@ -110,6 +115,7 @@ const CompaniesManagement: React.FC = () => {
   const openCreateModal = () => {
     setEditingId(null);
     setFormData({ nombre: '', codigo_bbv: '', sigla: '', sector: '', descripcion: '', sitio_web: '', activa: true });
+    setErrores({});
     setModalOpen(true);
   };
 
@@ -124,21 +130,42 @@ const CompaniesManagement: React.FC = () => {
       sitio_web: emp.sitio_web ?? '',
       activa: emp.activa,
     });
+    setErrores({});
     setModalOpen(true);
   };
 
+  const validarEmpresa = (): ErroresCampo => {
+    const v: ErroresCampo = {};
+    const nombre = formData.nombre.trim();
+    const codigo = formData.codigo_bbv.trim().toUpperCase();
+    if (!nombre) v.nombre = 'El nombre es obligatorio.';
+    else if (nombre.length > 255) v.nombre = 'El nombre no puede superar los 255 caracteres.';
+    if (!codigo) v.codigo_bbv = 'El código BBV es obligatorio.';
+    else if (!PATRON_CODIGO_BBV.test(codigo)) {
+      v.codigo_bbv = 'El código BBV debe tener entre 2 y 20 letras o números, sin espacios.';
+    }
+    if (formData.sigla.trim().length > 20) v.sigla = 'La sigla no puede superar los 20 caracteres.';
+    if (!formData.sector) v.sector = 'El sector es obligatorio.';
+    const sitio = formData.sitio_web.trim();
+    if (sitio && !/^https?:\/\/\S+\.\S+/.test(sitio)) v.sitio_web = 'Ingrese una URL válida (https://...).';
+    return v;
+  };
+
   const handleSave = async () => {
+    const locales = validarEmpresa();
+    setErrores(locales);
+    if (Object.keys(locales).length) return;
     setSaving(true);
     try {
       const payload: Record<string, unknown> = {
-        nombre: formData.nombre,
-        codigo_bbv: formData.codigo_bbv,
+        nombre: formData.nombre.trim(),
+        codigo_bbv: formData.codigo_bbv.trim().toUpperCase(),
         sector: Number(formData.sector),
         activa: formData.activa,
       };
-      if (formData.sigla) payload.sigla = formData.sigla;
-      if (formData.descripcion) payload.descripcion = formData.descripcion;
-      if (formData.sitio_web) payload.sitio_web = formData.sitio_web;
+      if (formData.sigla.trim()) payload.sigla = formData.sigla.trim();
+      if (formData.descripcion.trim()) payload.descripcion = formData.descripcion.trim();
+      if (formData.sitio_web.trim()) payload.sitio_web = formData.sitio_web.trim();
 
       if (editingId !== null) {
         await updateEmpresa(editingId, payload);
@@ -148,8 +175,10 @@ const CompaniesManagement: React.FC = () => {
       setModalOpen(false);
       refetch();
       notify(editingId !== null ? 'Empresa actualizada correctamente.' : 'Empresa creada correctamente.', 'success');
-    } catch {
-      notify('Error al guardar la empresa.', 'error');
+    } catch (err) {
+      const { general, campos } = leerErroresApi(err);
+      setErrores(campos);
+      notify(general ?? (Object.keys(campos).length ? 'Revise los campos marcados.' : 'Error al guardar la empresa.'), 'error');
     } finally {
       setSaving(false);
     }
@@ -373,9 +402,11 @@ const CompaniesManagement: React.FC = () => {
                   type="text"
                   value={formData.nombre}
                   onChange={(e) => updateField('nombre', e.target.value)}
+                  maxLength={255}
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
                   required
                 />
+                <ErrorCampo mensaje={errores.nombre} />
               </div>
 
               {/* Código BBV */}
@@ -384,10 +415,13 @@ const CompaniesManagement: React.FC = () => {
                 <input
                   type="text"
                   value={formData.codigo_bbv}
-                  onChange={(e) => updateField('codigo_bbv', e.target.value)}
+                  onChange={(e) => updateField('codigo_bbv', e.target.value.toUpperCase())}
+                  maxLength={20}
+                  placeholder="Ej: DIN"
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
                   required
                 />
+                <ErrorCampo mensaje={errores.codigo_bbv} />
               </div>
 
               {/* Sigla */}
@@ -397,8 +431,10 @@ const CompaniesManagement: React.FC = () => {
                   type="text"
                   value={formData.sigla}
                   onChange={(e) => updateField('sigla', e.target.value)}
+                  maxLength={20}
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
                 />
+                <ErrorCampo mensaje={errores.sigla} />
               </div>
 
               {/* Sector */}
@@ -415,6 +451,7 @@ const CompaniesManagement: React.FC = () => {
                     <option key={s.id_sector} value={s.id_sector}>{s.nombre}</option>
                   ))}
                 </select>
+                <ErrorCampo mensaje={errores.sector} />
               </div>
 
               {/* Descripción */}
@@ -426,6 +463,7 @@ const CompaniesManagement: React.FC = () => {
                   rows={3}
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all resize-none"
                 />
+                <ErrorCampo mensaje={errores.descripcion} />
               </div>
 
               {/* Sitio Web */}
@@ -438,6 +476,7 @@ const CompaniesManagement: React.FC = () => {
                   className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
                   placeholder="https://"
                 />
+                <ErrorCampo mensaje={errores.sitio_web} />
               </div>
 
               {/* Activa */}
@@ -462,7 +501,7 @@ const CompaniesManagement: React.FC = () => {
               </button>
               <button
                 onClick={handleSave}
-                disabled={saving || !formData.nombre || !formData.codigo_bbv || !formData.sector}
+                disabled={saving}
                 className="px-5 py-2.5 rounded-xl bg-brand-500 text-white text-sm font-bold hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
               >
                 {saving ? 'Guardando…' : 'Guardar'}

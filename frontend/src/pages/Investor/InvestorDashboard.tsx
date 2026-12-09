@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData, getAllEmpresas } from '../../services/apiServices';
-import type { DashboardData } from '../../services/apiServices';
+import { getDashboardData, getAllEmpresas, exportReportes } from '../../services/apiServices';
+import type { DashboardData, ExportFormat } from '../../services/apiServices';
+import ExportButtons from '../../components/common/ExportButtons';
 import type { Empresa } from '../../types/api';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip as RechartTooltip,
@@ -70,8 +71,13 @@ export default function InvestorDashboard() {
 
   const loading = dashLoading || empLoading;
 
+  // El inversionista exporta el listado de reportes financieros (sin filtros);
+  // el resumen del dashboard incluye datos de usuarios y queda para los demás roles.
+  const handleExport = (formato: ExportFormat) => exportReportes({}, formato);
+
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <p className="text-xs font-bold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">Inversionista</p>
         <h1 className="mt-1 text-2xl font-bold">
@@ -80,6 +86,8 @@ export default function InvestorDashboard() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Resumen del mercado y empresas en seguimiento. Selecciona una empresa para ver su análisis detallado.
         </p>
+      </div>
+        <ExportButtons onExport={handleExport} disabled={loading} />
       </div>
 
       {loading ? (

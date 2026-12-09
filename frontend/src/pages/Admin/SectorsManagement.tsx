@@ -4,6 +4,23 @@ import { useUIFeedback } from '../../context/UIFeedbackContext';
 import apiClient from '../../api/client';
 import { createSector, updateSector, deleteSector, getAllSectores } from '../../services/apiServices';
 import type { SectorEmpresa } from '../../types/api';
+import { mensajeErrorApi } from '../../utils/erroresApi';
+
+const LONGITUD_MAXIMA_NOMBRE = 100;
+const LONGITUD_MAXIMA_DESCRIPCION = 1000;
+const ETIQUETAS_SECTOR = { nombre: 'Nombre', descripcion: 'Descripción', activo: 'Activo' };
+
+/** Devuelve el primer error de validación del formulario de sector, o null. */
+function validarSector(nombre: string, descripcion: string): string | null {
+  if (!nombre.trim()) return 'El nombre del sector es obligatorio.';
+  if (nombre.trim().length > LONGITUD_MAXIMA_NOMBRE) {
+    return `El nombre no puede superar los ${LONGITUD_MAXIMA_NOMBRE} caracteres.`;
+  }
+  if (descripcion.trim().length > LONGITUD_MAXIMA_DESCRIPCION) {
+    return `La descripción no puede superar los ${LONGITUD_MAXIMA_DESCRIPCION} caracteres.`;
+  }
+  return null;
+}
 
 const PAGE_SIZE = 10;
 
@@ -67,7 +84,11 @@ const SectorsManagement: React.FC = () => {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nombre.trim()) return;
+    const invalido = validarSector(nombre, descripcion);
+    if (invalido) {
+      setSubmitError(invalido);
+      return;
+    }
     setSubmitting(true);
     setSubmitError(null);
     try {
@@ -76,8 +97,7 @@ const SectorsManagement: React.FC = () => {
       setDescripcion('');
       refetch();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al crear el sector.';
-      setSubmitError(msg);
+      setSubmitError(mensajeErrorApi(err, 'Error al crear el sector.', ETIQUETAS_SECTOR));
     } finally {
       setSubmitting(false);
     }
@@ -156,6 +176,7 @@ const SectorsManagement: React.FC = () => {
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             required
+            maxLength={LONGITUD_MAXIMA_NOMBRE}
             className="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-brand-500/20 outline-none transition-all"
           />
           <input
@@ -297,7 +318,11 @@ function EditSectorModal({ sector, onClose, onSaved }: { sector: SectorEmpresa; 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nombre.trim()) return;
+    const invalido = validarSector(nombre, descripcion);
+    if (invalido) {
+      setError(invalido);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -305,8 +330,7 @@ function EditSectorModal({ sector, onClose, onSaved }: { sector: SectorEmpresa; 
       onSaved();
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar el sector.';
-      setError(msg);
+      setError(mensajeErrorApi(err, 'Error al guardar el sector.', ETIQUETAS_SECTOR));
     } finally {
       setSaving(false);
     }
@@ -320,7 +344,7 @@ function EditSectorModal({ sector, onClose, onSaved }: { sector: SectorEmpresa; 
         <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Nombre</label>
-            <input type="text" required value={nombre} onChange={(e) => setNombre(e.target.value)}
+            <input type="text" required maxLength={LONGITUD_MAXIMA_NOMBRE} value={nombre} onChange={(e) => setNombre(e.target.value)}
               className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
           </div>
           <div>

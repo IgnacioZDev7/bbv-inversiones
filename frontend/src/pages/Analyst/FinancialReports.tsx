@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
 import { useApi } from '../../hooks/useApi';
-import { getReportes, getAllEmpresas, exportReportes } from '../../services/apiServices';
+import { getReportes, getAllEmpresas, getAllSectores, exportReportes } from '../../services/apiServices';
 import type { ExportFormat } from '../../services/apiServices';
-import type { ReporteFinanciero, PaginatedResponse, Empresa } from '../../types/api';
+import type { ReporteFinanciero, PaginatedResponse, Empresa, SectorEmpresa } from '../../types/api';
 import { formatFechaInforme } from '../../utils/financialMetrics';
 import ExportButtons from '../../components/common/ExportButtons';
 
@@ -33,22 +33,31 @@ const SkeletonRow: React.FC = () => (
 const FinancialReports: React.FC = () => {
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState({
+    sector: '',
     empresa: '',
     gestion: '',
+    trimestre: '',
     estado_procesamiento: '',
   });
 
   const { data: empresasData } = useApi<Empresa[]>(() => getAllEmpresas(), []);
+  const { data: sectoresData } = useApi<SectorEmpresa[]>(() => getAllSectores(), []);
 
-  const empresas = empresasData ?? [];
+  const sectores = sectoresData ?? [];
+  // Con un sector elegido, el selector de empresas muestra solo las de ese sector.
+  const empresas = (empresasData ?? []).filter(
+    (emp) => !filters.sector || String(emp.sector) === filters.sector,
+  );
 
   const fetchReportes = useCallback(
     () =>
       getReportes({
         page,
         page_size: 10,
+        sector: filters.sector ? Number(filters.sector) : undefined,
         empresa: filters.empresa ? Number(filters.empresa) : undefined,
         gestion: filters.gestion ? Number(filters.gestion) : undefined,
+        trimestre: filters.trimestre ? Number(filters.trimestre) : undefined,
         estado_procesamiento: filters.estado_procesamiento || undefined,
       }),
     [page, filters]
@@ -62,12 +71,13 @@ const FinancialReports: React.FC = () => {
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFilters((prev) => ({ ...prev, [name]: value }));
+    // Al cambiar de sector se limpia la empresa, que podría no pertenecer a él.
+    setFilters((prev) => ({ ...prev, [name]: value, ...(name === 'sector' ? { empresa: '' } : {}) }));
     setPage(1);
   };
 
   const clearFilters = () => {
-    setFilters({ empresa: '', gestion: '', estado_procesamiento: '' });
+    setFilters({ sector: '', empresa: '', gestion: '', trimestre: '', estado_procesamiento: '' });
     setPage(1);
   };
 
@@ -76,8 +86,10 @@ const FinancialReports: React.FC = () => {
   const handleExport = (formato: ExportFormat) =>
     exportReportes(
       {
+        sector: filters.sector,
         empresa: filters.empresa,
         gestion: filters.gestion,
+        trimestre: filters.trimestre,
         estado_procesamiento: filters.estado_procesamiento,
       },
       formato,
@@ -96,7 +108,21 @@ const FinancialReports: React.FC = () => {
         <ExportButtons onExport={handleExport} disabled={isLoading} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+      <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4 bg-white dark:bg-gray-800 p-5 rounded-2xl border border-gray-100 dark:border-gray-700 shadow-sm">
+        <div>
+          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Sector</label>
+          <select
+            name="sector"
+            value={filters.sector}
+            onChange={handleFilterChange}
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+          >
+            <option value="">Todos los sectores</option>
+            {sectores.map((sec) => (
+              <option key={sec.id_sector} value={sec.id_sector}>{sec.nombre}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Empresa</label>
           <select
@@ -116,11 +142,27 @@ const FinancialReports: React.FC = () => {
           <input
             type="number"
             name="gestion"
+            min={2000}
+            max={new Date().getFullYear()}
             placeholder="Ej: 2024"
             value={filters.gestion}
             onChange={handleFilterChange}
             className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
           />
+        </div>
+        <div>
+          <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Trimestre</label>
+          <select
+            name="trimestre"
+            value={filters.trimestre}
+            onChange={handleFilterChange}
+            className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-brand-500/20 transition-all"
+          >
+            <option value="">Todos</option>
+            {[1, 2, 3, 4].map((t) => (
+              <option key={t} value={t}>Trimestre {t}</option>
+            ))}
+          </select>
         </div>
         <div>
           <label className="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Estado</label>

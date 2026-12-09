@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { ejecutarPipeline, getAllReportes } from '../../services/apiServices';
+import { GESTION_MINIMA, mensajeErrorApi, validarGestion, validarTrimestre } from '../../utils/erroresApi';
 
 type Mode = 'single' | 'range';
 type RunStatus = 'pending' | 'running' | 'success' | 'skipped' | 'error';
@@ -36,7 +37,7 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
   const [mode, setMode] = useState<Mode>('single');
 
   const currentYear = new Date().getFullYear();
-  const [gestion, setGestion] = useState(currentYear);
+  const [gestion, setGestion] = useState<number | ''>(currentYear);
   const [trimestre, setTrimestre] = useState(Math.ceil((new Date().getMonth() + 1) / 3));
 
   const [desde, setDesde] = useState('');
@@ -46,17 +47,24 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
   const [items, setItems] = useState<RunItem[]>([]);
   const cancelRef = useRef(false);
 
-  const isRangeValid = desde !== '' && hasta !== '' && Number(desde) <= Number(hasta);
-  const canRun = mode === 'single' ? !running : isRangeValid && !running;
+  const errorGestion = gestion === '' ? 'La gestión es obligatoria.' : validarGestion(gestion);
+  const errorTrimestre = validarTrimestre(trimestre);
+  const errorDesde = desde === '' ? null : validarGestion(desde);
+  const errorHasta = hasta === '' ? null : validarGestion(hasta);
+  const isRangeValid =
+    desde !== '' && hasta !== '' && !errorDesde && !errorHasta && Number(desde) <= Number(hasta);
+  const isSingleValid = !errorGestion && !errorTrimestre;
+  const canRun = mode === 'single' ? isSingleValid && !running : isRangeValid && !running;
 
   const runSingle = async () => {
+    if (!isSingleValid || gestion === '') return;
     setRunning(true);
     setItems([{ gestion, trimestre, status: 'running' }]);
     try {
       await ejecutarPipeline(empresaId, gestion, trimestre);
       setItems([{ gestion, trimestre, status: 'success' }]);
     } catch (err: any) {
-      setItems([{ gestion, trimestre, status: 'error', message: err?.response?.data?.error || 'Error al ejecutar el pipeline.' }]);
+      setItems([{ gestion, trimestre, status: 'error', message: mensajeErrorApi(err, 'Error al ejecutar el pipeline.') }]);
     } finally {
       setRunning(false);
       onDone?.();
@@ -64,6 +72,7 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
   };
 
   const runRange = async () => {
+    if (!isRangeValid) return;
     const desdeNum = Number(desde);
     const hastaNum = Number(hasta);
     const pairs: Array<{ gestion: number; trimestre: number }> = [];
@@ -99,7 +108,7 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
         setItems((prev) => prev.map((it, idx) => (idx === i ? { ...it, status: 'success' } : it)));
       } catch (err: any) {
         setItems((prev) => prev.map((it, idx) => (
-          idx === i ? { ...it, status: 'error', message: err?.response?.data?.error || 'Error' } : it
+          idx === i ? { ...it, status: 'error', message: mensajeErrorApi(err, 'Error') } : it
         )));
       }
       await new Promise((resolve) => setTimeout(resolve, 400));
@@ -152,9 +161,11 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
             <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Gestión</label>
             <input
               type="number"
+              min={GESTION_MINIMA}
+              max={currentYear}
               value={gestion}
               disabled={running}
-              onChange={(e) => setGestion(Number(e.target.value))}
+              onChange={(e) => setGestion(e.target.value === '' ? '' : Number(e.target.value))}
               className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-brand-500/20 outline-none transition-all disabled:opacity-50"
             />
           </div>
@@ -172,6 +183,9 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
               <option value={4}>Trimestre 4</option>
             </select>
           </div>
+          {(errorGestion || errorTrimestre) && (
+            <p className="col-span-2 text-[11px] font-bold text-red-500">{errorGestion ?? errorTrimestre}</p>
+          )}
         </div>
       ) : (
         <div>
@@ -181,6 +195,8 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
               <input
                 type="number"
                 placeholder="Ej: 2022"
+                min={GESTION_MINIMA}
+                max={currentYear}
                 value={desde}
                 disabled={running}
                 onChange={(e) => setDesde(e.target.value)}
@@ -191,7 +207,9 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
               <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1.5">Hasta año</label>
               <input
                 type="number"
-                placeholder="Ej: 2026"
+                placeholder={`Ej: ${currentYear}`}
+                min={GESTION_MINIMA}
+                max={currentYear}
                 value={hasta}
                 disabled={running}
                 onChange={(e) => setHasta(e.target.value)}
@@ -202,7 +220,10 @@ export default function PipelineRangeRunner({ empresaId, onDone }: PipelineRange
           <p className="mt-2 text-[11px] text-gray-400">
             Se procesarán los 4 trimestres de cada año. Los periodos que ya estén marcados como "Procesado" se omiten automáticamente.
           </p>
-          {desde !== '' && hasta !== '' && !isRangeValid && (
+          {(errorDesde || errorHasta) && (
+            <p className="mt-1 text-[11px] font-bold text-red-500">{errorDesde ?? errorHasta}</p>
+          )}
+          {desde !== '' && hasta !== '' && !errorDesde && !errorHasta && Number(desde) > Number(hasta) && (
             <p className="mt-1 text-[11px] font-bold text-red-500">"Hasta año" debe ser mayor o igual a "Desde año".</p>
           )}
         </div>

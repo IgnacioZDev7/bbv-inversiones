@@ -4,7 +4,8 @@ CSV / Excel export endpoints.
 Two exports are exposed:
   * ReporteExportView       -> ReporteFinanciero rows, honouring the same
                                filters as ReporteFinancieroViewSet
-                               (empresa, gestion, trimestre, estado_procesamiento).
+                               (empresa, sector, gestion, trimestre,
+                               estado_procesamiento).
   * DashboardExportView     -> the aggregated dashboard summary, reusing
                                api.views.dashboard.build_dashboard_payload().
 
@@ -60,6 +61,7 @@ FILTROS_NUMERICOS = {
     "empresa": "empresa_id",
     "gestion": "gestion",
     "trimestre": "trimestre",
+    "sector": "empresa__sector_id",
 }
 
 

@@ -6,6 +6,19 @@ import { getUsuarios, getUsuario, createUsuario, updateUsuario, deleteUsuario, c
 import type { Usuario, PaginatedResponse } from '../../types/api';
 import { StaggerRow, StaggerItem } from '../../components/common/Stagger';
 import { rolPrincipal } from '../../utils/roles';
+import {
+  leerErroresApi,
+  LONGITUD_MINIMA_PASSWORD,
+  PATRON_CELULAR,
+  PATRON_CI,
+  PATRON_EMAIL,
+  type ErroresCampo,
+} from '../../utils/erroresApi';
+
+function ErrorCampo({ mensaje }: { mensaje?: string }) {
+  if (!mensaje) return null;
+  return <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{mensaje}</p>;
+}
 
 function StatusBadge({ activo }: { activo: boolean }) {
   return (
@@ -47,6 +60,7 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
   const [grupo, setGrupo] = useState(rolPrincipal(usuario?.group_names) ?? GROUP_OPTIONS[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errores, setErrores] = useState<ErroresCampo>({});
   // Al editar, CI, celular y fecha de nacimiento llegan con el detalle del usuario.
   const [cargandoDetalle, setCargandoDetalle] = useState(mode === 'edit' && !!usuario);
   const [errorDetalle, setErrorDetalle] = useState<string | null>(null);
@@ -80,32 +94,48 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
     return () => window.removeEventListener('keydown', handler);
   }, [onClose]);
 
+  const validar = (): ErroresCampo => {
+    const v: ErroresCampo = {};
+    if (mode === 'create' && !username.trim()) v.username = 'El usuario es obligatorio.';
+    if (!email.trim()) v.email = 'El correo es obligatorio.';
+    else if (!PATRON_EMAIL.test(email.trim())) v.email = 'Ingrese un correo válido.';
+    if (ci.trim() && !PATRON_CI.test(ci.trim())) v.ci = 'El CI debe tener solo números (5 a 10 dígitos).';
+    if (celular.trim() && !PATRON_CELULAR.test(celular.trim())) v.celular = 'El celular debe tener 8 dígitos.';
+    if (mode === 'create' && password.length < LONGITUD_MINIMA_PASSWORD) {
+      v.password = `La contraseña debe tener al menos ${LONGITUD_MINIMA_PASSWORD} caracteres.`;
+    }
+    return v;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+    const locales = validar();
+    setErrores(locales);
+    if (Object.keys(locales).length) return;
+    setSaving(true);
     try {
       if (mode === 'create') {
         const created = await createUsuario({
-          username,
-          email,
-          nombre: nombre || undefined,
+          username: username.trim(),
+          email: email.trim(),
+          nombre: nombre.trim() || undefined,
           apellido_paterno: apellidoPaterno || undefined,
           apellido_materno: apellidoMaterno || undefined,
-          ci: ci || undefined,
-          celular: celular || undefined,
+          ci: ci.trim() || undefined,
+          celular: celular.trim() || undefined,
           fecha_nacimiento: fechaNacimiento || undefined,
           password: password,
         } as Partial<Usuario> & { password?: string });
         await cambiarGrupoUsuario(created.id_usuario, grupo);
       } else if (usuario) {
         await updateUsuario(usuario.id_usuario, {
-          email,
-          nombre: nombre || undefined,
+          email: email.trim(),
+          nombre: nombre.trim() || undefined,
           apellido_paterno: apellidoPaterno || undefined,
           apellido_materno: apellidoMaterno || undefined,
-          ci: ci || undefined,
-          celular: celular || undefined,
+          ci: ci.trim() || undefined,
+          celular: celular.trim() || undefined,
           fecha_nacimiento: fechaNacimiento || undefined,
           activo,
         });
@@ -118,8 +148,9 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
       onClose();
       notify(mode === 'create' ? 'Usuario creado correctamente.' : 'Usuario actualizado correctamente.', 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error al guardar el usuario.';
-      setError(msg);
+      const { general, campos } = leerErroresApi(err);
+      setErrores(campos);
+      setError(general ?? (Object.keys(campos).length ? 'Revise los campos marcados.' : 'Error al guardar el usuario.'));
     } finally {
       setSaving(false);
     }
@@ -131,24 +162,27 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
         <h2 className="shrink-0 border-b border-gray-100 px-6 py-5 text-lg font-bold text-gray-900 dark:border-gray-700 dark:text-white">
           {mode === 'create' ? 'Crear Usuario' : 'Editar Usuario'}
         </h2>
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
           {mode === 'create' && (
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Username *</label>
-              <input type="text" required value={username} onChange={(e) => setUsername(e.target.value)}
+              <input type="text" required maxLength={150} value={username} onChange={(e) => setUsername(e.target.value)}
                 className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+              <ErrorCampo mensaje={errores.username} />
             </div>
           )}
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Email *</label>
-            <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
+            <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+            <ErrorCampo mensaje={errores.email} />
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Nombre</label>
             <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)}
               className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+            <ErrorCampo mensaje={errores.nombre} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -165,27 +199,31 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Cédula de Identidad</label>
-              <input type="text" value={ci} onChange={(e) => setCi(e.target.value)} disabled={datosPersonalesBloqueados}
+              <input type="text" inputMode="numeric" maxLength={10} value={ci} onChange={(e) => setCi(e.target.value)} disabled={datosPersonalesBloqueados}
                 className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
+              <ErrorCampo mensaje={errores.ci} />
             </div>
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Celular</label>
-              <input type="text" value={celular} onChange={(e) => setCelular(e.target.value)} disabled={datosPersonalesBloqueados}
+              <input type="tel" inputMode="numeric" maxLength={8} value={celular} onChange={(e) => setCelular(e.target.value)} disabled={datosPersonalesBloqueados}
                 className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
+              <ErrorCampo mensaje={errores.celular} />
             </div>
           </div>
           <div>
             <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Fecha de Nacimiento</label>
             <input type="date" value={fechaNacimiento ?? ''} onChange={(e) => setFechaNacimiento(e.target.value)} disabled={datosPersonalesBloqueados}
               className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white outline-none transition-all focus:ring-2 focus:ring-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed" />
+            <ErrorCampo mensaje={errores.fecha_nacimiento} />
           </div>
           {cargandoDetalle && <p className="text-[11px] text-gray-400">Cargando datos personales…</p>}
           {errorDetalle && <p className="text-sm text-red-600 dark:text-red-400">{errorDetalle}</p>}
           {mode === 'create' && (
             <div>
               <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">Contraseña *</label>
-              <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
+              <input type="password" required minLength={LONGITUD_MINIMA_PASSWORD} value={password} onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 outline-none transition-all focus:ring-2 focus:ring-brand-500/20" />
+              <ErrorCampo mensaje={errores.password} />
             </div>
           )}
           <div>

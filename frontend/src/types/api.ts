@@ -86,6 +86,8 @@ export interface EmpresaParams {
 
 export interface ReporteParams {
   empresa?: number;
+  /** id del sector: reportes de las empresas de ese sector. */
+  sector?: number;
   gestion?: number;
   trimestre?: number;
   estado_procesamiento?: string;

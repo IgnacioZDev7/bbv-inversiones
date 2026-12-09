@@ -1,3 +1,6 @@
+import logging
+
+from rest_framework import serializers
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.decorators import action
@@ -12,11 +15,15 @@ from apps.financials.models import (
 from api.serializers.financials import (
     EmpresaSerializer,
     SectorEmpresaSerializer,
-    ReporteFinancieroSerializer
+    ReporteFinancieroSerializer,
+    validar_gestion,
+    validar_trimestre,
 )
 
 from core.permissions import PermisoDatosFinancieros
 from services.ingestion.pipeline import FinancialPipeline
+
+logger = logging.getLogger(__name__)
 
 # Matriz de permisos (core/permissions.py): leer, cualquier autenticado;
 # crear, editar, cambiar estado y disparar el pipeline, Administrador y
@@ -50,11 +57,32 @@ class EmpresaViewSet(ModelViewSet):
         gestion = request.data.get("gestion")
         trimestre = request.data.get("trimestre")
 
-        if not gestion or not trimestre:
+        if gestion in (None, "") or trimestre in (None, ""):
             return Response(
                 {
                     "error": "Debe proporcionar gestion y trimestre"
                 },
+                status=400
+            )
+
+        errores = {}
+        try:
+            gestion = validar_gestion(int(gestion))
+        except (TypeError, ValueError):
+            errores["gestion"] = ["La gestión debe ser un número entero."]
+        except serializers.ValidationError as exc:
+            errores["gestion"] = exc.detail
+        try:
+            trimestre = int(trimestre)
+            validar_trimestre(trimestre)
+        except (TypeError, ValueError):
+            errores["trimestre"] = ["El trimestre debe ser un número entero."]
+        except serializers.ValidationError as exc:
+            errores["trimestre"] = exc.detail
+
+        if errores:
+            return Response(
+                {"error": "Parámetros inválidos.", **errores},
                 status=400
             )
 
@@ -63,8 +91,8 @@ class EmpresaViewSet(ModelViewSet):
 
             resultado = pipeline.procesar_reporte(
                 empresa,
-                int(gestion),
-                int(trimestre)
+                gestion,
+                trimestre
             )
 
             if resultado.get("success"):
@@ -83,11 +111,13 @@ class EmpresaViewSet(ModelViewSet):
                 status=500
             )
 
-        except Exception as e:
+        except Exception:
+            # El detalle queda en el log; al cliente no se le expone str(e).
+            logger.exception("Error inesperado al actualizar los reportes de %s", empresa)
             return Response(
                 {
                     "status": "Error inesperado",
-                    "error": str(e)
+                    "error": "No se pudo ejecutar el pipeline. Revise el registro del servidor."
                 },
                 status=500
             )
@@ -99,3 +129,16 @@ class ReporteFinancieroViewSet(ModelViewSet):
     permission_classes = PERMISOS_DATOS_FINANCIEROS
     filterset_fields = ['empresa', 'gestion', 'trimestre', 'estado_procesamiento']
     ordering_fields = ['gestion', 'trimestre', 'created_at']
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        # ?sector=<id>: reportes de las empresas de ese sector (igual que la exportación).
+        sector = self.request.query_params.get("sector")
+        if sector not in (None, ""):
+            try:
+                queryset = queryset.filter(empresa__sector_id=int(sector))
+            except (TypeError, ValueError):
+                raise serializers.ValidationError(
+                    {"sector": ["El parámetro 'sector' debe ser un número entero."]}
+                )
+        return queryset

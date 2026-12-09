@@ -399,6 +399,7 @@ export async function getApiErrorMessage(error: unknown, fallback: string): Prom
 /** Filters accepted by GET /api/reports/export/ (mirrors ReporteFinancieroViewSet). */
 export interface ReporteExportFilters {
   empresa?: number | string;
+  sector?: number | string;
   gestion?: number | string;
   trimestre?: number | string;
   estado_procesamiento?: string;

@@ -188,6 +188,28 @@ class TestBackupApi:
         contenido = b"".join(response.streaming_content)
         json.loads(contenido.decode("utf-8"))
 
+    def test_descarga_como_la_hace_el_frontend(self, backups_dir, admin_user, admin_client):
+        """Mismo camino que BackupsManagement: token JWT real y Accept de axios."""
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        creado = admin_client.post(reverse("backups-list")).data
+        cliente = APIClient()
+        cliente.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(admin_user).access_token}"
+        )
+
+        response = cliente.get(
+            "/api/backups/{}/download/".format(quote(creado["nombre"], safe="")),
+            HTTP_ACCEPT="application/json, text/plain, */*",
+        )
+
+        assert response.status_code == 200
+        assert response["Content-Type"] == "application/json"
+        assert f'filename="{creado["nombre"]}"' in response["Content-Disposition"]
+        contenido = b"".join(response.streaming_content)
+        assert len(contenido) == creado["tamano_bytes"]
+        assert isinstance(json.loads(contenido.decode("utf-8")), list)
+
     def test_download_rejects_path_traversal(self, backups_dir, admin_client, tmp_path):
         secreto = tmp_path / "secreto.json"
         secreto.write_text("[]", encoding="utf-8")
