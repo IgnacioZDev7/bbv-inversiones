@@ -7,7 +7,8 @@ import ExportButtons from '../../components/common/ExportButtons';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip, AreaChart, Area, Cell,
 } from 'recharts';
-import SpotlightCard from '../../components/common/SpotlightCard';
+import KpiCard from '../../components/common/KpiCard';
+import { formatoFraccion, formatoNumero } from '../../utils/formatoBolivia';
 import { rolPrincipal } from '../../utils/roles';
 
 const IconUsers = () => (
@@ -76,15 +77,12 @@ const AdminDashboard: React.FC = () => {
   const errorsInSample = dashboardData?.reportes_con_error ?? 0;
   const enRevision = dashboardData?.reportes_en_revision ?? 0;
 
-  const kpisList = useMemo(() => [
-    { title: "Usuarios registrados", value: dashboardData?.total_usuarios, icon: <IconUsers />, color: "bg-brand-600" },
-    { title: "Empresas registradas", value: dashboardData?.total_empresas, detalle: dashboardData ? `${dashboardData.empresas_activas} activas` : undefined, icon: <IconBuilding />, color: "bg-brand-800" },
-    { title: 'Sectores', value: dashboardData?.total_sectores, icon: <IconLayers />, color: 'bg-amber-500' },
-    { title: "Reportes en el sistema", value: dashboardData?.total_reportes, icon: <IconDatabase />, color: 'bg-emerald-600' },
-    { title: 'Procesados', value: processedInSample, icon: <IconCheck />, color: 'bg-green-600' },
-    { title: "Con error", value: errorsInSample, icon: <IconError />, color: "bg-red-600" },
-    { title: "En revisión", value: enRevision, icon: <IconError />, color: "bg-amber-600" },
-  ], [dashboardData, processedInSample, errorsInSample, enRevision]);
+  const totalReportes = dashboardData?.total_reportes ?? 0;
+  const sobreTotal = (n: number) =>
+    totalReportes
+      ? `${n > 0 && n / totalReportes < 0.0005 ? '< 0,1 %' : formatoFraccion(n / totalReportes, 1)} del total`
+      : undefined;
+  const entero = (n: number | undefined) => formatoNumero(n ?? 0, 0);
 
   const systemActivity = useMemo(
     () =>
@@ -109,25 +107,26 @@ const AdminDashboard: React.FC = () => {
         <ExportButtons onExport={exportDashboard} disabled={loading} formatos={["pdf", "excel", "csv"]} descripcion="Resumen del panel: totales, reportes por estado y últimos reportes" />
       </div>
 
-      {/* ── KPIs ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {kpisList.map((k, idx) => (
-          <SpotlightCard
-            key={idx}
-            className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 p-5 shadow-sm flex items-center justify-between"
-          >
-            <div>
-              <p className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-wide">{k.title}</p>
-              <p className="text-2xl font-black text-gray-900 dark:text-white mt-1">
-                {loading ? "..." : k.value?.toLocaleString("es-BO")}
-              </p>
-              {"detalle" in k && k.detalle && <p className="text-xs text-gray-600 dark:text-gray-400">{k.detalle}</p>}
-            </div>
-            <div className={`h-11 w-11 rounded-xl ${k.color} text-white flex items-center justify-center shadow-lg shadow-current/20`}>
-              {k.icon}
-            </div>
-          </SpotlightCard>
-        ))}
+      {/* ── KPIs: fila de totales (4) y fila de estados de los reportes (3) ── */}
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard titulo="Usuarios" valor={entero(dashboardData?.total_usuarios)} icono={<IconUsers />} enlace="/admin/users" cargando={loading} />
+          <KpiCard
+            titulo="Empresas"
+            valor={entero(dashboardData?.total_empresas)}
+            subtitulo={dashboardData ? `${entero(dashboardData.empresas_procesadas)} con reportes procesados` : undefined}
+            icono={<IconBuilding />}
+            enlace="/admin/companies"
+            cargando={loading}
+          />
+          <KpiCard titulo="Sectores" valor={entero(dashboardData?.total_sectores)} icono={<IconLayers />} enlace="/admin/sectors" cargando={loading} />
+          <KpiCard titulo="Reportes totales" valor={entero(totalReportes)} icono={<IconDatabase />} enlace="/reportes" cargando={loading} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <KpiCard titulo="Procesados" valor={entero(processedInSample)} subtitulo={sobreTotal(processedInSample)} icono={<IconCheck />} tono="exito" enlace="/reportes" cargando={loading} />
+          <KpiCard titulo="En revisión" valor={entero(enRevision)} subtitulo={sobreTotal(enRevision)} icono={<IconError />} tono="alerta" enlace="/reportes/revision" cargando={loading} />
+          <KpiCard titulo="Con error" valor={entero(errorsInSample)} subtitulo={sobreTotal(errorsInSample)} icono={<IconError />} tono="error" enlace="/admin/audit" cargando={loading} />
+        </div>
       </div>
 
       {/* ── Row 1: Pipeline + State Distribution ── */}

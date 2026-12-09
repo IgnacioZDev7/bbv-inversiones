@@ -1,33 +1,18 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getResumenPipeline } from '../../services/apiServices';
 import type { ResumenPipeline } from '../../services/apiServices';
 import type { Empresa } from '../../types/api';
+import KpiCard from '../../components/common/KpiCard';
+import { AlertIcon, CalenderIcon, CheckCircleIcon, PieChartIcon, TimeIcon } from '../../icons';
 import PipelineRangeRunner from '../../components/financials/PipelineRangeRunner';
 import GraficosPipeline from '../../components/pipeline/GraficosPipeline';
 import HistorialEjecuciones, { formatoFecha } from '../../components/pipeline/HistorialEjecuciones';
 
-function Kpi({ titulo, valor, detalle, enlace }: { titulo: string; valor: string; detalle?: string; enlace?: string }) {
-  const contenido = (
-    <>
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">{titulo}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{valor}</p>
-      {detalle && <p className="mt-0.5 truncate text-xs text-gray-600 dark:text-gray-400" title={detalle}>{detalle}</p>}
-    </>
-  );
-  const clases = 'block rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03]';
-  return enlace ? (
-    <Link to={enlace} className={`${clases} transition hover:border-brand-300 dark:hover:border-brand-700`}>{contenido}</Link>
-  ) : (
-    <div className={clases}>{contenido}</div>
-  );
-}
-
 function Kpis({ datos, cargando }: { datos: ResumenPipeline | null; cargando: boolean }) {
   if (cargando && !datos) {
     return (
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <div key={i} className="h-24 animate-pulse rounded-2xl bg-gray-100 dark:bg-gray-800" />
         ))}
@@ -38,19 +23,22 @@ function Kpis({ datos, cargando }: { datos: ResumenPipeline | null; cargando: bo
   const { kpis } = datos;
   const ultima = kpis.ultima_ejecucion;
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-      <Kpi titulo="Procesados" valor={kpis.procesados.toLocaleString('es-BO')} enlace="/reportes" />
-      <Kpi titulo="En error" valor={kpis.en_error.toLocaleString('es-BO')} enlace="/reportes" />
-      <Kpi titulo="En revisión" valor={kpis.en_revision.toLocaleString('es-BO')} enlace="/reportes/revision" />
-      <Kpi
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <KpiCard titulo="Procesados" valor={kpis.procesados.toLocaleString('es-BO')} icono={<CheckCircleIcon />} tono="exito" enlace="/reportes" />
+      <KpiCard titulo="En error" valor={kpis.en_error.toLocaleString('es-BO')} icono={<AlertIcon />} tono="error" enlace="/reportes" />
+      <KpiCard titulo="En revisión" valor={kpis.en_revision.toLocaleString('es-BO')} icono={<TimeIcon />} tono="alerta" enlace="/reportes/revision" />
+      <KpiCard
+        icono={<PieChartIcon />}
         titulo="Tasa de éxito"
         valor={kpis.tasa_exito === null ? '—' : `${kpis.tasa_exito.toLocaleString('es-BO')} %`}
-        detalle={`${kpis.ejecuciones_totales.toLocaleString('es-BO')} ejecuciones`}
+        subtitulo={`${kpis.ejecuciones_totales.toLocaleString('es-BO')} ejecuciones`}
       />
-      <Kpi
+      <KpiCard
+        icono={<CalenderIcon />}
+        tono="neutro"
         titulo="Última ejecución"
         valor={ultima?.fecha_fin ? formatoFecha(ultima.fecha_fin) : '—'}
-        detalle={ultima ? `${ultima.empresa ?? ''} ${ultima.periodo ?? ''} · ${ultima.usuario}` : undefined}
+        subtitulo={ultima ? `${ultima.empresa ?? ''} ${ultima.periodo ?? ''} · ${ultima.usuario}` : undefined}
       />
     </div>
   );

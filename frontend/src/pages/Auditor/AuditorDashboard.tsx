@@ -7,7 +7,7 @@ import type { PanelesDashboard } from '../../types/paneles';
 import GraficosAuditoria from '../../components/paneles/GraficosAuditoria';
 import { CargandoPaneles } from '../../components/paneles/comunes';
 import { DocsIcon, AlertIcon, CheckCircleIcon, TimeIcon } from '../../icons';
-import SpotlightCard from '../../components/common/SpotlightCard';
+import KpiCard from '../../components/common/KpiCard';
 
 const ESTILO_ESTADO: Record<string, string> = {
   PROCESADO: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -26,22 +26,6 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 
 const formatoEntero = (n: number) => n.toLocaleString('es-BO');
 
-function Tarjeta({ icono, titulo, valor, detalle, claseValor }: {
-  icono: React.ReactNode;
-  titulo: string;
-  valor: string;
-  detalle?: string;
-  claseValor?: string;
-}) {
-  return (
-    <SpotlightCard className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 dark:bg-gray-800">{icono}</div>
-      <p className="mt-5 text-xs font-bold uppercase tracking-wide text-gray-600 dark:text-gray-400">{titulo}</p>
-      <p className={`mt-1 text-2xl font-bold ${claseValor ?? 'text-gray-900 dark:text-white'}`}>{valor}</p>
-      {detalle && <p className="text-xs text-gray-600 dark:text-gray-400">{detalle}</p>}
-    </SpotlightCard>
-  );
-}
 
 export default function AuditorDashboard() {
   const navigate = useNavigate();
@@ -77,33 +61,10 @@ export default function AuditorDashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Tarjeta
-            icono={<DocsIcon className="size-6 text-gray-700 dark:text-white/90" />}
-            titulo="Reportes registrados"
-            valor={formatoEntero(stats.total)}
-            detalle={`${formatoEntero(stats.procesados)} procesados`}
-          />
-          <Tarjeta
-            icono={<AlertIcon className="size-6 text-red-600 dark:text-red-400" />}
-            titulo="Reportes con error"
-            valor={formatoEntero(stats.errores)}
-            detalle="No publicados, rechazados o con fallo de lectura"
-            claseValor="text-red-700 dark:text-red-400"
-          />
-          <Tarjeta
-            icono={<CheckCircleIcon className="size-6 text-emerald-700 dark:text-emerald-400" />}
-            titulo="Tasa de éxito"
-            valor={`${stats.tasaExito.toLocaleString('es-BO', { maximumFractionDigits: 1 })} %`}
-            detalle="Procesados sobre el total"
-            claseValor="text-emerald-700 dark:text-emerald-400"
-          />
-          <Tarjeta
-            icono={<TimeIcon className="size-6 text-amber-700 dark:text-amber-400" />}
-            titulo="En revisión"
-            valor={formatoEntero(stats.revision)}
-            detalle="Pendientes de validación humana"
-            claseValor="text-amber-700 dark:text-amber-400"
-          />
+          <KpiCard icono={<DocsIcon />} titulo="Reportes registrados" valor={formatoEntero(stats.total)} subtitulo={`${formatoEntero(stats.procesados)} procesados`} />
+          <KpiCard icono={<AlertIcon />} titulo="Reportes con error" valor={formatoEntero(stats.errores)} subtitulo="No publicados, rechazados o con fallo de lectura" tono="error" />
+          <KpiCard icono={<CheckCircleIcon />} titulo="Tasa de éxito" valor={`${stats.tasaExito.toLocaleString('es-BO', { maximumFractionDigits: 1 })} %`} subtitulo="Procesados sobre el total" tono="exito" />
+          <KpiCard icono={<TimeIcon />} titulo="En revisión" valor={formatoEntero(stats.revision)} subtitulo="Pendientes de validación humana" tono="alerta" />
         </div>
       )}
 

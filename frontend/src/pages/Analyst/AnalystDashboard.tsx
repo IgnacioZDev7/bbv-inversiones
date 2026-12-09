@@ -6,22 +6,11 @@ import GradientText from '../../components/common/GradientText';
 import GraficosAnalisis from '../../components/paneles/GraficosAnalisis';
 import { CargandoPaneles } from '../../components/paneles/comunes';
 import type { PanelesDashboard } from '../../types/paneles';
+import KpiCard from '../../components/common/KpiCard';
+import { AlertIcon, CheckCircleIcon, GroupIcon, TimeIcon } from '../../icons';
+import { formatoNumero } from '../../utils/formatoBolivia';
 
-function Indicador({ titulo, valor, cargando, enlace }: { titulo: string; valor: number; cargando: boolean; enlace: string }) {
-  return (
-    <Link
-      to={enlace}
-      className="block rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-brand-700"
-    >
-      <p className="text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">{titulo}</p>
-      {cargando ? (
-        <div className="mt-2 h-7 w-16 animate-pulse rounded-md bg-gray-100 dark:bg-gray-700" />
-      ) : (
-        <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900 dark:text-white">{valor.toLocaleString('es-BO')}</p>
-      )}
-    </Link>
-  );
-}
+const entero = (n: number | undefined) => formatoNumero(n ?? 0, 0);
 
 const ACCIONES = [
   { texto: 'Analizar empresa', enlace: '/analyst/companies' },
@@ -45,11 +34,11 @@ export default function AnalystDashboard() {
         <ExportButtons onExport={exportDashboard} disabled={isLoading} descripcion="Resumen del panel: totales, reportes por estado y últimos reportes" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Indicador titulo="Empresas activas" valor={resumen?.empresas_activas ?? 0} cargando={isLoading} enlace="/analyst/companies" />
-        <Indicador titulo="Reportes procesados" valor={resumen?.reportes_procesados ?? 0} cargando={isLoading} enlace="/reportes" />
-        <Indicador titulo="En revisión" valor={resumen?.reportes_en_revision ?? 0} cargando={isLoading} enlace="/reportes/revision" />
-        <Indicador titulo="Con error" valor={resumen?.reportes_con_error ?? 0} cargando={isLoading} enlace="/reportes" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard titulo="Empresas activas" valor={entero(resumen?.empresas_activas)} subtitulo={resumen ? `${entero(resumen.empresas_procesadas)} con reportes procesados` : undefined} icono={<GroupIcon />} cargando={isLoading} enlace="/analyst/companies" />
+        <KpiCard titulo="Reportes procesados" valor={entero(resumen?.reportes_procesados)} icono={<CheckCircleIcon />} tono="exito" cargando={isLoading} enlace="/reportes" />
+        <KpiCard titulo="En revisión" valor={entero(resumen?.reportes_en_revision)} icono={<TimeIcon />} tono="alerta" cargando={isLoading} enlace="/reportes/revision" />
+        <KpiCard titulo="Con error" valor={entero(resumen?.reportes_con_error)} icono={<AlertIcon />} tono="error" cargando={isLoading} enlace="/reportes" />
       </div>
 
       <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-3">

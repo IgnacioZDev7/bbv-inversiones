@@ -8,7 +8,7 @@ import { Link } from 'react-router';
 import ResumenMercado from '../../components/paneles/ResumenMercado';
 import type { PanelesDashboard } from '../../types/paneles';
 import { ShootingStarIcon, GroupIcon, DocsIcon } from '../../icons';
-import SpotlightCard from '../../components/common/SpotlightCard';
+import KpiCard from '../../components/common/KpiCard';
 import GradientText from '../../components/common/GradientText';
 import { StaggerItem } from '../../components/common/Stagger';
 import { formatoNumero } from '../../utils/formatoBolivia';
@@ -85,27 +85,9 @@ export default function InvestorDashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <SpotlightCard className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10">
-              <ShootingStarIcon className="size-6 text-amber-500" />
-            </div>
-            <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">En seguimiento</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{watchlistCompanies.length}</p>
-          </SpotlightCard>
-          <SpotlightCard className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
-              <GroupIcon className="size-6 text-emerald-600 dark:text-emerald-400" />
-            </div>
-            <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Empresas con reportes procesados</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{formatoNumero(dashboardData?.empresas_procesadas ?? 0, 0)}</p>
-          </SpotlightCard>
-          <SpotlightCard className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10">
-              <DocsIcon className="size-6 text-brand-500" />
-            </div>
-            <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Reportes disponibles</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{formatoNumero(processedCount, 0)}</p>
-          </SpotlightCard>
+          <KpiCard titulo="En seguimiento" valor={formatoNumero(watchlistCompanies.length, 0)} icono={<ShootingStarIcon />} tono="alerta" />
+          <KpiCard titulo="Empresas con reportes procesados" valor={formatoNumero(dashboardData?.empresas_procesadas ?? 0, 0)} icono={<GroupIcon />} tono="exito" enlace="/investor/companies" />
+          <KpiCard titulo="Reportes disponibles" valor={formatoNumero(processedCount, 0)} icono={<DocsIcon />} />
         </div>
       )}
 
