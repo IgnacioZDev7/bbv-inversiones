@@ -12,6 +12,7 @@ import { ShootingStarIcon, GroupIcon, DocsIcon } from '../../icons';
 import SpotlightCard from '../../components/common/SpotlightCard';
 import GradientText from '../../components/common/GradientText';
 import { StaggerItem } from '../../components/common/Stagger';
+import { formatoNumero } from '../../utils/formatoBolivia';
 
 const WATCHLIST_STORAGE_KEY = 'bbv-investor-watchlist';
 
@@ -98,15 +99,15 @@ export default function InvestorDashboard() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/10">
               <GroupIcon className="size-6 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Empresas con datos</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{companiesWithReports.length}</p>
+            <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Empresas con reportes procesados</p>
+            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{formatoNumero(dashboardData?.empresas_procesadas ?? 0, 0)}</p>
           </SpotlightCard>
           <SpotlightCard className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 dark:bg-brand-500/10">
               <DocsIcon className="size-6 text-brand-500" />
             </div>
             <p className="mt-5 text-sm text-gray-500 dark:text-gray-400">Reportes disponibles</p>
-            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{processedCount}</p>
+            <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{formatoNumero(processedCount, 0)}</p>
           </SpotlightCard>
         </div>
       )}
