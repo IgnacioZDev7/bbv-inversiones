@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import DetalleRespaldo, { autorRespaldo } from '../../components/respaldos/DetalleRespaldo';
 import { useApi } from '../../hooks/useApi';
 import { useUIFeedback } from '../../context/UIFeedbackContext';
 import {
@@ -173,10 +174,36 @@ const BackupsManagement: React.FC = () => {
   const [modulos, setModulos] = useState<ModuloRespaldo[]>([]);
   const [aRestaurar, setARestaurar] = useState<BackupFile | null>(null);
   const [restaurando, setRestaurando] = useState(false);
+  const [enDetalle, setEnDetalle] = useState<string | null>(null);
+  const [filtros, setFiltros] = useState({ desde: '', hasta: '', tipo: '', usuario: '', modulo: '' });
 
   const { data, isLoading, error, refetch } = useApi<BackupFile[]>(() => listBackups(), []);
 
-  const backups = data ?? [];
+  const todos = useMemo(() => data ?? [], [data]);
+  const usuarios = useMemo(
+    () => [...new Set(todos.map((b) => b.usuario).filter(Boolean))].sort(),
+    [todos],
+  );
+  const backups = useMemo(
+    () =>
+      todos.filter((b) => {
+        const dia = (b.fecha || b.created_at).slice(0, 10);
+        if (filtros.desde && dia < filtros.desde) return false;
+        if (filtros.hasta && dia > filtros.hasta) return false;
+        if (filtros.tipo && b.tipo !== filtros.tipo) return false;
+        if (filtros.usuario && b.usuario !== filtros.usuario) return false;
+        // Un respaldo completo incluye todos los módulos.
+        if (filtros.modulo && b.tipo === 'parcial' && !b.modulos.includes(filtros.modulo as ModuloRespaldo)) return false;
+        return true;
+      }),
+    [todos, filtros],
+  );
+  const hayFiltros = Object.values(filtros).some(Boolean);
+  const espacioTotal = todos.reduce((suma, b) => suma + b.tamano_bytes, 0);
+  const ultimo = todos[0];
+  const cambiarFiltro = (campo: keyof typeof filtros) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+      setFiltros((actual) => ({ ...actual, [campo]: e.target.value }));
   const parcialSinModulos = tipo === 'parcial' && modulos.length === 0;
 
   const alternarModulo = (modulo: ModuloRespaldo) =>
@@ -257,13 +284,26 @@ const BackupsManagement: React.FC = () => {
     <div className="p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
         <p className="text-xs font-bold uppercase tracking-wide text-brand-500">Administración</p>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Respaldos de Base de Datos</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {isLoading
-            ? 'Cargando respaldos…'
-            : `${backups.length} respaldo${backups.length !== 1 ? 's' : ''} disponible${backups.length !== 1 ? 's' : ''}`}
-        </p>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Respaldos de base de datos</h1>
       </div>
+
+      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3" aria-busy={isLoading}>
+        {[
+          ['Respaldos disponibles', isLoading ? '…' : todos.length.toLocaleString('es-BO'), ''],
+          [
+            'Último respaldo',
+            isLoading ? '…' : ultimo ? formatBackupDate(ultimo.fecha || ultimo.created_at) : 'Ninguno',
+            ultimo ? `${describirContenido(ultimo)} · ${autorRespaldo(ultimo.usuario)}` : '',
+          ],
+          ['Espacio usado', isLoading ? '…' : formatBytes(espacioTotal), 'Suma de todos los archivos'],
+        ].map(([etiqueta, valor, detalle]) => (
+          <div key={etiqueta} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <dt className="text-sm text-gray-600 dark:text-gray-400">{etiqueta}</dt>
+            <dd className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{valor}</dd>
+            {detalle && <dd className="mt-1 truncate text-xs text-gray-600 dark:text-gray-400">{detalle}</dd>}
+          </div>
+        ))}
+      </dl>
 
       <section
         aria-labelledby={`${id}-nuevo`}
@@ -352,6 +392,68 @@ const BackupsManagement: React.FC = () => {
         </div>
       )}
 
+      <section
+        aria-labelledby={`${id}-filtros`}
+        className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800"
+      >
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id={`${id}-filtros`} className="text-sm font-bold uppercase tracking-wider text-gray-900 dark:text-white">
+            Historial
+          </h2>
+          <p className="text-sm text-gray-600 dark:text-gray-400" role="status">
+            {isLoading ? 'Cargando respaldos…' : `${backups.length} de ${todos.length} respaldo${todos.length !== 1 ? 's' : ''}`}
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          {([
+            ['desde', 'Desde', 'date'],
+            ['hasta', 'Hasta', 'date'],
+          ] as const).map(([campo, etiqueta, tipoCampo]) => (
+            <label key={campo} className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+              {etiqueta}
+              <input
+                type={tipoCampo}
+                value={filtros[campo]}
+                onChange={cambiarFiltro(campo)}
+                className="mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              />
+            </label>
+          ))}
+          <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+            Tipo
+            <select value={filtros.tipo} onChange={cambiarFiltro('tipo')} className="mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+              <option value="">Todos</option>
+              <option value="completo">Completo</option>
+              <option value="parcial">Parcial</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+            Usuario
+            <select value={filtros.usuario} onChange={cambiarFiltro('usuario')} className="mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+              <option value="">Todos</option>
+              {usuarios.map((u) => <option key={u} value={u}>{autorRespaldo(u)}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-gray-600 dark:text-gray-400">
+            Módulo
+            <select value={filtros.modulo} onChange={cambiarFiltro('modulo')} className="mt-1 h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90">
+              <option value="">Todos</option>
+              {MODULOS.map((m) => <option key={m.valor} value={m.valor}>{m.etiqueta}</option>)}
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button
+              type="button"
+              onClick={() => setFiltros({ desde: '', hasta: '', tipo: '', usuario: '', modulo: '' })}
+              disabled={!hayFiltros}
+              className="h-10 w-full rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.05]"
+            >
+              Limpiar filtros
+            </button>
+          </div>
+        </div>
+      </section>
+
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-700">
@@ -379,7 +481,11 @@ const BackupsManagement: React.FC = () => {
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
                     <p className="text-sm text-gray-500 dark:text-gray-400">
-                      {error ? 'No se pudo obtener la lista de respaldos.' : 'Aún no se ha generado ningún respaldo.'}
+                      {error
+                        ? 'No se pudo obtener la lista de respaldos.'
+                        : hayFiltros
+                          ? 'Ningún respaldo coincide con los filtros.'
+                          : 'Aún no se ha generado ningún respaldo.'}
                     </p>
                   </td>
                 </tr>
@@ -395,12 +501,19 @@ const BackupsManagement: React.FC = () => {
                     <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
                       <span title={backup.tablas.join(', ') || undefined}>{describirContenido(backup)}</span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{backup.usuario || '—'}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{autorRespaldo(backup.usuario)}</td>
                     <td className="whitespace-nowrap px-6 py-4 text-sm text-gray-600 dark:text-gray-300">
                       {formatBytes(backup.tamano_bytes)}
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEnDetalle(backup.nombre)}
+                          className="rounded-xl border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 transition-all hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-white/[0.05]"
+                        >
+                          Detalle<span className="sr-only"> {backup.nombre}</span>
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleDownload(backup)}
@@ -435,6 +548,7 @@ const BackupsManagement: React.FC = () => {
         onConfirmar={handleRestore}
         onCerrar={() => setARestaurar(null)}
       />
+      <DetalleRespaldo nombre={enDetalle} onCerrar={() => setEnDetalle(null)} />
     </div>
   );
 };

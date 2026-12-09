@@ -524,7 +524,28 @@ export interface BackupFile {
   tablas: string[];
   /** Por ejemplo, el respaldo de seguridad previo a una restauración. */
   motivo: string;
+  /** Total de registros; null en respaldos anteriores al conteo. */
+  registros?: number | null;
 }
+
+export interface DetalleRespaldo {
+  nombre: string;
+  fecha: string | null;
+  usuario: string;
+  tipo: TipoRespaldo;
+  modulos: ModuloRespaldo[];
+  motivo: string;
+  tamano_bytes: number;
+  registros: number;
+  por_modulo: {
+    modulo: ModuloRespaldo | 'otros';
+    registros: number;
+    tablas: { tabla: string; registros: number }[];
+  }[];
+}
+
+export const getDetalleRespaldo = (nombre: string) =>
+  apiClient.get<DetalleRespaldo>(`/backups/${encodeURIComponent(nombre)}/`).then((r) => r.data);
 
 export interface BackupCreateResponse {
   mensaje: string;
