@@ -822,3 +822,38 @@ export const getResumenPipeline = () =>
 
 export const getPanelesDashboard = () =>
   apiClient.get<PanelesDashboard>('/dashboard/paneles/').then((r) => r.data);
+
+// ── Perfiles de inversión (/api/perfiles-inversion/) ──
+export interface PerfilInversion {
+  id_empresa: number;
+  nombre: string;
+  codigo_bbv: string;
+  sector: number | null;
+  sector_nombre: string;
+  financiera: boolean;
+  periodo: string;
+  indicadores: {
+    liquidez: number | null;
+    endeudamiento: number | null;
+    solvencia: number | null;
+    crecimiento: number | null;
+    patrimonio: number | null;
+    activo: number | null;
+  };
+  puntaje_base: number;
+  percentil_sector: number | null;
+  pares_sector: number;
+  puntaje: number;
+  categoria: string;
+  comparacion: string;
+  justificacion: string;
+}
+
+export interface RespuestaPerfiles {
+  aviso: string;
+  categorias: string[];
+  perfiles: PerfilInversion[];
+}
+
+export const getPerfilesInversion = () =>
+  apiClient.get<RespuestaPerfiles>('/perfiles-inversion/').then((r) => r.data);

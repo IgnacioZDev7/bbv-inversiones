@@ -42,7 +42,7 @@ const TITULOS: Array<[RegExp, string]> = [
   [/^\/auditor/, 'Panel del auditor'],
   [/^\/investor\/companies/, 'Empresas'],
   [/^\/investor\/indicators/, 'Indicadores'],
-  [/^\/investor\/recommendations/, 'Recomendaciones'],
+  [/^\/investor\/recommendations/, 'Perfiles de inversión'],
   [/^\/investor/, 'Panel del inversionista'],
 ];
 

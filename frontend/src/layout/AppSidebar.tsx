@@ -277,7 +277,7 @@ const MENU_CONFIG: NavItem[] = [
     subItems: [
       { name: "Empresas y seguimiento", path: "/investor/companies" },
       { name: "Indicadores", path: "/investor/indicators" },
-      { name: "Recomendaciones", path: "/investor/recommendations" },
+      { name: "Perfiles de inversión", path: "/investor/recommendations" },
     ],
   },
 ];

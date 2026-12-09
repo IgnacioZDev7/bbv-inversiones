@@ -115,6 +115,17 @@ class RecomendacionViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(data)
 
 
+class PerfilesInversionView(APIView):
+    """Perfiles de inversión por empresa (análisis informativo, no recomendación)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, format=None):
+        from apps.analytics.perfiles import perfiles_inversion
+
+        return Response(perfiles_inversion())
+
+
 class MetodologiaSaludView(APIView):
     """Pesos y umbrales del puntaje de salud financiera (para explicarlo en la UI)."""
 
