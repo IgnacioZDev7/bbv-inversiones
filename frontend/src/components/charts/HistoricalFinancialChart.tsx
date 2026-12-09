@@ -1,5 +1,4 @@
 import { useMemo, useState, useRef, useEffect, memo, useCallback } from 'react';
-import { Link } from 'react-router';
 import {
   Line,
   ReferenceLine,
@@ -19,6 +18,7 @@ import type { RangeKey } from '../common/TimeRangeSelector';
 import { useTheme } from '../../context/ThemeContext';
 import type { HallazgoEmpresa } from '../../services/apiServices';
 import { ETIQUETA_HALLAZGO } from '../../types/revision';
+import ModalHallazgos from '../financials/ModalHallazgos';
 
 interface HistoricalFinancialChartProps {
   reports: ReporteFinanciero[];
@@ -26,7 +26,8 @@ interface HistoricalFinancialChartProps {
   /** Hallazgos de la validación contable de la empresa (backend). */
   hallazgos?: HallazgoEmpresa[];
   /** Destino del contador de hallazgos; sin enlace si el rol no tiene acceso. */
-  enlaceHallazgos?: string | null;
+  /** Si el usuario puede abrir la revisión de cada reporte desde el detalle. */
+  puedeRevisar?: boolean;
 }
 
 // Hallazgos que se marcan sobre la serie histórica.
@@ -220,7 +221,8 @@ function CrosshairCursor({ points, width, height }: CrosshairProps) {
   );
 }
 
-function HistoricalFinancialChart({ reports, companyName, hallazgos = [], enlaceHallazgos }: HistoricalFinancialChartProps) {
+function HistoricalFinancialChart({ reports, companyName, hallazgos = [], puedeRevisar }: HistoricalFinancialChartProps) {
+  const [modalHallazgos, setModalHallazgos] = useState(false);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const brushColors = isDark
@@ -477,15 +479,13 @@ function HistoricalFinancialChart({ reports, companyName, hallazgos = [], enlace
           <svg className="h-3 w-3" viewBox="-6 18 12 10" aria-hidden="true">
             <path d="M0 18 L6 28 L-6 28 Z" fill={COLOR_HALLAZGO} />
           </svg>
-          {enlaceHallazgos ? (
-            <Link to={enlaceHallazgos} className="font-semibold text-brand-600 hover:underline dark:text-brand-400">
-              {hallazgosMarcados.length} hallazgo{hallazgosMarcados.length !== 1 ? 's' : ''} en la serie
-            </Link>
-          ) : (
-            <span className="font-semibold">
-              {hallazgosMarcados.length} hallazgo{hallazgosMarcados.length !== 1 ? 's' : ''} en la serie
-            </span>
-          )}
+          <button
+            type="button"
+            onClick={() => setModalHallazgos(true)}
+            className="font-semibold text-brand-700 underline-offset-2 hover:underline dark:text-brand-300"
+          >
+            {hallazgosMarcados.length} hallazgo{hallazgosMarcados.length !== 1 ? 's' : ''} en la serie
+          </button>
           <span className="text-gray-500 dark:text-gray-400">· pase el cursor sobre el periodo marcado para ver el detalle</span>
         </p>
       )}
@@ -495,6 +495,14 @@ function HistoricalFinancialChart({ reports, companyName, hallazgos = [], enlace
         <span>Use la rueda del mouse para acercar y la barra inferior para desplazarse.</span>
         <span>Active o desactive series con los botones superiores.</span>
       </div>
+
+      <ModalHallazgos
+        abierto={modalHallazgos}
+        onCerrar={() => setModalHallazgos(false)}
+        empresa={companyName}
+        hallazgos={hallazgos}
+        puedeRevisar={puedeRevisar}
+      />
     </section>
   );
 }

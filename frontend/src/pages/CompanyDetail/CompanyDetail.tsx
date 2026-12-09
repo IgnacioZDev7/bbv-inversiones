@@ -314,11 +314,7 @@ export default function CompanyDetail() {
                   reports={reports}
                   companyName={empresa?.nombre}
                   hallazgos={hallazgos}
-                  enlaceHallazgos={
-                    puedeVerRevision && empresa?.codigo_bbv
-                      ? `/reportes/revision?empresa=${encodeURIComponent(empresa.codigo_bbv)}`
-                      : null
-                  }
+                  puedeRevisar={puedeVerRevision}
                 />
               </ErrorBoundary>
             </div>
