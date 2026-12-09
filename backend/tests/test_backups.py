@@ -10,6 +10,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import Usuario
 from apps.audit.models import EjecucionTarea, TareaProgramada
+from tests.claves_prueba import clave_segura
 
 
 @pytest.fixture
@@ -27,7 +28,7 @@ def admin_user(db):
     user = Usuario.objects.create_user(
         username="admin_backup",
         email="admin_backup@example.com",
-        password="adminpass123",
+        password=clave_segura(),
         nombre="Admin",
     )
     user.groups.add(grupo)
@@ -39,7 +40,7 @@ def plain_user(db):
     return Usuario.objects.create_user(
         username="plain_backup",
         email="plain_backup@example.com",
-        password="plainpass123",
+        password=clave_segura(),
         nombre="Plain",
     )
 

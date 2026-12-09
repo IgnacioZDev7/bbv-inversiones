@@ -16,6 +16,7 @@ from apps.analytics import proyeccion as servicio
 from apps.analytics.models import VersionModeloProyeccion
 from apps.audit.models import EjecucionTarea
 from apps.financials.models import Empresa, SectorEmpresa
+from tests.claves_prueba import clave_segura
 
 ACTIVA = VersionModeloProyeccion.Estado.ACTIVA
 RETIRADA = VersionModeloProyeccion.Estado.RETIRADA
@@ -90,7 +91,7 @@ def _datos_version(datos_hasta="2026-T3"):
 def admin_user(db):
     grupo, _ = Group.objects.get_or_create(name="Administrador")
     usuario = Usuario.objects.create_user(
-        username="admin_proy", email="admin_proy@example.com", password="clave-admin-123", nombre="Admin",
+        username="admin_proy", email="admin_proy@example.com", password=clave_segura(), nombre="Admin",
     )
     usuario.groups.add(grupo)
     return usuario
@@ -100,7 +101,7 @@ def admin_user(db):
 def analista_user(db):
     grupo, _ = Group.objects.get_or_create(name="Analista")
     usuario = Usuario.objects.create_user(
-        username="analista_proy", email="analista_proy@example.com", password="clave-analista-123",
+        username="analista_proy", email="analista_proy@example.com", password=clave_segura(),
         nombre="Analista",
     )
     usuario.groups.add(grupo)

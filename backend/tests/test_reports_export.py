@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import Usuario
 from apps.financials.models import Empresa, ReporteFinanciero, SectorEmpresa
+from tests.claves_prueba import clave_segura
 
 CSV_CONTENT_TYPE = "text/csv"
 EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -20,7 +21,7 @@ def usuario(db):
     return Usuario.objects.create_user(
         username="exportador",
         email="exportador@example.com",
-        password="exportpass123",
+        password=clave_segura(),
         nombre="Exportador",
     )
 

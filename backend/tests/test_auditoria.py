@@ -35,12 +35,14 @@ from apps.audit.models import BitacoraSistema, BitacoraInmutableError
 from apps.audit.registro import registrar_evento, serializar_valor
 from apps.financials.models import CuentaReporte, Empresa, ReporteFinanciero, SectorEmpresa
 from apps.processing.models import ProcesoCarga
+from tests.claves_prueba import clave_segura
 
 Accion = BitacoraSistema.Accion
 Origen = BitacoraSistema.Origen
 
-CLAVE = "clave-de-prueba-123"
-CLAVE_NUEVA = "Nueva-clave-segura-2026"
+CLAVE = clave_segura()
+CLAVE_NUEVA = clave_segura()
+CLAVE_INCORRECTA = clave_segura()
 AGENTE = "Navegador-de-prueba/1.0"
 
 
@@ -303,13 +305,13 @@ class TestEventosDeUsuarios:
 
     def test_login_fallido_no_guarda_la_contrasena(self, inversionista):
         respuesta = APIClient().post(
-            "/api/auth/login/", {"email": inversionista.email, "password": "clave-incorrecta-xyz"}, format="json"
+            "/api/auth/login/", {"email": inversionista.email, "password": CLAVE_INCORRECTA}, format="json"
         )
         assert respuesta.status_code == 400
         [fila] = _filas(accion=Accion.LOGIN_FALLIDO)
         assert fila.usuario is None
         assert inversionista.email in fila.descripcion
-        assert "clave-incorrecta-xyz" not in _todo_el_json()
+        assert CLAVE_INCORRECTA not in _todo_el_json()
 
     def test_logout_con_jwt_registra_al_usuario(self, inversionista):
         refresh = RefreshToken.for_user(inversionista)

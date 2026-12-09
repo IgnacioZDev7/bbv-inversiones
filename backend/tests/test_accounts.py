@@ -3,6 +3,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from apps.accounts.models import Usuario
 from django.contrib.auth.models import Group
+from tests.claves_prueba import clave_segura
 
 @pytest.fixture
 def api_client():
@@ -13,7 +14,7 @@ def user_data():
     return {
         "username": "testuser",
         "email": "test@example.com",
-        "password": "testpassword123",
+        "password": clave_segura(),
         "nombre": "Test",
         "apellido_paterno": "User",
         "ci": "1234567",

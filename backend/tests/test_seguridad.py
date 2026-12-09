@@ -25,6 +25,7 @@ from apps.accounts.models import Usuario
 from apps.analytics.models import RecomendacionIA
 from apps.financials.models import Empresa, SectorEmpresa
 from core import entorno
+from tests.claves_prueba import clave_corta, clave_numerica, clave_segura, secret_key_prueba
 
 CAMPOS_PRIVADOS = {"ci", "celular", "fecha_nacimiento", "password"}
 
@@ -36,7 +37,7 @@ CAMPOS_PRIVADOS = {"ci", "celular", "fecha_nacimiento", "password"}
 def _crear_usuario(username, grupo=None, **extra):
     datos = {
         "email": f"{username}@example.com",
-        "password": "clave-de-prueba-123",
+        "password": CLAVE_ORIGINAL,
         "nombre": username.capitalize(),
         "apellido_paterno": "Prueba",
         "ci": f"CI-{username}",
@@ -64,7 +65,7 @@ VARIABLES_DEL_SISTEMA = ("SYSTEMROOT", "PATH", "TEMP", "TMP", "HOME", "USERPROFI
 # Configuración mínima válida con DEBUG=False.
 ENTORNO_PRODUCCION = {
     "DJANGO_DEBUG": "False",
-    "DJANGO_SECRET_KEY": "clave-de-prueba-para-produccion-0123456789-abcdefghij",
+    "DJANGO_SECRET_KEY": secret_key_prueba(),
     "DJANGO_ALLOWED_HOSTS": "api.ejemplo.com",
     "DJANGO_CORS_ALLOWED_ORIGINS": "https://app.ejemplo.com",
     "DRF_NUM_PROXIES": "1",
@@ -158,7 +159,8 @@ class TestLecturaDelEntorno:
         assert entorno.leer_entero("X", 30, {"X": "15"}) == 15
 
     def test_secret_key_desde_variable(self):
-        assert entorno.resolver_secret_key(False, {"DJANGO_SECRET_KEY": "clave-real"}) == "clave-real"
+        clave = secret_key_prueba()
+        assert entorno.resolver_secret_key(False, {"DJANGO_SECRET_KEY": clave}) == clave
 
     def test_secret_key_ausente_sin_debug_falla(self):
         with pytest.raises(ImproperlyConfigured):
@@ -404,7 +406,7 @@ class TestThrottlingEnEjecucion:
     def test_login_con_contrasena_excede_limite_devuelve_429(self):
         cliente = _cliente()
         url = reverse("rest_login")
-        datos = {"email": "nadie@example.com", "password": "incorrecta"}
+        datos = {"email": "nadie@example.com", "password": clave_segura()}
         codigos = [cliente.post(url, datos, format="json").status_code for _ in range(11)]
         assert 429 not in codigos[:10]
         assert codigos[10] == 429
@@ -563,8 +565,8 @@ class TestCicloDeVidaJWT:
 # 8. Perfil propio y cambio de contraseña
 # ──────────────────────────────────────────────────────────────
 
-CLAVE_ORIGINAL = "clave-de-prueba-123"
-CLAVE_NUEVA_SEGURA = "Nueva-clave-segura-2026"
+CLAVE_ORIGINAL = clave_segura()
+CLAVE_NUEVA_SEGURA = clave_segura()
 
 
 @pytest.mark.django_db
@@ -577,7 +579,7 @@ class TestPerfilPropio:
         respuesta = _cliente(usuario_a).patch(
             url,
             {
-                "password": "otra-clave-cualquiera-987",
+                "password": clave_segura(),
                 "username": "intruso",
                 "email": "intruso@example.com",
                 "activo": False,
@@ -642,14 +644,14 @@ class TestCambioDeContrasena:
         assert usuario_a.check_password(CLAVE_ORIGINAL)
 
     def test_rechaza_contrasena_actual_incorrecta(self, usuario_a):
-        respuesta = self._cambiar(usuario_a, old_password="incorrecta")
+        respuesta = self._cambiar(usuario_a, old_password=clave_segura())
         assert respuesta.status_code == 400
         usuario_a.refresh_from_db()
         assert usuario_a.check_password(CLAVE_ORIGINAL)
 
     def test_aplica_los_validadores_de_contrasena(self, usuario_a):
         respuesta = self._cambiar(
-            usuario_a, old_password=CLAVE_ORIGINAL, new_password1="12345678", new_password2="12345678"
+            usuario_a, old_password=CLAVE_ORIGINAL, new_password1=clave_numerica(), new_password2=clave_numerica()
         )
         assert respuesta.status_code == 400
         usuario_a.refresh_from_db()
@@ -668,7 +670,7 @@ class TestContrasenaAlAdministrarUsuarios:
     def test_crear_usuario_con_contrasena_debil_falla(self, admin):
         respuesta = _cliente(admin).post(
             reverse("usuario-list"),
-            {"username": "nuevo", "email": "nuevo@example.com", "password": "123"},
+            {"username": "nuevo", "email": "nuevo@example.com", "password": clave_corta()},
             format="json",
         )
         assert respuesta.status_code == 400
@@ -686,7 +688,7 @@ class TestContrasenaAlAdministrarUsuarios:
 
     def test_actualizar_usuario_con_contrasena_debil_falla(self, admin, usuario_b):
         respuesta = _cliente(admin).patch(
-            reverse("usuario-detail", args=[usuario_b.pk]), {"password": "123"}, format="json"
+            reverse("usuario-detail", args=[usuario_b.pk]), {"password": clave_corta()}, format="json"
         )
         assert respuesta.status_code == 400
         usuario_b.refresh_from_db()

@@ -18,6 +18,7 @@ from apps.analytics.services import AnalysisEngine
 from apps.financials.models import CuentaReporte, Empresa, ReporteFinanciero, SectorEmpresa
 from services.analytics.codigos_indicadores import CATALOGO_INDICADORES
 from services.ingestion.pipeline import FinancialPipeline
+from tests.claves_prueba import clave_segura
 
 RUTA_FIXTURE = Path(__file__).parent / "fixtures" / "BG_DIN_2_30SEP2026.pdf"
 
@@ -152,7 +153,7 @@ class TestRecalcularIndicadores:
     @pytest.fixture
     def cliente(self, db):
         usuario = Usuario.objects.create_user(
-            username="analista", email="analista@example.com", password="clave-de-prueba-123", nombre="Ana"
+            username="analista", email="analista@example.com", password=clave_segura(), nombre="Ana"
         )
         # Recalcular es del Administrador y el Analista (matriz de permisos).
         usuario.groups.set([Group.objects.get_or_create(name="Analista")[0]])

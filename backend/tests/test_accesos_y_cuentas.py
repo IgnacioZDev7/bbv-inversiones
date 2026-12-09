@@ -9,8 +9,10 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import Usuario
+from tests.claves_prueba import clave_segura
 
-CLAVE = "clave-de-prueba-123"
+CLAVE = clave_segura()
+CLAVE_INCORRECTA = clave_segura()
 
 
 def _usuario(username, grupo=None, **extra):
@@ -160,14 +162,14 @@ class TestLoggerSeguridad:
     def test_registra_login_correcto_y_fallido(self, caplog):
         _usuario("log_login")
         with caplog.at_level(logging.INFO, logger="seguridad"):
-            APIClient().post("/api/auth/login/", {"email": "log_login@example.com", "password": "mala"},
+            APIClient().post("/api/auth/login/", {"email": "log_login@example.com", "password": CLAVE_INCORRECTA},
                              format="json")
             APIClient().post("/api/auth/login/", {"email": "log_login@example.com", "password": CLAVE},
                              format="json")
         mensajes = [r.getMessage() for r in caplog.records if r.name == "seguridad"]
         assert any("Login fallido" in m and "log_login@example.com" in m for m in mensajes)
         assert any("Login correcto" in m for m in mensajes)
-        assert not any(CLAVE in m or "mala" in m for m in mensajes)
+        assert not any(CLAVE in m or CLAVE_INCORRECTA in m for m in mensajes)
 
     def test_registra_accesos_denegados(self, caplog):
         inversionista = _usuario("log_403", "Inversionista")

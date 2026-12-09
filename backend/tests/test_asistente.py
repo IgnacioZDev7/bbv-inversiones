@@ -12,6 +12,7 @@ from apps.accounts.models import Usuario
 from apps.analytics.models import CatalogoIndicador, IndicadorFinanciero, ValorIndicador
 from apps.financials.models import Empresa, ReporteFinanciero, SectorEmpresa
 from services.ai import asistente
+from tests.claves_prueba import clave_segura
 
 # Valores de prueba elegidos para que ninguno coincida con otro por casualidad.
 TRIMESTRES = {
@@ -47,7 +48,7 @@ def datos(db):
 @pytest.fixture
 def usuario(db):
     usuario = Usuario.objects.create_user(username="chat_user", email="chat_user@example.com",
-                                          password="clave-de-prueba-123")
+                                          password=clave_segura())
     usuario.groups.set([Group.objects.get_or_create(name="Inversionista")[0]])
     return usuario
 

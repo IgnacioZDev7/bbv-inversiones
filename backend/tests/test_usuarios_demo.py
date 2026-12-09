@@ -6,8 +6,9 @@ from django.contrib.auth.models import Group
 from django.core.management import CommandError, call_command
 
 from apps.accounts.models import Usuario
+from tests.claves_prueba import clave_corta, clave_segura
 
-CLAVE = "Demo-Gedecon-2026!x"
+CLAVE = clave_segura()
 ROLES = ("Administrador", "Analista", "Auditor", "Inversionista")
 VARIABLES = {
     "DEMO_PASSWORD_ADMINISTRADOR": CLAVE,
@@ -58,4 +59,4 @@ class TestCrearUsuariosDemo:
 
     def test_clave_debil_falla(self):
         with pytest.raises(CommandError):
-            call_command("crear_usuarios_demo", password="123")
+            call_command("crear_usuarios_demo", password=clave_corta())
