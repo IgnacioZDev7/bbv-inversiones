@@ -5,8 +5,8 @@ import SkeletonLoader from '../common/SkeletonLoader';
 import ErrorState from '../common/ErrorState';
 import EmptyState from '../common/EmptyState';
 import { formatPercent, getHealthScoreBreakdown } from '../../utils/financialMetrics';
-import Bar3DChart from '../visuals/Bar3DChart';
-import SectorRadarChart from './SectorRadarChart';
+import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { EJE, useColoresGrafico } from '../paneles/comunes';
 
 interface CompanyMetrics {
   endeudamiento: number;
@@ -28,14 +28,13 @@ interface ComparacionSectorialProps {
 interface MetricDef {
   key: keyof CompanyMetrics;
   title: string;
-  color: string;
   lowerIsBetter: boolean;
   formatter: (v: number) => string;
 }
 
 const METRICS: MetricDef[] = [
-  { key: 'endeudamiento', title: 'Endeudamiento', color: '#d97706', lowerIsBetter: true, formatter: formatPercent },
-  { key: 'liquidez', title: 'Liquidez', color: '#059669', lowerIsBetter: false, formatter: (v) => v.toFixed(2) },
+  { key: 'endeudamiento', title: 'Endeudamiento', lowerIsBetter: true, formatter: formatPercent },
+  { key: 'liquidez', title: 'Liquidez', lowerIsBetter: false, formatter: (v) => v.toFixed(2) },
 ];
 
 export default function ComparacionSectorial({
@@ -184,7 +183,7 @@ export default function ComparacionSectorial({
 
       {!loading && radarData && (
         <div className="mb-6 border-b border-gray-100 pb-6 dark:border-gray-700">
-          <SectorRadarChart data={radarData} />
+          <BarrasEmpresaVsSector data={radarData} />
         </div>
       )}
 
@@ -198,7 +197,6 @@ export default function ComparacionSectorial({
             companyReports={companyReports}
             currentValue={currentValues[metric.key]}
             formatter={metric.formatter}
-            barColor={metric.color}
             lowerIsBetter={metric.lowerIsBetter}
             loading={loading}
           />
@@ -215,7 +213,6 @@ interface SectorBarChartProps {
   companyReports: Record<number, CompanyMetrics>;
   currentValue: number | null;
   formatter: (v: number) => string;
-  barColor: string;
   lowerIsBetter: boolean;
   loading: boolean;
 }
@@ -227,7 +224,6 @@ function SectorBarChart({
   companyReports,
   currentValue,
   formatter,
-  barColor,
   lowerIsBetter,
   loading,
 }: SectorBarChartProps) {
@@ -267,17 +263,76 @@ function SectorBarChart({
   }
 
   const fullData = currentValue != null
-    ? [...chartData, { name: 'Tu empresa', value: currentValue, highlight: true, badge: 'Tu empresa' }]
+    ? [...chartData, { name: 'Esta empresa', value: currentValue, highlight: true }]
     : chartData;
 
+  return <RankingSector title={title} data={fullData} formatter={formatter} />;
+}
+
+const TOOLTIP_ESTILO = { borderRadius: 8, fontSize: 12 };
+
+/** Puntaje (0-100) de la empresa frente al promedio del sector, por dimensión. */
+function BarrasEmpresaVsSector({ data }: { data: { axis: string; empresa: number; sector: number }[] }) {
+  const colores = useColoresGrafico();
   return (
-    <Bar3DChart
-      title={title}
-      subtitle="Explorador 3D interactivo"
-      data={fullData}
-      formatter={formatter}
-      defaultColor={barColor}
-      height={280}
-    />
+    <div>
+      <h4 className="mb-1 text-xs font-semibold text-gray-700 dark:text-gray-300">Puntaje frente al promedio del sector</h4>
+      <p className="mb-3 text-xs text-gray-600 dark:text-gray-400">0 a 100; más alto es mejor en todas las dimensiones.</p>
+      <div className="h-64 text-gray-600 dark:text-gray-400">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} barGap={2}>
+            <CartesianGrid vertical={false} strokeOpacity={0.15} />
+            <XAxis dataKey="axis" tick={EJE} tickLine={false} axisLine={false} />
+            <YAxis domain={[0, 100]} tick={EJE} tickLine={false} axisLine={false} width={32} />
+            <Tooltip contentStyle={{ ...TOOLTIP_ESTILO, backgroundColor: colores.superficie }} cursor={{ fillOpacity: 0.06 }} />
+            <Legend wrapperStyle={{ fontSize: 12 }} iconType="square" />
+            <Bar dataKey="empresa" name="Esta empresa" fill={colores.principal} radius={[3, 3, 0, 0]} />
+            <Bar dataKey="sector" name="Promedio del sector" fill={colores.secundaria} radius={[3, 3, 0, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+/** Ranking del sector en barras horizontales; la empresa actual resaltada. */
+function RankingSector({
+  title,
+  data,
+  formatter,
+}: {
+  title: string;
+  data: { name: string; value: number; highlight?: boolean }[];
+  formatter: (v: number) => string;
+}) {
+  const colores = useColoresGrafico();
+  const alto = Math.max(160, data.length * 28 + 40);
+  return (
+    <div>
+      <h4 className="mb-3 text-xs font-semibold text-gray-700 dark:text-gray-300">{title}</h4>
+      <div className="text-gray-600 dark:text-gray-400" style={{ height: alto }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} layout="vertical" margin={{ top: 0, right: 48, left: 0, bottom: 0 }}>
+            <XAxis type="number" hide />
+            <YAxis type="category" dataKey="name" tick={EJE} tickLine={false} axisLine={false} width={88} />
+            <Tooltip
+              formatter={(v) => [formatter(Number(v)), title]}
+              contentStyle={{ ...TOOLTIP_ESTILO, backgroundColor: colores.superficie }}
+              cursor={{ fillOpacity: 0.06 }}
+            />
+            <Bar
+              dataKey="value"
+              radius={[0, 3, 3, 0]}
+              label={{ position: 'right', fontSize: 11, fill: 'currentColor', formatter: (v: unknown) => formatter(Number(v)) }}
+            >
+              {data.map((fila) => (
+                <Cell key={fila.name} fill={fila.highlight ? colores.principal : '#9ca3af'} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">Resaltada: esta empresa.</p>
+    </div>
   );
 }

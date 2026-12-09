@@ -1,8 +1,6 @@
 import { useMemo, useState, useRef, useEffect, memo, useCallback } from 'react';
 import {
-  Area,
   Line,
-  Bar,
   ComposedChart,
   CartesianGrid,
   ResponsiveContainer,
@@ -41,14 +39,6 @@ interface SeriesMeta {
   color: string;
   group: 'balance' | 'indicators';
 }
-
-type ChartMode = 'mountain' | 'line' | 'bar';
-
-const CHART_MODES: { key: ChartMode; label: string }[] = [
-  { key: 'mountain', label: 'Mountain' },
-  { key: 'line', label: 'Line' },
-  { key: 'bar', label: 'Bar' },
-];
 
 const ALL_SERIES: SeriesMeta[] = [
   { key: 'total_activo', label: 'Activo Total', color: '#2563eb', group: 'balance' },
@@ -163,7 +153,6 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
 
   const [range, setRange] = useState<RangeKey>('all');
   const [visible, setVisible] = useState<Set<string>>(DEFAULT_VISIBLE);
-  const [chartMode, setChartMode] = useState<ChartMode>('mountain');
   const [zoomRange, setZoomRange] = useState<[number, number] | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -255,7 +244,7 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:flex-wrap">
         <div>
           <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
-            Análisis Financiero Histórico
+            Evolución histórica
           </h3>
           {companyName && (
             <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 font-medium">
@@ -264,21 +253,6 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-gray-200 p-0.5 dark:border-gray-700">
-            {CHART_MODES.map((m) => (
-              <button
-                key={m.key}
-                onClick={() => setChartMode(m.key)}
-                className={`rounded-md px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide transition-all ${
-                  chartMode === m.key
-                    ? 'bg-brand-500 text-white'
-                    : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
           <TimeRangeSelector value={range} onChange={setRange} />
         </div>
       </div>
@@ -324,14 +298,6 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
               }}
               onMouseLeave={() => setHoverIndex(null)}
             >
-              <defs>
-                {availableSeries.map((s) => (
-                  <linearGradient key={s.key} id={`grad_${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor={s.color} stopOpacity={0.2} />
-                    <stop offset="95%" stopColor={s.color} stopOpacity={0.01} />
-                  </linearGradient>
-                ))}
-              </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" vertical={false} />
               <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
               <YAxis
@@ -372,45 +338,14 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
                   const isRatio = s.group === 'indicators';
                   const yAxisId = isRatio ? 'right' : 'left';
 
-                  if (chartMode === 'line') {
-                    return (
-                      <Line
-                        key={s.key}
-                        type="linear"
-                        dataKey={s.key}
-                        name={s.label}
-                        stroke={s.color}
-                        strokeWidth={2}
-                        dot={false}
-                        activeDot={{ r: 3, strokeWidth: 1, stroke: '#fff', fill: s.color }}
-                        yAxisId={yAxisId}
-                        connectNulls={false}
-                      />
-                    );
-                  }
-
-                  if (chartMode === 'bar') {
-                    return (
-                      <Bar
-                        key={s.key}
-                        dataKey={s.key}
-                        name={s.label}
-                        fill={s.color}
-                        yAxisId={yAxisId}
-                        radius={[2, 2, 0, 0]}
-                      />
-                    );
-                  }
-
                   return (
-                    <Area
+                    <Line
                       key={s.key}
                       type="linear"
                       dataKey={s.key}
                       name={s.label}
                       stroke={s.color}
                       strokeWidth={2}
-                      fill={`url(#grad_${s.key})`}
                       dot={false}
                       activeDot={{ r: 3, strokeWidth: 1, stroke: '#fff', fill: s.color }}
                       yAxisId={yAxisId}
@@ -425,14 +360,14 @@ function HistoricalFinancialChart({ reports, companyName }: HistoricalFinancialC
         <div className="flex h-[200px] items-center justify-center rounded-xl border border-dashed border-gray-200 text-sm text-gray-400 dark:border-gray-700">
           {!hasData
             ? 'No hay datos financieros disponibles para este período.'
-            : 'Selecciona al menos una serie para visualizar.'}
+            : 'Seleccione al menos una serie para visualizar.'}
         </div>
       )}
 
       {/* Legend / helper */}
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-medium text-gray-400">
-        <span>Scroll para hacer zoom · arrastra el slider inferior para desplazar.</span>
-        <span>Activa/desactiva series con los chips superiores.</span>
+        <span>Use la rueda del mouse para acercar y la barra inferior para desplazarse.</span>
+        <span>Active o desactive series con los botones superiores.</span>
       </div>
     </section>
   );

@@ -1,140 +1,72 @@
 import { useMemo, useState } from 'react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  ResponsiveContainer,
-  Legend,
-  Tooltip,
-} from 'recharts';
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { FinancialPoint } from '../../utils/financialMetrics';
 import { formatMoneyCompact } from '../../utils/financialMetrics';
-import CustomTooltip from './CustomTooltip';
 import TimeRangeSelector, { filterByRange } from '../common/TimeRangeSelector';
 import type { RangeKey } from '../common/TimeRangeSelector';
 import EmptyState from '../common/EmptyState';
+import { EJE, useColoresGrafico } from '../paneles/comunes';
 
 interface ActivoVsPasivoProps {
   data: FinancialPoint[];
-  companyName?: string;
 }
 
-export default function ActivoVsPasivo({ data, companyName }: ActivoVsPasivoProps) {
+/**
+ * Composición del activo: barras apiladas de pasivo y patrimonio. La altura
+ * total de cada barra es el activo (activo = pasivo + patrimonio).
+ */
+export default function ActivoVsPasivo({ data }: ActivoVsPasivoProps) {
   const [range, setRange] = useState<RangeKey>('3y');
+  const colores = useColoresGrafico();
 
-  const chartData = useMemo(() => {
-    const filtered = filterByRange(data, range);
-    return filtered.map((d) => ({
-      label: d.label,
-      activo: d.activo,
-      pasivo: d.pasivo,
-      patrimonio: d.patrimonio,
-    }));
-  }, [data, range]);
-
-  if (chartData.length === 0) {
-    return (
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:flex-wrap">
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
-            Composición Financiera
-          </h3>
-        </div>
-        <EmptyState message="No hay datos suficientes para el período seleccionado." />
-      </section>
-    );
-  }
+  const chartData = useMemo(
+    () =>
+      filterByRange(data, range).map((d) => ({
+        label: d.label,
+        pasivo: d.pasivo,
+        patrimonio: d.patrimonio,
+        activo: d.activo,
+      })),
+    [data, range],
+  );
 
   return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:flex-wrap">
+    <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
-            Composición Financiera
-          </h3>
-          {companyName && (
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 font-medium">{companyName}</p>
-          )}
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Composición del activo</h2>
+          <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">
+            Cómo se financia el activo: pasivo más patrimonio. La altura de cada barra es el activo total.
+          </p>
         </div>
         <TimeRangeSelector value={range} onChange={setRange} />
       </div>
 
-      <div className="h-[300px] sm:h-[350px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-            <defs>
-              <linearGradient id="activoGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#2563eb" stopOpacity={0.35} />
-                <stop offset="95%" stopColor="#2563eb" stopOpacity={0.05} />
-              </linearGradient>
-              <linearGradient id="pasivoGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#dc2626" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#dc2626" stopOpacity={0.05} />
-              </linearGradient>
-              <linearGradient id="patrimonioGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="rgba(148, 163, 184, 0.15)"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="label"
-              tick={{ fontSize: 10, fill: '#94a3b8' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={formatMoneyCompact}
-              tick={{ fontSize: 10, fill: '#94a3b8' }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip
-              content={<CustomTooltip formatter={(v) => formatMoneyCompact(v)} />}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: 11, paddingTop: 15, fontWeight: 600 }}
-              iconType="circle"
-            />
-            <Area
-              type="linear"
-              dataKey="patrimonio"
-              name="Patrimonio Neto"
-              stackId="1"
-              stroke="#10b981"
-              strokeWidth={2}
-              fill="url(#patrimonioGrad)"
-              dot={false}
-            />
-            <Area
-              type="linear"
-              dataKey="pasivo"
-              name="Pasivo Total"
-              stackId="1"
-              stroke="#dc2626"
-              strokeWidth={2}
-              fill="url(#pasivoGrad)"
-              dot={false}
-            />
-            <Area
-              type="linear"
-              dataKey="activo"
-              name="Activo Total"
-              stackId="1"
-              stroke="#2563eb"
-              strokeWidth={2}
-              fill="url(#activoGrad)"
-              dot={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+      {chartData.length === 0 ? (
+        <EmptyState message="No hay datos suficientes para el período seleccionado." />
+      ) : (
+        <div className="h-[300px] text-gray-600 dark:text-gray-400">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} strokeOpacity={0.15} />
+              <XAxis dataKey="label" tick={EJE} tickLine={false} axisLine={false} minTickGap={16} />
+              <YAxis tickFormatter={formatMoneyCompact} tick={EJE} tickLine={false} axisLine={false} width={56} />
+              <Tooltip
+                formatter={(v, nombre) => [`Bs ${formatMoneyCompact(Number(v))}`, String(nombre)]}
+                labelFormatter={(etiqueta, filas) => {
+                  const activo = filas?.[0]?.payload?.activo as number | undefined;
+                  return activo !== undefined ? `${etiqueta} · Activo Bs ${formatMoneyCompact(activo)}` : String(etiqueta);
+                }}
+                contentStyle={{ backgroundColor: colores.superficie, borderRadius: 8, fontSize: 12 }}
+                cursor={{ fillOpacity: 0.06 }}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} iconType="square" />
+              <Bar dataKey="pasivo" name="Pasivo" stackId="activo" fill={colores.secundaria} stroke={colores.superficie} strokeWidth={1} />
+              <Bar dataKey="patrimonio" name="Patrimonio" stackId="activo" fill={colores.principal} stroke={colores.superficie} strokeWidth={1} radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </section>
   );
 }

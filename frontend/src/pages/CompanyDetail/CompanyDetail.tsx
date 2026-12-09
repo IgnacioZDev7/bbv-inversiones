@@ -3,17 +3,15 @@ import { useParams, useNavigate, useSearchParams } from 'react-router';
 import PageMeta from '../../components/common/PageMeta';
 import { getEmpresaById, getAllReportes, getAllEmpresas } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
-import { toFinancialPoint, formatMoneyCompact, formatPercent, calculateFinancialHealthScore } from '../../utils/financialMetrics';
+import { toFinancialPoint, formatMoneyCompact, formatPercent } from '../../utils/financialMetrics';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorBoundary from '../../components/common/ErrorBoundary';
 import FinancialHealthBanner from '../../components/financials/FinancialHealthBanner';
-import FinancialHealth3D from '../../components/visuals/FinancialHealth3D';
-import FinancialBreakdown3D from '../../components/visuals/FinancialBreakdown3D';
 import ComparacionSectorial from '../../components/charts/ComparacionSectorial';
 import HistoricalFinancialChart from '../../components/charts/HistoricalFinancialChart';
 import ActivoVsPasivo from '../../components/charts/ActivoVsPasivo';
-import FinancialRatiosChart from '../../components/charts/FinancialRatiosChart';
+import SemaforoRatios from '../../components/charts/SemaforoRatios';
 import Sparkline from '../../components/common/Sparkline';
 import CompanyHeroCard from '../../components/financials/CompanyHeroCard';
 import ReportHistoryTable from '../../components/financials/ReportHistoryTable';
@@ -267,31 +265,13 @@ export default function CompanyDetail() {
               <ReportHistoryTable reports={reports} />
             </section>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <ErrorBoundary componentName="ComposicionFinanciera">
-                <ActivoVsPasivo data={points} />
-              </ErrorBoundary>
-              <ErrorBoundary componentName="FinancialRatios">
-                <FinancialRatiosChart data={points} />
-              </ErrorBoundary>
-            </div>
+            <ErrorBoundary componentName="SemaforoRatios">
+              <SemaforoRatios data={points} />
+            </ErrorBoundary>
 
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-              <FinancialHealth3D
-                score={calculateFinancialHealthScore({
-                  liquidez: current.liquidez_corriente,
-                  endeudamiento: current.endeudamiento,
-                  crecimientoPatrimonial: trendPatrimonio,
-                  solvencia: current.pasivos > 0 ? current.activos / current.pasivos : 0,
-                })}
-                liquidez={current.liquidez_corriente}
-                endeudamiento={current.endeudamiento}
-              />
-              <FinancialBreakdown3D
-                crecimientoPatrimonial={trendPatrimonio}
-                solvencia={current.pasivos > 0 ? current.activos / current.pasivos : 0}
-              />
-            </div>
+            <ErrorBoundary componentName="ComposicionFinanciera">
+              <ActivoVsPasivo data={points} />
+            </ErrorBoundary>
 
             {/* Comparación Sectorial */}
             <div ref={sectorRef}>
