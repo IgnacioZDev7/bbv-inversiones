@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import type { ResumenPipeline } from '../../services/apiServices';
 import CustomTooltip from '../charts/CustomTooltip';
+import { textoLeyenda } from '../paneles/comunes';
 import { useTheme } from '../../context/ThemeContext';
 
 // Resultado de una ejecución = estado: se usan los colores de estado
@@ -18,6 +19,7 @@ const COLOR_RESULTADO = {
   exitosas: '#0aac23',
   en_revision: '#fbb315',
   fallidas: '#dc3c3d',
+  no_publicado: '#667085',
 } as const;
 const COLOR_ETAPA = '#1d5f9e';
 const EJE = { fontSize: 11, fill: 'currentColor' };
@@ -41,7 +43,7 @@ export default function GraficosPipeline({ datos }: { datos: ResumenPipeline }) 
   const superficie = useTheme().theme === 'dark' ? '#141c2b' : '#ffffff';
   return (
     <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
-      <Tarjeta titulo="Ejecuciones por gestión" descripcion="Resultado de cada carga, según la gestión del reporte.">
+      <Tarjeta titulo="Ejecuciones por gestión" descripcion="Resultado de cada carga, según la gestión del reporte. «No publicado aún» son periodos que la BBV todavía no había publicado: no son fallas del pipeline.">
         {datos.por_gestion.length === 0 ? (
           <SinDatos texto="Todavía no hay ejecuciones registradas." />
         ) : (
@@ -51,10 +53,11 @@ export default function GraficosPipeline({ datos }: { datos: ResumenPipeline }) 
               <XAxis dataKey="gestion" tick={EJE} tickLine={false} axisLine={false} />
               <YAxis allowDecimals={false} tick={EJE} tickLine={false} axisLine={false} />
               <Tooltip cursor={{ fillOpacity: 0.06 }} content={<CustomTooltip labelFormatter={(g) => `Gestión ${g}`} />} />
-              <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} />
+              <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} formatter={textoLeyenda} />
               <Bar dataKey="exitosas" name="Exitosas" stackId="r" fill={COLOR_RESULTADO.exitosas} stroke={superficie} strokeWidth={2} />
               <Bar dataKey="en_revision" name="En revisión" stackId="r" fill={COLOR_RESULTADO.en_revision} stroke={superficie} strokeWidth={2} />
-              <Bar dataKey="fallidas" name="Fallidas" stackId="r" fill={COLOR_RESULTADO.fallidas} stroke={superficie} strokeWidth={2} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="fallidas" name="Fallidas" stackId="r" fill={COLOR_RESULTADO.fallidas} stroke={superficie} strokeWidth={2} />
+              <Bar dataKey="no_publicado" name="No publicado aún" stackId="r" fill={COLOR_RESULTADO.no_publicado} stroke={superficie} strokeWidth={2} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         )}

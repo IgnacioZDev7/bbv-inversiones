@@ -39,24 +39,34 @@ def _kpis():
     }
 
 
-def _por_gestion():
+def _por_gestion(hoy=None):
+    """Resultado de las ejecuciones por gestión. Las fallidas sobre periodos que
+    la BBV todavía no publicaba se cuentan aparte (no_publicado): no son fallos
+    del pipeline. Solo cambia la agrupación de la gráfica, no la base."""
+    from services.ingestion.ejecuciones import periodo_publicado
+
     filas = (
         _ejecuciones()
         .exclude(estado="en_proceso")
         .exclude(reporte=None)
-        .values("reporte__gestion")
+        .values("reporte__gestion", "reporte__trimestre")
         .annotate(
             exitosas=Count("pk", filter=Q(estado="exitoso") & ~Q(reporte__estado_procesamiento="REVISION")),
             en_revision=Count("pk", filter=Q(estado="exitoso") & Q(reporte__estado_procesamiento="REVISION")),
             fallidas=Count("pk", filter=Q(estado="fallido")),
         )
-        .order_by("reporte__gestion")
     )
-    return [
-        {"gestion": f["reporte__gestion"], "exitosas": f["exitosas"], "en_revision": f["en_revision"],
-         "fallidas": f["fallidas"]}
-        for f in filas
-    ]
+    por_gestion = {}
+    for f in filas:
+        gestion, trimestre = f["reporte__gestion"], f["reporte__trimestre"]
+        fila = por_gestion.setdefault(
+            gestion, {"gestion": gestion, "exitosas": 0, "en_revision": 0, "fallidas": 0, "no_publicado": 0}
+        )
+        fila["exitosas"] += f["exitosas"]
+        fila["en_revision"] += f["en_revision"]
+        publicado = trimestre is None or periodo_publicado(gestion, trimestre, hoy)
+        fila["fallidas" if publicado else "no_publicado"] += f["fallidas"]
+    return [por_gestion[g] for g in sorted(por_gestion)]
 
 
 def _errores_por_etapa():

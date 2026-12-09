@@ -808,7 +808,7 @@ export interface ResumenPipeline {
     ejecuciones_totales: number;
     ultima_ejecucion: EjecucionPipeline | null;
   };
-  por_gestion: { gestion: number; exitosas: number; en_revision: number; fallidas: number }[];
+  por_gestion: { gestion: number; exitosas: number; en_revision: number; fallidas: number; no_publicado: number }[];
   errores_por_etapa: { etapa: string; cantidad: number }[];
   historial: EjecucionPipeline[];
 }

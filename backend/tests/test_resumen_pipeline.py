@@ -70,9 +70,21 @@ class TestResumenPipeline:
     def test_series_por_gestion_separan_revision(self, escenario):
         series = _cliente(escenario["analista"]).get(URL).json()["por_gestion"]
         assert series == [
-            {"gestion": 2025, "exitosas": 1, "en_revision": 0, "fallidas": 0},
-            {"gestion": 2026, "exitosas": 0, "en_revision": 1, "fallidas": 1},
+            {"gestion": 2025, "exitosas": 1, "en_revision": 0, "fallidas": 0, "no_publicado": 0},
+            {"gestion": 2026, "exitosas": 0, "en_revision": 1, "fallidas": 1, "no_publicado": 0},
         ]
+
+    def test_fallidas_de_periodos_no_publicados_se_separan(self, escenario):
+        from datetime import date
+        from unittest import mock
+
+        empresa = Empresa.objects.get(codigo_bbv="PIP")
+        _ejecucion(empresa, _reporte(empresa, 2026, 4, "ERROR"), "fallido")
+        with mock.patch("services.ingestion.ejecuciones.timezone.localdate", return_value=date(2026, 12, 9)):
+            series = _cliente(escenario["analista"]).get(URL).json()["por_gestion"]
+        fila_2026 = next(f for f in series if f["gestion"] == 2026)
+        # 2026-T2 ya se había publicado (falla real); 2026-T4 todavía no.
+        assert (fila_2026["fallidas"], fila_2026["no_publicado"]) == (1, 1)
 
     def test_errores_por_etapa_usa_la_etapa_que_fallo(self, escenario):
         errores = _cliente(escenario["analista"]).get(URL).json()["errores_por_etapa"]
