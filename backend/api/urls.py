@@ -3,7 +3,7 @@ from rest_framework.routers import DefaultRouter
 from api.views.financials import EmpresaViewSet, SectorEmpresaViewSet, ReporteFinancieroViewSet
 from api.views.accounts import UsuarioViewSet
 from api.views.auditoria import BitacoraViewSet
-from api.views.analytics import IndicadorViewSet, RecomendacionViewSet
+from api.views.analytics import IndicadorViewSet, MetodologiaSaludView, RecomendacionViewSet
 from api.views.chat import ChatView
 from api.views.salud import SaludView
 from api.views.dashboard import DashboardView, PanelesDashboardView
@@ -39,6 +39,7 @@ urlpatterns = [
 
     # Salud — chequeo del proveedor de despliegue (público, sin límite)
     path('salud/', SaludView.as_view(), name='salud'),
+    path('salud-financiera/metodologia/', MetodologiaSaludView.as_view(), name='salud-financiera-metodologia'),
 
     # Endpoints de Autenticación
     path('accounts/me/', UserMeView.as_view(), name='user-me'),

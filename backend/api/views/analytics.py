@@ -1,4 +1,5 @@
 from rest_framework import viewsets
+from rest_framework.views import APIView
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
@@ -8,7 +9,8 @@ from apps.analytics.models import (
 )
 from apps.analytics.services import (
     AnalysisEngine,
-    RecommendationService
+    RecommendationService,
+    metodologia_salud,
 )
 from api.serializers.analytics import (
     IndicadorFinancieroSerializer,
@@ -111,3 +113,12 @@ class RecomendacionViewSet(viewsets.ReadOnlyModelViewSet):
         service = RecommendationService()
         data = service.get_top_recommendations()
         return Response(data)
+
+
+class MetodologiaSaludView(APIView):
+    """Pesos y umbrales del puntaje de salud financiera (para explicarlo en la UI)."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, format=None):
+        return Response(metodologia_salud())

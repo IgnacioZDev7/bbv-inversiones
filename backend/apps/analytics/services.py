@@ -8,28 +8,72 @@ from services.analytics.persistencia_indicadores import guardar_indicadores
 from services.ingestion.cleaners import CAMPOS_TOTALES
 
 
+# Metodología del puntaje de salud financiera: única fuente de pesos y umbrales.
+# Cada componente suma de 0 a `peso` puntos, en forma lineal entre `cero`
+# (valor del ratio que da 0 puntos) y `pleno` (valor que da el peso completo).
+# En endeudamiento `cero` es mayor que `pleno`: menos deuda, más puntaje.
+COMPONENTES_SALUD = [
+    {"clave": "liquidez", "nombre": "Liquidez", "peso": 35, "cero": 0.8, "pleno": 1.5,
+     "unidad": "veces", "formula": "Activo corriente / Pasivo corriente"},
+    {"clave": "endeudamiento", "nombre": "Endeudamiento", "peso": 35, "cero": 0.9, "pleno": 0.4,
+     "unidad": "porcentaje", "formula": "Pasivo total / Activo total"},
+    {"clave": "crecimiento", "nombre": "Crecimiento patrimonial", "peso": 20, "cero": -0.15, "pleno": 0.10,
+     "unidad": "porcentaje", "formula": "Variación del patrimonio frente al trimestre anterior"},
+    {"clave": "solvencia", "nombre": "Solvencia", "peso": 10, "cero": 1.0, "pleno": 2.0,
+     "unidad": "veces", "formula": "Activo total / Pasivo total"},
+]
+
+# Puntaje mínimo de cada clasificación, de mayor a menor.
+CLASIFICACION_SALUD = [
+    {"minimo": 80, "etiqueta": "Excelente"},
+    {"minimo": 60, "etiqueta": "Saludable"},
+    {"minimo": 40, "etiqueta": "Observación"},
+    {"minimo": 0, "etiqueta": "Riesgo"},
+]
+
+# Fracción del peso de un componente para calificarlo de fortaleza o de punto a vigilar.
+UMBRAL_FORTALEZA = 0.8
+UMBRAL_VIGILAR = 0.6
+
+
+def _puntaje_componente(componente, valor):
+    if valor is None:
+        return 0
+    cero, pleno, peso = componente["cero"], componente["pleno"], componente["peso"]
+    return min(peso, max(0, (valor - cero) / (pleno - cero) * peso))
+
+
+def metodologia_salud():
+    """Pesos, umbrales y reglas del puntaje, tal como los usa el cálculo."""
+    return {
+        "componentes": COMPONENTES_SALUD,
+        "clasificacion": CLASIFICACION_SALUD,
+        "umbral_fortaleza": UMBRAL_FORTALEZA,
+        "umbral_vigilar": UMBRAL_VIGILAR,
+    }
+
+
 def calculate_financial_health_score(liquidez, endeudamiento, crecimiento_patrimonial, solvencia=None):
     """
     Función centralizada de puntaje de salud financiera.
     Fórmula: 35% liquidez + 35% endeudamiento + 20% crecimiento patrimonial + 10% solvencia
     Clasificación: >=80 Excelente, >=60 Saludable, >=40 Observación, <40 Riesgo
     """
-    liq_score = min(35, max(0, (liquidez - 0.8) / 0.7 * 35)) if liquidez is not None else 0
-    end_score = min(35, max(0, (0.9 - endeudamiento) / 0.5 * 35)) if endeudamiento is not None else 0
-    trend_score = min(20, max(0, (crecimiento_patrimonial + 0.15) / 0.25 * 20)) if crecimiento_patrimonial is not None else 0
-    solv_score = min(10, max(0, (solvencia - 1.0) / 1.0 * 10)) if solvencia is not None else 0
-    total = min(100, max(0, liq_score + end_score + trend_score + solv_score))
-    return round(total)
+    valores = {
+        "liquidez": liquidez,
+        "endeudamiento": endeudamiento,
+        "crecimiento": crecimiento_patrimonial,
+        "solvencia": solvencia,
+    }
+    total = sum(_puntaje_componente(c, valores[c["clave"]]) for c in COMPONENTES_SALUD)
+    return round(min(100, max(0, total)))
 
 
 def classify_health_score(score):
-    if score >= 80:
-        return "Excelente"
-    if score >= 60:
-        return "Saludable"
-    if score >= 40:
-        return "Observación"
-    return "Riesgo"
+    for nivel in CLASIFICACION_SALUD:
+        if score >= nivel["minimo"]:
+            return nivel["etiqueta"]
+    return CLASIFICACION_SALUD[-1]["etiqueta"]
 
 
 class AnalysisEngine:
