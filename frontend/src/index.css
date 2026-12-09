@@ -8,6 +8,10 @@ layer(base);
 @theme {
   --font-*: initial;
   --font-outfit: Outfit, sans-serif;
+  /* Serif de la pantalla de inicio de sesión, con respaldo real por si
+     Google Fonts no está disponible. */
+  --font-playfair: "Playfair Display", Georgia, Cambria, "Times New Roman",
+    Times, serif;
 
   --breakpoint-*: initial;
   --breakpoint-2xsm: 375px;
@@ -858,4 +862,300 @@ dialog::backdrop {
   overscroll-behavior: contain;
   background: rgb(16 24 40 / 0.5);
   backdrop-filter: blur(4px);
+}
+
+/* ==================================================================
+   .glow-field — borde con resplandor cónico giratorio
+   ------------------------------------------------------------------
+   Utilidades reutilizables preparadas para el PRÓXIMO formulario de
+   correo y contraseña del inicio de sesión. Hoy el único elemento que
+   las usa es el botón de Google; cuando se agreguen los campos basta
+   con ponerles la clase .glow-field (y .glow-field-error junto con
+   .glow-field-message para el estado de error) sin escribir CSS nuevo.
+   Viven en la capa "components" para que cualquier utilidad de
+   Tailwind (por ejemplo un bg-[...]) siga pudiendo ganarles.
+   ================================================================== */
+
+/* Se registra el ángulo para poder animarlo. En un navegador sin
+   soporte de @property la declaración --glow-angle: 0deg de .glow-field
+   deja el degradado quieto: el resplandor se ve estático en vez de
+   desaparecer. */
+@property --glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes glowFieldSpin {
+  to {
+    --glow-angle: 360deg;
+  }
+}
+
+@keyframes glowFieldShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@layer components {
+  .glow-field {
+    /* Respaldo estático cuando @property no existe. */
+    --glow-angle: 0deg;
+    /* El tema claro lleva el resplandor más suave que el oscuro. */
+    --glow-ring-opacity: 0.7;
+    --glow-under-opacity: 0.35;
+    --glow-shadow: 0 12px 30px -14px rgb(47 128 196 / 0.5),
+      0 2px 8px rgb(14 42 79 / 0.1);
+    position: relative;
+    border-radius: 14px;
+    border: 1px solid rgb(14 42 79 / 0.14);
+    background-color: rgb(255 255 255 / 0.65);
+    transition: border-color 300ms ease, box-shadow 300ms ease,
+      background-color 300ms ease;
+  }
+
+  .dark .glow-field {
+    --glow-ring-opacity: 1;
+    --glow-under-opacity: 0.6;
+    --glow-shadow: 0 16px 42px -14px rgb(47 128 196 / 0.65),
+      0 2px 10px rgb(0 0 0 / 0.45);
+    border-color: rgb(127 167 207 / 0.22);
+    background-color: rgb(10 22 40 / 0.55);
+  }
+
+  /* Anillo cónico recortado con mask para que solo se vea el borde. */
+  .glow-field::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+      from var(--glow-angle),
+      #0e2a4f,
+      #1d5f9e,
+      #2f80c4,
+      #7fa7cf,
+      #b8892a,
+      #2f80c4,
+      #1d5f9e,
+      #0e2a4f
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+  }
+
+  /* Refuerzo difuso del borde inferior. */
+  .glow-field::after {
+    content: "";
+    position: absolute;
+    inset-inline: 6%;
+    bottom: -5px;
+    height: 14px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      90deg,
+      #0e2a4f,
+      #1d5f9e,
+      #2f80c4,
+      #7fa7cf,
+      #b8892a
+    );
+    filter: blur(9px);
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+  }
+
+  .glow-field:hover:not(:disabled),
+  .glow-field:focus-visible,
+  .glow-field:focus-within {
+    box-shadow: var(--glow-shadow);
+  }
+
+  .glow-field:hover:not(:disabled)::before,
+  .glow-field:focus-visible::before,
+  .glow-field:focus-within::before {
+    opacity: var(--glow-ring-opacity);
+    animation: glowFieldSpin 3.5s linear infinite;
+  }
+
+  .glow-field:hover:not(:disabled)::after,
+  .glow-field:focus-visible::after,
+  .glow-field:focus-within::after {
+    opacity: var(--glow-under-opacity);
+  }
+
+  /* Mientras el botón está deshabilitado (conectando) no hay resplandor. */
+  .glow-field:disabled {
+    box-shadow: none;
+  }
+
+  .glow-field:disabled::before,
+  .glow-field:disabled::after {
+    opacity: 0;
+    animation: none;
+  }
+
+  /* Estado de error de los inputs del formulario de correo. */
+  .glow-field-error {
+    border-color: #c0392b;
+    animation: glowFieldShake 420ms ease-in-out 1;
+  }
+
+  .glow-field-error::before {
+    background: conic-gradient(
+      from var(--glow-angle),
+      #7f2318,
+      #c0392b,
+      #e06a5c,
+      #c0392b,
+      #7f2318
+    );
+    opacity: var(--glow-ring-opacity);
+  }
+
+  .glow-field-error::after {
+    background: linear-gradient(90deg, #7f2318, #c0392b, #e06a5c);
+    opacity: var(--glow-under-opacity);
+  }
+
+  /* Hueco reservado para el mensaje de error debajo del campo. */
+  .glow-field-message {
+    display: block;
+    min-height: 1.125rem;
+    margin-top: 0.375rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: #c0392b;
+  }
+
+  /* Sobre el fondo oscuro (#0A1628) el rojo #c0392b queda en 3.33:1 y no
+     llega al 4.5:1 de la WCAG AA; este rosado alcanza 9.26:1. */
+  .dark .glow-field-message {
+    color: #f0a79e;
+  }
+}
+
+/* Animación de peso letra por letra del saludo del panel izquierdo.
+   Depende del eje variable "wght" de Playfair Display; con la serif de
+   respaldo simplemente no se nota. */
+@keyframes letterWeightWave {
+  0%,
+  100% {
+    font-variation-settings: "wght" 400;
+  }
+  50% {
+    font-variation-settings: "wght" 800;
+  }
+}
+
+.letter-weight-wave {
+  display: inline-block;
+  font-variation-settings: "wght" 500;
+  animation: letterWeightWave 3.6s ease-in-out infinite;
+}
+
+/* Respeto por prefers-reduced-motion: sin giro del resplandor, sin
+   sacudida del error y sin onda de pesos; todo queda estático. */
+@media (prefers-reduced-motion: reduce) {
+  .glow-field,
+  .glow-field::before,
+  .glow-field::after {
+    transition: none;
+  }
+
+  .glow-field:hover:not(:disabled)::before,
+  .glow-field:focus-visible::before,
+  .glow-field:focus-within::before {
+    animation: none;
+  }
+
+  .glow-field-error {
+    animation: none;
+  }
+
+  .letter-weight-wave {
+    animation: none;
+    font-variation-settings: "wght" 600;
+  }
+}
+
+/* ───────────────────────── Landing pública (/inicio) ─────────────────────────
+   Marquee de cifras del hero y desplazamiento suave de los enlaces de ancla.
+   Ambos se desactivan más abajo con prefers-reduced-motion.                    */
+
+html {
+  scroll-behavior: smooth;
+}
+
+.marquee-ventana {
+  overflow: hidden;
+  /* Difumina los bordes para que las cifras no aparezcan de golpe. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 3rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
+}
+
+.marquee-pista {
+  display: flex;
+  width: max-content;
+  animation: marqueeDesplazar 32s linear infinite;
+}
+
+/* Se desplaza exactamente la mitad: la pista lleva dos copias idénticas,
+   así el salto al reiniciar es invisible. */
+@keyframes marqueeDesplazar {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Al pasar el puntero se detiene, para poder leer una cifra concreta. */
+.marquee-ventana:hover .marquee-pista {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .marquee-pista {
+    animation: none;
+  }
 }

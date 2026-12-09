@@ -85,17 +85,20 @@ const AppHeader: React.FC = () => {
             {/* Cross Icon */}
           </button>
 
-          <Link to="/" className="lg:hidden">
+          <Link to="/" className="flex items-center gap-2 lg:hidden">
+            {/* Ruta absoluta: con "./" el navegador la resolvía contra la ruta
+                actual y el logo se rompía en vistas anidadas (/admin/users). */}
             <img
-              className="dark:hidden"
-              src="./images/logo/logo.svg"
-              alt="Logo"
+              src="/images/logo/logo-bbv-analisis-icono.png"
+              alt="Logotipo de GEDECON S.R.L."
+              className="size-8"
             />
-            <img
-              className="hidden dark:block"
-              src="./images/logo/logo-dark.svg"
-              alt="Logo"
-            />
+            <span className="text-base tracking-tight text-gray-900 dark:text-white">
+              <span className="font-extrabold">GEDECON</span>{" "}
+              <span className="font-light text-brand-500 dark:text-[#7FA7CF]">
+                S.R.L.
+              </span>
+            </span>
           </Link>
 
           <button

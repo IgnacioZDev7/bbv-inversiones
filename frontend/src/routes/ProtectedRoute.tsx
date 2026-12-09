@@ -4,9 +4,18 @@ import { useAuth, Role } from '../context/AuthContext';
 
 interface ProtectedRouteProps {
   allowedRoles: Role[];
+  /**
+   * A dónde mandar a quien no tiene sesión. Por defecto /signin, que es lo
+   * correcto para un enlace profundo: se inicia sesión y se sigue. La raíz
+   * usa /inicio para que un visitante caiga en la landing, no en el login.
+   */
+  redirectTo?: string;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  allowedRoles,
+  redirectTo = '/signin',
+}) => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
@@ -18,7 +27,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/signin" replace />;
+    return <Navigate to={redirectTo} replace />;
   }
 
   if (user && !allowedRoles.includes(user.role)) {

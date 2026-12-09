@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router";
+import LandingPage from "./pages/Landing/LandingPage";
 import SignIn from "./pages/AuthPages/SignIn";
 import Unauthorized from "./pages/AuthPages/Unauthorized";
 import NotFound from "./pages/OtherPage/NotFound";
@@ -32,13 +33,19 @@ export default function App() {
       <Router>
         <ScrollToTop />
         <Routes>
+          {/* Landing pública: fuera de ProtectedRoute y de AppLayout. */}
+          <Route path="/inicio" element={<LandingPage />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
           {/* Public company detail - accessible to all authenticated users */}
           <Route element={<AppLayout />}>
-            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor', 'Inversionista']} />}>
+            {/* La raíz manda a la landing (no al login) cuando no hay sesión. */}
+            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor', 'Inversionista']} redirectTo="/inicio" />}>
               <Route path="/" element={<Home />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista', 'Auditor', 'Inversionista']} />}>
               <Route path="/complete-profile" element={<CompleteProfile />} />
               <Route path="/company/:id" element={<CompanyDetail />} />
               <Route path="/chat" element={<ChatPage />} />
@@ -62,8 +69,13 @@ export default function App() {
             <Route element={<ProtectedRoute allowedRoles={['Analista']} />}>
               <Route path="/analyst" element={<AnalystDashboard />} />
               <Route path="/analyst/companies" element={<AnalystCompanies />} />
-              <Route path="/analyst/reports" element={<FinancialReports />} />
               <Route path="/analyst/indicators" element={<Indicators />} />
+            </Route>
+
+            {/* Reportes y pipeline: Administrador y Analista (CanManageData en el backend).
+                El menú de Administración enlaza ambas rutas (AppSidebar: "Reportes", "Pipeline"). */}
+            <Route element={<ProtectedRoute allowedRoles={['Administrador', 'Analista']} />}>
+              <Route path="/analyst/reports" element={<FinancialReports />} />
               <Route path="/analyst/pipeline" element={<ManualPipeline />} />
             </Route>
 
