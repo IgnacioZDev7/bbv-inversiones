@@ -11,27 +11,35 @@ import {
 } from 'recharts';
 import CustomTooltip from '../charts/CustomTooltip';
 import type { PanelAnalisis } from '../../types/paneles';
-import { EJE, SinDatos, TarjetaGrafico, useColoresGrafico } from './comunes';
+import { EJE, SinDatos, TarjetaGrafico, useColoresGrafico, textoLeyenda } from './comunes';
 
 export default function GraficosAnalisis({ datos }: { datos: PanelAnalisis }) {
   const colores = useColoresGrafico();
 
+  const cobertura = [...datos.cobertura_por_sector]
+    .filter((c) => c.empresas > 0)
+    .sort((a, b) => b.empresas - a.empresas || b.con_datos - a.con_datos);
+
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
       <div className="xl:col-span-2">
-        <TarjetaGrafico titulo="Cobertura de datos por sector" descripcion="Empresas activas y cuántas tienen al menos un reporte procesado.">
-          {datos.cobertura_por_sector.length === 0 ? (
+        <TarjetaGrafico
+          titulo="Cobertura de datos por sector"
+          descripcion="Empresas activas y cuántas tienen al menos un reporte procesado, de mayor a menor."
+          alto="h-[30rem]"
+        >
+          {cobertura.length === 0 ? (
             <SinDatos />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={datos.cobertura_por_sector} margin={{ top: 4, right: 8, left: -12, bottom: 0 }} barGap={2}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.25} />
-                <XAxis dataKey="sector" tick={EJE} tickLine={false} axisLine={false} interval={0} />
-                <YAxis allowDecimals={false} tick={EJE} tickLine={false} axisLine={false} />
+              <BarChart data={cobertura} layout="vertical" margin={{ top: 4, right: 24, left: 0, bottom: 0 }} barGap={2}>
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} strokeOpacity={0.25} />
+                <XAxis type="number" allowDecimals={false} tick={EJE} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="sector" width={190} tick={EJE} tickLine={false} axisLine={false} interval={0} />
                 <Tooltip cursor={{ fillOpacity: 0.06 }} content={<CustomTooltip />} />
-                <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="empresas" name="Empresas activas" fill={colores.principal} radius={[4, 4, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="con_datos" name="Con datos procesados" fill={colores.secundaria} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} formatter={textoLeyenda} />
+                <Bar dataKey="empresas" name="Empresas activas" fill={colores.principal} radius={[0, 4, 4, 0]} maxBarSize={14} />
+                <Bar dataKey="con_datos" name="Con datos procesados" fill={colores.secundaria} radius={[0, 4, 4, 0]} maxBarSize={14} />
               </BarChart>
             </ResponsiveContainer>
           )}

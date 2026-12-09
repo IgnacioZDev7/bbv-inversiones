@@ -50,3 +50,8 @@ export function CargandoPaneles({ cantidad = 2 }: { cantidad?: number }) {
     </div>
   );
 }
+
+/** Texto de la leyenda en color de texto; el color de la serie queda solo en el marcador. */
+export const textoLeyenda = (valor: string) => (
+  <span className="text-gray-700 dark:text-gray-300">{valor}</span>
+);
