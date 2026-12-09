@@ -2,13 +2,41 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { HallazgoEmpresa } from '../../services/apiServices';
 import { formatoNumero } from '../../utils/formatoBolivia';
-import { ETIQUETA_HALLAZGO } from '../../types/revision';
+import { ETIQUETA_HALLAZGO, ETIQUETA_TOTAL, type CampoTotal } from '../../types/revision';
 
 const etiquetaTipo = (tipo: string) =>
   ETIQUETA_HALLAZGO[tipo] ?? tipo.toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
 
-const valorTexto = (v: HallazgoEmpresa['valor']) =>
-  v === null || v === '' ? '—' : typeof v === 'number' ? formatoNumero(v, 2) : String(v);
+const plural = (n: number, singular: string, plural: string) => `${formatoNumero(n, 0)} ${n === 1 ? singular : plural}`;
+
+/** Valor del hallazgo con su unidad: porcentaje, cantidad de faltantes o monto en es-BO. */
+function valorTexto(h: Pick<HallazgoEmpresa, 'tipo' | 'valor'>): string {
+  const v = h.valor;
+  if (v === null || v === '') return '—';
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  switch (h.tipo) {
+    case 'VARIACION_ATIPICA':
+      return `${formatoNumero(n, 2)} %`;
+    case 'HUECO_SERIE':
+      return plural(n, 'trimestre faltante', 'trimestres faltantes');
+    case 'TOTAL_FALTANTE':
+      return plural(n, 'total faltante', 'totales faltantes');
+    default:
+      return formatoNumero(n, 2);
+  }
+}
+
+/**
+ * Detalle legible: nombres de los totales en lugar de los campos internos
+ * (total_patrimonio → Total patrimonio) y cifras con decimales en formato es-BO.
+ * Los enteros (años, códigos de cuenta) se dejan tal cual.
+ */
+function detalleLegible(detalle: string): string {
+  return detalle
+    .replace(/\btotal_[a-z_]+\b/g, (campo) => ETIQUETA_TOTAL[campo as CampoTotal] ?? campo)
+    .replace(/-?\d+\.\d+/g, (numero) => formatoNumero(Number(numero), 2));
+}
 
 interface ModalHallazgosProps {
   abierto: boolean;
@@ -91,8 +119,8 @@ export default function ModalHallazgos({ abierto, onCerrar, empresa, hallazgos, 
                       {h.severidad === 'ERROR' ? 'Error' : 'Revisión'}
                     </span>
                   </td>
-                  <td className="py-2 pr-4 text-gray-700 dark:text-gray-300">{h.detalle}</td>
-                  <td className="whitespace-nowrap py-2 pr-4 text-right tabular-nums">{valorTexto(h.valor)}</td>
+                  <td className="py-2 pr-4 text-gray-700 dark:text-gray-300">{detalleLegible(h.detalle)}</td>
+                  <td className="whitespace-nowrap py-2 pr-4 text-right tabular-nums">{valorTexto(h)}</td>
                   {puedeRevisar && (
                     <td className="whitespace-nowrap py-2">
                       {h.id_reporte && (

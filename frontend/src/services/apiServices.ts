@@ -214,11 +214,16 @@ export const ejecutarPipeline = (empresaId: number, gestion: number, trimestre: 
 // ── Ejecuciones del pipeline en segundo plano (/api/pipeline/...) ──
 export type EstadoGrilla = 'procesado' | 'revision' | 'error' | 'disponible' | 'no_publicado';
 
+/** Diagnóstico por HEAD de un reporte en ERROR (`manage.py diagnosticar_errores`). */
+export type DiagnosticoError = 'NO_PUBLICADO_BBV' | 'REINTENTABLE';
+
 export interface PeriodoGrilla {
   gestion: number;
   trimestre: number;
   estado: EstadoGrilla;
   id_reporte: number | null;
+  /** Solo en los periodos con estado 'error'; nulo si aún no se diagnosticó. */
+  diagnostico_error: DiagnosticoError | null;
   publicacion_estimada: string;
 }
 
@@ -398,7 +403,10 @@ export interface DashboardData {
   total_usuarios: number;
   empresas_procesadas: number;
   reportes_procesados: number;
+  /** En ERROR, sin contar los que la BBV nunca publicó. */
   reportes_con_error: number;
+  /** En ERROR porque la BBV no publicó el PDF: no son fallas del pipeline. */
+  reportes_no_publicados_bbv: number;
   reportes_pendientes: number;
   reportes_en_revision: number;
   ultimos_reportes: Array<{
@@ -814,6 +822,7 @@ export interface EjecucionPipeline {
   id_reporte: number | null;
   resultado: 'pendiente' | 'en_proceso' | 'exitoso' | 'fallido';
   estado_reporte: string | null;
+  diagnostico_error: DiagnosticoError | null;
   mensaje_error: string | null;
 }
 
@@ -821,6 +830,7 @@ export interface ResumenPipeline {
   kpis: {
     procesados: number;
     en_error: number;
+    no_publicado_bbv: number;
     en_revision: number;
     tasa_exito: number | null;
     ejecuciones_totales: number;

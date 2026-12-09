@@ -48,6 +48,7 @@ const stateColors: Record<string, string> = {
   DESCARGADO: '#6366f1',
   ERROR: "#ef4444",
   REVISION: "#d97706",
+  NO_PUBLICADO_BBV: "#667085",
 };
 const stateLabels: Record<string, string> = {
   PROCESADO: 'Procesado',
@@ -55,6 +56,7 @@ const stateLabels: Record<string, string> = {
   DESCARGADO: 'Descargado',
   ERROR: "Error",
   REVISION: "Revisión",
+  NO_PUBLICADO_BBV: "No publicado por la BBV",
 };
 
 const AdminDashboard: React.FC = () => {
@@ -75,6 +77,7 @@ const AdminDashboard: React.FC = () => {
 
   const processedInSample = dashboardData?.reportes_procesados ?? 0;
   const errorsInSample = dashboardData?.reportes_con_error ?? 0;
+  const noPublicadosBbv = dashboardData?.reportes_no_publicados_bbv ?? 0;
   const enRevision = dashboardData?.reportes_en_revision ?? 0;
 
   const totalReportes = dashboardData?.total_reportes ?? 0;
@@ -122,10 +125,11 @@ const AdminDashboard: React.FC = () => {
           <KpiCard titulo="Sectores" valor={entero(dashboardData?.total_sectores)} icono={<IconLayers />} enlace="/admin/sectors" cargando={loading} />
           <KpiCard titulo="Reportes totales" valor={entero(totalReportes)} icono={<IconDatabase />} enlace="/reportes" cargando={loading} />
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard titulo="Procesados" valor={entero(processedInSample)} subtitulo={sobreTotal(processedInSample)} icono={<IconCheck />} tono="exito" enlace="/reportes" cargando={loading} />
           <KpiCard titulo="En revisión" valor={entero(enRevision)} subtitulo={sobreTotal(enRevision)} icono={<IconError />} tono="alerta" enlace="/reportes/revision" cargando={loading} />
           <KpiCard titulo="Con error" valor={entero(errorsInSample)} subtitulo={sobreTotal(errorsInSample)} icono={<IconError />} tono="error" enlace="/admin/audit" cargando={loading} />
+          <KpiCard titulo="No publicado por la BBV" valor={entero(noPublicadosBbv)} subtitulo="No es falla del pipeline" icono={<IconDatabase />} tono="neutro" enlace="/pipeline" cargando={loading} />
         </div>
       </div>
 

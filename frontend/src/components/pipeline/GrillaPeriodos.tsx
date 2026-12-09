@@ -4,8 +4,16 @@ import { formatoFecha } from '../../utils/formatoBolivia';
 
 const clave = (p: { gestion: number; trimestre: number }) => `${p.gestion}-${p.trimestre}`;
 
-/** Se pueden encolar los disponibles y los que fallaron antes. */
+/** Se pueden encolar los disponibles y los que fallaron antes (para reintentar). */
 export const esSeleccionable = (p: PeriodoGrilla) => p.estado === 'disponible' || p.estado === 'error';
+
+/** Falló porque la BBV nunca publicó el PDF (diagnóstico por HEAD): no es una falla del pipeline. */
+const noPublicadoPorBbv = (p: PeriodoGrilla) => p.estado === 'error' && p.diagnostico_error === 'NO_PUBLICADO_BBV';
+
+const NO_PUBLICADO_BBV = {
+  etiqueta: 'No publicado por la BBV',
+  clase: 'border-gray-300 bg-gray-50 text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300',
+};
 
 const ESTILO: Record<EstadoGrilla, { etiqueta: string; clase: string }> = {
   procesado: {
@@ -17,8 +25,8 @@ const ESTILO: Record<EstadoGrilla, { etiqueta: string; clase: string }> = {
     clase: 'border-brand-200 bg-white text-gray-800 dark:border-brand-500/40 dark:bg-gray-900 dark:text-gray-100',
   },
   error: {
-    etiqueta: 'Falló antes',
-    clase: 'border-red-200 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200',
+    etiqueta: 'Reintentar',
+    clase: 'border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20',
   },
   no_publicado: {
     etiqueta: 'No publicado aún',
@@ -37,7 +45,18 @@ interface GrillaPeriodosProps {
   deshabilitado?: boolean;
 }
 
-/** Trimestres por año como chips: procesado (se omite), disponible, no publicado y en revisión. */
+function titulo(p: PeriodoGrilla, etiqueta: string) {
+  if (p.estado === 'no_publicado') {
+    return `No publicado aún: la BBV lo publicaría desde el ${formatoFecha(p.publicacion_estimada)}`;
+  }
+  if (noPublicadoPorBbv(p)) {
+    return 'La BBV no publicó este PDF: no es una falla del pipeline. Se puede reintentar si lo publica más tarde.';
+  }
+  if (p.estado === 'error') return 'Falló antes: selecciónelo para reintentar.';
+  return etiqueta;
+}
+
+/** Trimestres por año como chips: procesado (se omite), disponible, fallido (reintentar), no publicado y en revisión. */
 export default function GrillaPeriodos({ periodos, seleccion, onAlternar, deshabilitado }: GrillaPeriodosProps) {
   const anios = [...new Set(periodos.map((p) => p.gestion))].sort((a, b) => b - a);
   return (
@@ -48,12 +67,8 @@ export default function GrillaPeriodos({ periodos, seleccion, onAlternar, deshab
           {periodos
             .filter((p) => p.gestion === anio)
             .map((p) => {
-              const estilo = ESTILO[p.estado];
+              const estilo = noPublicadoPorBbv(p) ? NO_PUBLICADO_BBV : ESTILO[p.estado];
               const elegido = seleccion.has(clave(p));
-              const titulo =
-                p.estado === 'no_publicado'
-                  ? `No publicado aún: la BBV lo publicaría desde el ${formatoFecha(p.publicacion_estimada)}`
-                  : estilo.etiqueta;
               if (p.estado === 'revision' && p.id_reporte) {
                 return (
                   <Link
@@ -71,7 +86,7 @@ export default function GrillaPeriodos({ periodos, seleccion, onAlternar, deshab
                 <button
                   key={clave(p)}
                   type="button"
-                  title={titulo}
+                  title={titulo(p, estilo.etiqueta)}
                   aria-pressed={elegido}
                   disabled={deshabilitado || !esSeleccionable(p)}
                   onClick={() => onAlternar(p)}

@@ -38,7 +38,7 @@ export default function AnalystDashboard() {
         <KpiCard titulo="Empresas activas" valor={entero(resumen?.empresas_activas)} subtitulo={resumen ? `${entero(resumen.empresas_procesadas)} con reportes procesados` : undefined} icono={<GroupIcon />} cargando={isLoading} enlace="/analyst/companies" />
         <KpiCard titulo="Reportes procesados" valor={entero(resumen?.reportes_procesados)} icono={<CheckCircleIcon />} tono="exito" cargando={isLoading} enlace="/reportes" />
         <KpiCard titulo="En revisión" valor={entero(resumen?.reportes_en_revision)} icono={<TimeIcon />} tono="alerta" cargando={isLoading} enlace="/reportes/revision" />
-        <KpiCard titulo="Con error" valor={entero(resumen?.reportes_con_error)} icono={<AlertIcon />} tono="error" cargando={isLoading} enlace="/reportes" />
+        <KpiCard titulo="Con error" valor={entero(resumen?.reportes_con_error)} subtitulo={resumen?.reportes_no_publicados_bbv ? `Aparte: ${entero(resumen.reportes_no_publicados_bbv)} no publicados por la BBV` : undefined} icono={<AlertIcon />} tono="error" cargando={isLoading} enlace="/reportes" />
       </div>
 
       <nav aria-label="Accesos rápidos" className="flex flex-wrap gap-3">

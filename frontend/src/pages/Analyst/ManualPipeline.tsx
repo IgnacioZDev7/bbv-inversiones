@@ -25,7 +25,7 @@ function Kpis({ datos, cargando }: { datos: ResumenPipeline | null; cargando: bo
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <KpiCard titulo="Procesados" valor={kpis.procesados.toLocaleString('es-BO')} icono={<CheckCircleIcon />} tono="exito" enlace="/reportes" />
-      <KpiCard titulo="En error" valor={kpis.en_error.toLocaleString('es-BO')} icono={<AlertIcon />} tono="error" enlace="/reportes" />
+      <KpiCard titulo="En error" valor={kpis.en_error.toLocaleString('es-BO')} subtitulo={kpis.no_publicado_bbv ? `Aparte: ${kpis.no_publicado_bbv.toLocaleString('es-BO')} no publicados por la BBV` : undefined} icono={<AlertIcon />} tono="error" enlace="/reportes" />
       <KpiCard titulo="En revisión" valor={kpis.en_revision.toLocaleString('es-BO')} icono={<TimeIcon />} tono="alerta" enlace="/reportes/revision" />
       <KpiCard
         icono={<PieChartIcon />}

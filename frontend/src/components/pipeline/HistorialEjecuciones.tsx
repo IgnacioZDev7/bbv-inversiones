@@ -6,6 +6,10 @@ const RESULTADO: Record<string, { texto: string; clase: string }> = {
   fallido: { texto: 'Fallido', clase: 'bg-red-50 text-red-800 dark:bg-red-500/15 dark:text-red-300' },
   en_proceso: { texto: 'En curso', clase: 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' },
   pendiente: { texto: 'Pendiente', clase: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200' },
+  no_publicado_bbv: {
+    texto: 'No publicado por la BBV',
+    clase: 'bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200',
+  },
 };
 
 export const formatoFecha = (fecha: string) =>
@@ -45,7 +49,12 @@ export default function HistorialEjecuciones({ filas }: { filas: EjecucionPipeli
               </tr>
             )}
             {filas.map((f) => {
-              const resultado = RESULTADO[f.resultado] ?? RESULTADO.pendiente;
+              // Falló porque la BBV nunca publicó el PDF: no es una falla del pipeline.
+              const noPublicadoBbv =
+                f.resultado === 'fallido' && f.estado_reporte === 'ERROR' && f.diagnostico_error === 'NO_PUBLICADO_BBV';
+              const resultado = noPublicadoBbv
+                ? RESULTADO.no_publicado_bbv
+                : (RESULTADO[f.resultado] ?? RESULTADO.pendiente);
               const enRevision = f.estado_reporte === 'REVISION';
               return (
                 <tr key={f.id} className="text-gray-800 dark:text-gray-200">
