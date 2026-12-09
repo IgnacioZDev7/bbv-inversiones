@@ -95,9 +95,6 @@ export default function AnalystDashboard() {
           <h1 className="mt-1 text-2xl font-bold">
             <GradientText>Panel del analista</GradientText>
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
-            Visión general del estado de procesamiento y acceso rápido a empresas.
-          </p>
         </div>
         <ExportButtons onExport={exportDashboard} disabled={isLoading} />
       </div>

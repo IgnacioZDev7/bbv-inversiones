@@ -632,3 +632,22 @@ export const aplicarSugerenciaRevision = (idReporte: number, indice: number, com
 
 export const rechazarRevision = (idReporte: number, motivo: string) =>
   apiClient.post<DetalleRevision>(`/reportes/${idReporte}/revision/rechazar/`, { motivo }).then((r) => r.data);
+
+// ──────────────────────────────────────────────────────────────
+// NOTIFICACIONES — Campana de la cabecera (eventos según el rol)
+// ──────────────────────────────────────────────────────────────
+
+export interface Notificacion {
+  id: string;
+  tipo: 'pipeline' | 'revision' | 'respaldo' | 'acceso_denegado';
+  nivel: 'success' | 'error' | 'warning' | 'info';
+  titulo: string;
+  mensaje: string;
+  fecha: string;
+  enlace: string | null;
+}
+
+export const getNotificaciones = () =>
+  apiClient
+    .get<{ notificaciones: Notificacion[] }>('/notificaciones/')
+    .then((r) => r.data.notificaciones);

@@ -6,6 +6,9 @@ import { obtenerFotoPerfil } from '../services/apiServices';
 
 export type Role = 'Administrador' | 'Auditor' | 'Analista' | 'Inversionista';
 
+/** Marca de sesión: hay que saludar al usuario recién autenticado. */
+export const CLAVE_BIENVENIDA = 'gedecon-bienvenida-pendiente';
+
 export interface User {
   id: string;
   name: string;
@@ -107,6 +110,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     localStorage.setItem('access_token', access);
     localStorage.setItem('refresh_token', refresh);
+    // El saludo se muestra una sola vez, en el primer panel tras iniciar sesión.
+    sessionStorage.setItem(CLAVE_BIENVENIDA, '1');
     await fetchMe();
   };
 

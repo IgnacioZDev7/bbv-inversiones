@@ -64,9 +64,7 @@ export default function AuditorDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
         <EtiquetaRol modulo="Auditoría" />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Todos los reportes registrados, de todas las gestiones.</p>
-      </div>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>      </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

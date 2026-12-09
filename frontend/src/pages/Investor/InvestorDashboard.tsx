@@ -84,9 +84,6 @@ export default function InvestorDashboard() {
         <h1 className="mt-1 text-2xl font-bold">
           <GradientText>Panel del inversionista</GradientText>
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
-          Resumen del mercado y empresas en seguimiento. Selecciona una empresa para ver su análisis detallado.
-        </p>
       </div>
         <ExportButtons onExport={handleExport} disabled={loading} />
       </div>
