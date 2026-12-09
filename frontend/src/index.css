@@ -1226,3 +1226,12 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .animar-trazo { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Bienvenida tras iniciar sesión: fade del fondo + fade y escala de la tarjeta. */
+.bienvenida-fondo { animation: bienvenida-fade 0.25s ease-out both; }
+.bienvenida-tarjeta { animation: bienvenida-escala 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes bienvenida-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bienvenida-escala { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .bienvenida-fondo, .bienvenida-tarjeta { animation: none; }
+}
