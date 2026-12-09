@@ -1,13 +1,37 @@
 import { useMemo, useState } from 'react';
 import type { ReporteFinanciero } from '../../types/api';
+import type { HallazgoEmpresa } from '../../services/apiServices';
 import { formatFechaInforme } from '../../utils/financialMetrics';
 
 interface ReportHistoryTableProps {
   reports: ReporteFinanciero[];
+  hallazgos?: HallazgoEmpresa[];
   pageSize?: number;
 }
 
-export default function ReportHistoryTable({ reports, pageSize = 8 }: ReportHistoryTableProps) {
+const ESTADO: Record<string, { etiqueta: string; clase: string }> = {
+  PROCESADO: { etiqueta: 'Procesado', clase: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
+  REVISION: { etiqueta: 'Revisión', clase: 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300' },
+  ERROR: { etiqueta: 'Error', clase: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
+};
+const ESTADO_PENDIENTE = { etiqueta: 'Pendiente', clase: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300' };
+
+// Paginación legible en ambos temas: deshabilitado sin opacidad, con fondo y texto propios.
+const BOTON_PAGINA =
+  'rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-800 transition-all hover:bg-gray-100 ' +
+  'dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700 ' +
+  'disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-500 ' +
+  'dark:disabled:border-gray-700 dark:disabled:bg-gray-900 dark:disabled:text-gray-400';
+
+export default function ReportHistoryTable({ reports, hallazgos = [], pageSize = 8 }: ReportHistoryTableProps) {
+  const hallazgosPorReporte = useMemo(() => {
+    const conteo = new Map<number, number>();
+    for (const h of hallazgos) {
+      if (h.id_reporte != null) conteo.set(h.id_reporte, (conteo.get(h.id_reporte) ?? 0) + 1);
+    }
+    return conteo;
+  }, [hallazgos]);
+
   const [page, setPage] = useState(1);
   const [gestionFilter, setGestionFilter] = useState('');
   const [trimestreFilter, setTrimestreFilter] = useState('');
@@ -66,13 +90,15 @@ export default function ReportHistoryTable({ reports, pageSize = 8 }: ReportHist
               <th className="px-3 py-2">Gestión</th>
               <th className="px-3 py-2">Periodo</th>
               <th className="px-3 py-2">Fecha del informe</th>
+              <th className="px-3 py-2">Estado</th>
+              <th className="px-3 py-2 text-right">Hallazgos</th>
               <th className="px-3 py-2 text-right">Documento</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
             {pageItems.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-3 py-8 text-center text-xs italic text-gray-400">
+                <td colSpan={6} className="px-3 py-8 text-center text-xs italic text-gray-400">
                   No hay reportes que coincidan con el filtro.
                 </td>
               </tr>
@@ -83,7 +109,20 @@ export default function ReportHistoryTable({ reports, pageSize = 8 }: ReportHist
                   <td className="px-3 py-3 text-gray-500 dark:text-gray-400">
                     {r.trimestre ? `T${r.trimestre}` : 'Anual'}
                   </td>
-                  <td className="px-3 py-3 text-xs text-gray-400">{formatFechaInforme(r)}</td>
+                  <td className="px-3 py-3 text-xs text-gray-500 dark:text-gray-400">{formatFechaInforme(r)}</td>
+                  <td className="px-3 py-3">
+                    {(() => {
+                      const estado = ESTADO[r.estado_procesamiento] ?? ESTADO_PENDIENTE;
+                      return (
+                        <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${estado.clase}`}>
+                          {estado.etiqueta}
+                        </span>
+                      );
+                    })()}
+                  </td>
+                  <td className="px-3 py-3 text-right text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-300">
+                    {hallazgosPorReporte.get(r.id_reporte) ?? 0}
+                  </td>
                   <td className="px-3 py-3 text-right">
                     {r.url_pdf ? (
                       <a
@@ -112,14 +151,14 @@ export default function ReportHistoryTable({ reports, pageSize = 8 }: ReportHist
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+              className={BOTON_PAGINA}
             >
               ← Anterior
             </button>
             <button
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-200 disabled:opacity-40 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+              className={BOTON_PAGINA}
             >
               Siguiente →
             </button>

@@ -564,6 +564,20 @@ export interface MetodologiaSalud {
   umbral_vigilar: number;
 }
 
+export interface HallazgoEmpresa {
+  id_reporte: number | null;
+  gestion: number;
+  trimestre: number | null;
+  tipo: string;
+  severidad: 'ERROR' | 'REVISION';
+  valor: number | string | null;
+  detalle: string;
+}
+
+/** Hallazgos de la validación contable de toda la serie de una empresa. */
+export const getHallazgosEmpresa = (id: number) =>
+  apiClient.get<HallazgoEmpresa[]>(`/empresas/${id}/hallazgos/`).then((r) => r.data);
+
 /** Pesos y umbrales del puntaje de salud financiera, definidos en el backend. */
 export const getMetodologiaSalud = () =>
   apiClient.get<MetodologiaSalud>('/salud-financiera/metodologia/').then((r) => r.data);

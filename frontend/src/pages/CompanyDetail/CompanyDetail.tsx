@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router';
 import PageMeta from '../../components/common/PageMeta';
-import { getEmpresaById, getAllReportes, getAllEmpresas } from '../../services/apiServices';
+import { getEmpresaById, getAllReportes, getAllEmpresas, getHallazgosEmpresa, type HallazgoEmpresa } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
 import {
   toFinancialPoint, formatMoneyCompact, formatPercent, formatRatio, formatVariacion,
@@ -92,7 +92,13 @@ export default function CompanyDetail() {
 
   const [empresa, setEmpresa] = useState<Empresa | null>(null);
   const [companies, setCompanies] = useState<Empresa[]>([]);
-  const [reports, setReports] = useState<ReporteFinanciero[]>([]);
+  // Todos los reportes (historial) y solo los procesados (gráficos y KPI).
+  const [todosLosReportes, setTodosLosReportes] = useState<ReporteFinanciero[]>([]);
+  const reports = useMemo(
+    () => todosLosReportes.filter((r) => r.estado_procesamiento === 'PROCESADO'),
+    [todosLosReportes],
+  );
+  const [hallazgos, setHallazgos] = useState<HallazgoEmpresa[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,16 +108,18 @@ export default function CompanyDetail() {
     setError(null);
     Promise.all([
       getEmpresaById(empresaId),
-      getAllReportes({ empresa: empresaId, estado_procesamiento: 'PROCESADO' }),
+      getAllReportes({ empresa: empresaId }),
       getAllEmpresas(),
     ])
       .then(([emp, reportList, compData]) => {
         setEmpresa(emp);
-        setReports(reportList);
+        setTodosLosReportes(reportList);
         setCompanies(compData);
       })
       .catch(() => setError('No se pudo conectar con el servidor.'))
       .finally(() => setLoading(false));
+    // Los hallazgos son complementarios: si fallan, la ficha se muestra igual.
+    getHallazgosEmpresa(empresaId).then(setHallazgos).catch(() => setHallazgos([]));
   }, [empresaId]);
 
   const { current, previous, points } = useMemo(() => {
@@ -310,7 +318,7 @@ export default function CompanyDetail() {
               <h3 className="mb-4 text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
                 Historial de Reportes
               </h3>
-              <ReportHistoryTable reports={reports} />
+              <ReportHistoryTable reports={todosLosReportes} hallazgos={hallazgos} />
             </section>
 
             <ErrorBoundary componentName="SemaforoRatios">
