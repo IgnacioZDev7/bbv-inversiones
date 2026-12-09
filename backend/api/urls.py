@@ -7,6 +7,7 @@ from api.views.analytics import IndicadorViewSet, RecomendacionViewSet
 from api.views.chat import ChatView
 from api.views.salud import SaludView
 from api.views.dashboard import DashboardView
+from api.views.notificaciones import NotificacionesView
 from api.views.reports import DashboardExportView, ReporteExportView
 from api.views.backups import BackupDownloadView, BackupListCreateView, BackupRestoreView
 from api.views.proyeccion import (
@@ -55,6 +56,9 @@ urlpatterns = [
 
     # Dashboard — Datos agregados para la vista principal
     path('dashboard/', DashboardView.as_view(), name='dashboard'),
+
+    # Notificaciones de la campana, según el rol
+    path('notificaciones/', NotificacionesView.as_view(), name='notificaciones'),
 
     # Exportación — Reportes financieros (CSV/Excel/PDF) y resumen del dashboard (CSV/Excel)
     path('reports/export/', ReporteExportView.as_view(), name='reports-export'),
