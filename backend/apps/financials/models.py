@@ -167,6 +167,28 @@ class ReporteFinanciero(models.Model):
         null=True
     )
 
+    class RevisionResultado(models.TextChoices):
+        """Resultado de la revisión humana (services.ingestion.revision_humana)."""
+
+        ACEPTADO = "ACEPTADO", "Aceptado tal como estaba"
+        CORREGIDO = "CORREGIDO", "Corregido y aceptado"
+        SUGERENCIA = "SUGERENCIA", "Sugerencia de signo aplicada"
+        RECHAZADO = "RECHAZADO", "Rechazado"
+
+    # Nulo mientras nadie lo revisó.
+    revision_resultado = models.CharField(
+        max_length=12, choices=RevisionResultado.choices, blank=True, null=True
+    )
+    revisado_por = models.ForeignKey(
+        "accounts.Usuario",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="reportes_revisados",
+    )
+    revisado_en = models.DateTimeField(blank=True, null=True)
+    comentario_revision = models.TextField(blank=True, null=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

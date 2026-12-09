@@ -48,6 +48,7 @@ class BitacoraSistema(models.Model):
         RESPALDO_DESCARGADO = "RESPALDO_DESCARGADO", "Respaldo descargado"
         RESPALDO_RESTAURADO = "RESPALDO_RESTAURADO", "Respaldo restaurado"
         ACCESO_DENEGADO = "ACCESO_DENEGADO", "Acceso denegado"
+        REVISION = "REVISION", "Revisión de reporte"
 
     class Modulo(models.TextChoices):
         AUTENTICACION = "autenticacion", "Autenticación"

@@ -20,11 +20,29 @@ from api.serializers.financials import (
     validar_trimestre,
 )
 
+from pathlib import Path
+
+from django.conf import settings
+from django.http import FileResponse
+from rest_framework import status
+
 from apps.audit.registro import registrar_consulta
 from core.permissions import PermisoDatosFinancieros
+from services.ingestion import revision_humana
 from services.ingestion.pipeline import FinancialPipeline
 
 logger = logging.getLogger(__name__)
+
+
+def ruta_pdf_segura(ruta):
+    """Ruta del PDF si existe y está dentro de MEDIA_ROOT/pdfs; si no, None."""
+    if not ruta:
+        return None
+    base = (Path(settings.MEDIA_ROOT) / "pdfs").resolve()
+    candidata = Path(ruta).resolve()
+    if not candidata.is_file() or base not in candidata.parents or candidata.suffix.lower() != ".pdf":
+        return None
+    return candidata
 
 # Matriz de permisos (core/permissions.py): leer, cualquier autenticado;
 # crear, editar, cambiar estado y disparar el pipeline, Administrador y
@@ -151,3 +169,63 @@ class ReporteFinancieroViewSet(ModelViewSet):
                     {"sector": ["El parámetro 'sector' debe ser un número entero."]}
                 )
         return queryset
+
+    # ── Revisión humana (services.ingestion.revision_humana) ──────────────
+
+    @action(detail=True, methods=["get"], url_path="pdf")
+    def pdf(self, request, pk=None):
+        """PDF original descargado de la BBV, para el visor de la revisión."""
+        reporte = self.get_object()
+        ruta = ruta_pdf_segura(reporte.ruta_archivo)
+        if ruta is None:
+            return Response({"detail": "El PDF de este reporte no está disponible."}, status=status.HTTP_404_NOT_FOUND)
+        respuesta = FileResponse(open(ruta, "rb"), content_type="application/pdf")
+        respuesta["Content-Disposition"] = f'inline; filename="{ruta.name}"'
+        return respuesta
+
+    @action(detail=True, methods=["get"], url_path="revision")
+    def revision(self, request, pk=None):
+        return Response(revision_humana.detalle_revision(self.get_object()))
+
+    @action(detail=False, methods=["get"], url_path="pendientes_revision")
+    def pendientes_revision(self, request):
+        return Response(revision_humana.cola_de_revision())
+
+    def _accion_revision(self, request, funcion, **argumentos):
+        reporte = self.get_object()
+        try:
+            funcion(reporte, request.user, peticion=request, **argumentos)
+        except revision_humana.ErrorRevision as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        reporte.refresh_from_db()
+        return Response(revision_humana.detalle_revision(reporte))
+
+    @action(detail=True, methods=["post"], url_path="revision/aceptar")
+    def revision_aceptar(self, request, pk=None):
+        return self._accion_revision(request, revision_humana.aceptar, comentario=request.data.get("comentario", ""))
+
+    @action(detail=True, methods=["post"], url_path="revision/corregir")
+    def revision_corregir(self, request, pk=None):
+        totales = request.data.get("totales") or {}
+        cuentas = request.data.get("cuentas") or []
+        if not isinstance(totales, dict) or not isinstance(cuentas, list):
+            return Response({"detail": "Formato inválido de totales o cuentas."}, status=status.HTTP_400_BAD_REQUEST)
+        return self._accion_revision(
+            request, revision_humana.corregir,
+            totales=totales, cuentas=cuentas, comentario=request.data.get("comentario", ""),
+        )
+
+    @action(detail=True, methods=["post"], url_path="revision/aplicar_sugerencia")
+    def revision_aplicar_sugerencia(self, request, pk=None):
+        try:
+            indice = int(request.data.get("indice", 0))
+        except (TypeError, ValueError):
+            return Response({"detail": "Índice de sugerencia inválido."}, status=status.HTTP_400_BAD_REQUEST)
+        return self._accion_revision(
+            request, revision_humana.aplicar_sugerencia,
+            indice=indice, comentario=request.data.get("comentario", ""),
+        )
+
+    @action(detail=True, methods=["post"], url_path="revision/rechazar")
+    def revision_rechazar(self, request, pk=None):
+        return self._accion_revision(request, revision_humana.rechazar, motivo=request.data.get("motivo", ""))

@@ -37,6 +37,7 @@ MODULO_POR_ACCION = {
     "RESPALDO_GENERADO": "respaldos",
     "RESPALDO_DESCARGADO": "respaldos",
     "RESPALDO_RESTAURADO": "respaldos",
+    "REVISION": "reportes",
 }
 MODULO_POR_TABLA = {
     "usuario": "usuarios",
