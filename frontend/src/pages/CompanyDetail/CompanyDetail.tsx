@@ -247,17 +247,19 @@ export default function CompanyDetail() {
               />
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {/* Pasivo total: el patrimonio ya está en la tarjeta principal y el
+                    capital de trabajo en el semáforo de ratios. */}
                 <MiniKpi
-                  label="Patrimonio"
-                  value={`Bs ${formatMoneyCompact(current.patrimonio)}`}
+                  label="Pasivo total"
+                  value={`Bs ${formatMoneyCompact(current.pasivos)}`}
                   trend={
-                    trendPatrimonio !== 0
-                      ? formatVariacion(trendPatrimonio)
-                      : 'Estable'
+                    previous && previous.pasivos > 0
+                      ? `${formatVariacion((current.pasivos - previous.pasivos) / previous.pasivos)} vs. periodo anterior`
+                      : undefined
                   }
-                  color={trendPatrimonio >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}
-                  sparklineData={points.map((p) => p.patrimonio)}
-                  sparklineColor={trendPatrimonio >= 0 ? '#10b981' : '#ef4444'}
+                  color="text-gray-900 dark:text-white"
+                  sparklineData={points.map((p) => p.pasivo)}
+                  sparklineColor="#c2620a"
                 />
                 <MiniKpi
                   label="Activo"
