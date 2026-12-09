@@ -1,7 +1,9 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
-// URL base de la API: VITE_API_URL en el despliegue; el Django local por defecto.
-const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/').replace(/\/?$/, '/');
+// URL base de la API: VITE_API_URL en el despliegue (p. ej. https://api.dominio/api/).
+// Sin ella se usa /api/ del mismo origen; en desarrollo Vite lo redirige a Django
+// (proxy en vite.config.ts).
+const API_URL = (import.meta.env.VITE_API_URL || '/api/').replace(/\/?$/, '/');
 
 const apiClient = axios.create({
   baseURL: API_URL,
