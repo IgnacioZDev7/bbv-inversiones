@@ -3,6 +3,26 @@
 > Contexto para continuar el trabajo en una sesión nueva vinculada a la carpeta del proyecto.
 > Léelo completo antes de tocar código.
 
+## Estado de CORRECCIONES_RONDA3 (9/12/2026) — leer primero
+
+Rama `feat/pipeline-v2`; cada push despliega en Railway, así que solo se pushea lo que compila y pasa los tests. Orden pedido: 0 → P0 → P1 → P3 → P2. Usuarios demo locales: `crear_usuarios_demo --password <clave>`.
+
+- **Hecho y pusheado:**
+  - **0 (despliegue).** Dependencias de producción, `DATABASE_URL`, whitenoise, `MEDIA_ROOT`/`BACKUPS_DIR` y pipeline en segundo plano con cancelación; detalle en el README.
+  - **P0-1.** Pipeline en el frontend con grilla de periodos, avance por etapa y cancelación inmediata.
+  - **P0-2.** Fecha "Creado" en Usuarios.
+  - **P0-3.** Reportes sin DELETE en la API (405) y sin papelera.
+  - **P0-4.** Comparativa sectorial en dos paneles, formato es-BO, empresas sin datos excluidas.
+  - **P0-5.** Bienvenida centrada.
+  - **5b.** Sin antetítulo de rol.
+  - **P0-6.** KPI del inversionista con `empresas_procesadas`.
+  - **P0-7.** `/api/perfiles-inversion/` con percentil sectorial, categorías informativas y aviso.
+  - **7b.** Modal de hallazgos.
+  - **Bugs extra:**
+    - el regex del login rechazaba cualquier correo con "s";
+    - con frontend y API en el mismo origen, la cookie de sesión hacía que DRF exigiera CSRF en el login. Se quitó `SessionAuthentication` de DRF; la sesión de Django sigue abriéndose para la bitácora.
+- **Pendiente:** P1 (8–16), P3 (asistente de 4 pasos) y P2 (17–22).
+
 ## 0. Contexto y reglas de trabajo
 
 - **Estudiante:** Ignacio Russel Zarate Jamachi, Ingeniería de Sistemas, UNIFRANZ La Paz.
