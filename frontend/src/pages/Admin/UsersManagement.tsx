@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getUsuarios, getUsuario, createUsuario, updateUsuario, deleteUsuario, cambiarGrupoUsuario } from '../../services/apiServices';
 import type { Usuario, PaginatedResponse } from '../../types/api';
 import { StaggerRow, StaggerItem } from '../../components/common/Stagger';
+import { rolPrincipal } from '../../utils/roles';
 
 function StatusBadge({ activo }: { activo: boolean }) {
   return (
@@ -43,7 +44,7 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
   const [fechaNacimiento, setFechaNacimiento] = useState(usuario?.fecha_nacimiento ?? '');
   const [activo, setActivo] = useState(usuario?.activo ?? true);
   const [password, setPassword] = useState('');
-  const [grupo, setGrupo] = useState(usuario?.group_names?.[0] ?? GROUP_OPTIONS[0]);
+  const [grupo, setGrupo] = useState(rolPrincipal(usuario?.group_names) ?? GROUP_OPTIONS[0]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Al editar, CI, celular y fecha de nacimiento llegan con el detalle del usuario.
@@ -108,7 +109,7 @@ function UserModal({ mode, usuario, isSelf, onClose, onSaved }: UserModalProps) 
           fecha_nacimiento: fechaNacimiento || undefined,
           activo,
         });
-        const currentRole = usuario.group_names?.[0];
+        const currentRole = rolPrincipal(usuario.group_names);
         if (!isSelf && currentRole !== grupo) {
           await cambiarGrupoUsuario(usuario.id_usuario, grupo);
         }
@@ -238,12 +239,12 @@ function UserCard({ u, isSelf, onToggle, onEdit, onDelete, onRefetch }: { u: Usu
           <p className="truncate text-xs text-gray-500">@{u.username} · {u.email}</p>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <select
-              value={u.group_names?.[0] || ''}
+              value={rolPrincipal(u.group_names) || ''}
               disabled={isSelf}
               title={isSelf ? 'No puedes cambiar tu propio rol' : undefined}
               onChange={async (e) => {
                 const newRole = e.target.value;
-                if (newRole && newRole !== u.group_names?.[0]) {
+                if (newRole && newRole !== rolPrincipal(u.group_names)) {
                   await cambiarGrupoUsuario(u.id_usuario, newRole);
                   onRefetch();
                 }
@@ -472,12 +473,12 @@ const UsersManagement = () => {
                   <td className="truncate px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{u.email}</td>
                   <td className="px-4 py-3">
                     <select
-                      value={u.group_names?.[0] || ''}
+                      value={rolPrincipal(u.group_names) || ''}
                       disabled={isSelf(u)}
                       title={isSelf(u) ? 'No puedes cambiar tu propio rol' : undefined}
                       onChange={async (e) => {
                         const newRole = e.target.value;
-                        if (newRole && newRole !== u.group_names?.[0]) {
+                        if (newRole && newRole !== rolPrincipal(u.group_names)) {
                           await cambiarGrupoUsuario(u.id_usuario, newRole);
                           refetch();
                         }

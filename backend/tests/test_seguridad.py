@@ -421,7 +421,7 @@ class TestThrottlingEnEjecucion:
 
     def test_chat_excede_limite_devuelve_429(self, usuario_a):
         cliente = _cliente(usuario_a)
-        with mock.patch("api.views.chat.chat_with_gemini", return_value="respuesta"):
+        with mock.patch("api.views.chat.responder", return_value={"reply": "respuesta", "fuente": "plantilla"}):
             codigos = [
                 cliente.post("/api/chat/", {"message": "hola"}, format="json").status_code
                 for _ in range(21)

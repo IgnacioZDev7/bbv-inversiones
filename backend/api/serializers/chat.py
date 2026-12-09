@@ -5,7 +5,7 @@ class ChatRequestSerializer(serializers.Serializer):
     message = serializers.CharField(
         min_length=1,
         max_length=2000,
-        help_text="Mensaje del usuario para el asistente financiero",
+        help_text="Pregunta del usuario para el Asistente GEDECON",
     )
     conversation_id = serializers.CharField(
         required=False,
@@ -20,4 +20,8 @@ class ChatResponseSerializer(serializers.Serializer):
     )
     conversation_id = serializers.CharField(
         help_text="ID de la conversación actual",
+    )
+    fuente = serializers.ChoiceField(
+        choices=["plantilla", "ollama"],
+        help_text="Origen de la respuesta: plantilla con datos reales u Ollama",
     )

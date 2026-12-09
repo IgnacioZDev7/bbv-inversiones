@@ -89,9 +89,10 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# Ambos backends exigen además Usuario.activo=True (ver apps/accounts/autenticacion.py).
 AUTHENTICATION_BACKENDS = [
-    'django.contrib.auth.backends.ModelBackend',
-    'allauth.account.auth_backends.AuthenticationBackend',
+    'apps.accounts.autenticacion.BackendModeloActivo',
+    'apps.accounts.autenticacion.BackendAllauthActivo',
 ]
 
 # Configuración de allauth
@@ -173,13 +174,16 @@ from datetime import timedelta
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        # JWT de SimpleJWT que además rechaza a los usuarios con activo=False.
+        "apps.accounts.autenticacion.AutenticacionJWT",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # El de DRF, más el registro de los 401/403 en el logger 'seguridad'.
+    "EXCEPTION_HANDLER": "core.registro_seguridad.manejador_excepciones",
     "DEFAULT_FILTER_BACKENDS": [
         "django_filters.rest_framework.DjangoFilterBackend"
     ],
@@ -231,6 +235,8 @@ SIMPLE_JWT = {
     # IMPORTANTE
     'USER_ID_FIELD': 'id_usuario',
     'USER_ID_CLAIM': 'user_id',
+    # El refresh también exige Usuario.activo=True.
+    'USER_AUTHENTICATION_RULE': 'apps.accounts.autenticacion.usuario_puede_autenticarse',
 }
 
 SPECTACULAR_SETTINGS = {
@@ -238,6 +244,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Sistema de análisis de inversiones y simulación financiera.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # /api/schema/, /api/docs/ y /api/redoc/: solo Administrador (JWT o sesión).
+    "SERVE_PERMISSIONS": ["core.permissions.IsAdministrador"],
+    "SERVE_AUTHENTICATION": [
+        "apps.accounts.autenticacion.AutenticacionJWT",
+        "rest_framework.authentication.SessionAuthentication",
+    ],
 }
 
 ROOT_URLCONF = 'core.urls'
@@ -305,6 +317,43 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'accounts.Usuario'
 
 # ──────────────────────────────────────────────────────────────
-# GEMINI — ChatBBV con inteligencia artificial
+# Asistente GEDECON: Ollama opcional. Sin OLLAMA_BASE_URL responde solo la
+# plantilla determinística con datos reales (services/ai/asistente.py).
 # ──────────────────────────────────────────────────────────────
-GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY')
+OLLAMA_BASE_URL = os.environ.get('OLLAMA_BASE_URL', '').strip().rstrip('/')
+OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', '').strip() or 'llama3.1'
+OLLAMA_TIMEOUT = leer_entero('OLLAMA_TIMEOUT', 20)
+
+# ──────────────────────────────────────────────────────────────
+# Logging: logger 'seguridad' (logins y accesos denegados).
+# En DEBUG escribe a consola y a backend/logs/seguridad.log (rotativo);
+# en producción solo a consola, que recoge el proveedor.
+# ──────────────────────────────────────────────────────────────
+LOGS_DIR = BASE_DIR / 'logs'
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '{asctime} {levelname} {name} {message}', 'style': '{'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'loggers': {
+        'seguridad': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False},
+    },
+}
+
+if DEBUG:
+    LOGS_DIR.mkdir(exist_ok=True)
+    LOGGING['handlers']['archivo_seguridad'] = {
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': str(LOGS_DIR / 'seguridad.log'),
+        'maxBytes': 1024 * 1024,
+        'backupCount': 5,
+        'encoding': 'utf-8',
+        'delay': True,
+        'formatter': 'simple',
+    }
+    LOGGING['loggers']['seguridad']['handlers'].append('archivo_seguridad')

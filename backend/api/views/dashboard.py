@@ -7,16 +7,25 @@ from django.db.models import Count, F
 from django.utils import timezone
 from apps.financials.models import Empresa, SectorEmpresa, ReporteFinanciero
 from apps.accounts.models import Usuario
+from core.permissions import ADMINISTRADOR, tiene_rol
 
 DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 
-def build_dashboard_payload():
-    """
-    Build the aggregated dashboard payload.
+def enmascarar_email(email):
+    """"ana.perez@empresa.com" -> "a***@empresa.com"."""
+    if not email:
+        return email
+    local, _, dominio = email.partition("@")
+    return f"{local[:1]}***@{dominio}" if dominio else "***"
 
-    Extracted from DashboardView.get so the export endpoints can reuse exactly
-    the same querysets instead of duplicating them.
+
+def build_dashboard_payload(mostrar_emails=False):
+    """
+    Arma el payload agregado del dashboard; la exportación lo reutiliza.
+
+    Los emails de los últimos usuarios solo salen completos para el
+    Administrador (mostrar_emails=True); para el resto, enmascarados.
     """
     total_empresas = Empresa.objects.count()
     total_sectores = SectorEmpresa.objects.filter(activo=True).count()
@@ -83,7 +92,7 @@ def build_dashboard_payload():
             group_names = []
         ultimos_usuarios.append({
             "nombre": u["nombre"],
-            "email": u["email"],
+            "email": u["email"] if mostrar_emails else enmascarar_email(u["email"]),
             "group_names": group_names,
             "activo": u["activo"],
             "created_at": u["created_at"].isoformat() if u["created_at"] else None,
@@ -124,4 +133,4 @@ class DashboardView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request, format=None):
-        return Response(build_dashboard_payload())
+        return Response(build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR)))

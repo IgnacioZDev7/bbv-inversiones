@@ -123,4 +123,6 @@ export interface ChatRequest {
 export interface ChatResponse {
   reply: string;
   conversation_id: string;
+  /** Origen de la respuesta: plantilla con datos reales u Ollama. */
+  fuente: 'plantilla' | 'ollama';
 }

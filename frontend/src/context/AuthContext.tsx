@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import apiClient from '../api/client';
+import { rolPrincipal } from '../utils/roles';
+import { borrarHistorialAsistente } from '../utils/historialAsistente';
 
 export type Role = 'Administrador' | 'Auditor' | 'Analista' | 'Inversionista';
 
@@ -37,15 +39,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const response = await apiClient.get('/accounts/me/');
         const data = response.data;
         
-        // Asignamos el rol basándonos en el primer grupo de Django
-        //const userGroups: string[] = data.groups || [];
-        //const mappedRole: Role = (userGroups.length > 0 ? userGroups[0] : 'Inversionista') as Role;
+        // Rol por prioridad (Administrador > Analista > Auditor > Inversionista),
+        // no el primer grupo: el orden de group_names no está garantizado.
         const userGroups: string[] = data.group_names || [];
-
-        const mappedRole: Role =
-          (userGroups.length > 0
-            ? userGroups[0]
-            : 'Inversionista') as Role;
+        const mappedRole: Role = rolPrincipal(userGroups) ?? 'Inversionista';
 
         const loggedUser: User = {
           //id: data.id?.toString(),
@@ -92,6 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
+    borrarHistorialAsistente();
     setUser(null);
   };
 

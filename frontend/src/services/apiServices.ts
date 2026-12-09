@@ -230,6 +230,19 @@ export const completarPerfil = (data: CompleteProfilePayload) =>
     .patch<Usuario>('/usuarios/me/completar_perfil/', data)
     .then((r) => r.data);
 
+// Login con correo y contraseña (LoginConContrasenaView). Responde 400 ante
+// credenciales inválidas o cuenta desactivada y 429 al superar el límite.
+export interface RespuestaLogin {
+  access: string;
+  refresh: string;
+  user: unknown;
+}
+
+export const loginConCorreo = (email: string, password: string) =>
+  apiClient
+    .post<RespuestaLogin>('/auth/login/', { email, password })
+    .then((r) => r.data);
+
 // Exige la contraseña actual; el backend aplica los validadores de contraseña.
 export const cambiarPassword = (passwordActual: string, passwordNueva: string) =>
   apiClient

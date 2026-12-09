@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import SpotlightCard from '../../components/common/SpotlightCard';
 import GradientText from '../../components/common/GradientText';
+import { rolPrincipal } from '../../utils/roles';
 
 const IconUsers = () => (
   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -210,7 +211,7 @@ const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[9px] font-black text-gray-400 uppercase">{u.group_names?.[0] || '—'}</span>
+                  <span className="text-[9px] font-black text-gray-400 uppercase">{rolPrincipal(u.group_names) || '—'}</span>
                   <span className={`text-[9px] font-black px-2 py-0.5 rounded-md ${u.activo ? 'text-emerald-600 bg-emerald-500/10' : 'text-gray-400 bg-gray-100 dark:bg-gray-800'}`}>
                     {u.activo ? 'ACTIVO' : 'INACTIVO'}
                   </span>

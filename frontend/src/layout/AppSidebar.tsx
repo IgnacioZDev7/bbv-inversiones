@@ -219,7 +219,7 @@ const MENU_CONFIG: NavItem[] = [
     allowedRoles: ['Auditor'],
   },
   {
-    name: "Chat",
+    name: "Asistente GEDECON",
     icon: <ChatIcon />,
     path: "/chat",
     allowedRoles: ALL_ROLES,

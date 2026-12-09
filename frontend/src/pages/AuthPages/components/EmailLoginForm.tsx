@@ -1,15 +1,18 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
+import axios from "axios";
+import { useAuth } from "../../../context/AuthContext";
+import { loginConCorreo } from "../../../services/apiServices";
 
 /**
  * Formulario de correo y contraseña del inicio de sesión.
  *
- * IMPORTANTE: hoy es SOLO presentacional. No llama al backend, no toca
- * apiClient ni AuthContext y no comparte estado con el flujo de Google.
- * Todo su estado (correo, contrasena, mostrarContrasena, mantenerSesion,
- * errorFormulario) vive aquí dentro, aparte del isLoading/error que SignIn
- * usa para Google, justamente para no poder romper ese flujo.
+ * Llama a POST /api/auth/login/ (loginConCorreo), guarda los tokens con
+ * loginWithTokens y navega a '/', donde Home redirige según el rol. No
+ * comparte estado con el flujo de Google: su estado (correo, contrasena,
+ * enviando, errores) vive aquí dentro, aparte del isLoading/error que SignIn
+ * usa para Google.
  *
  * Reutiliza las utilidades .glow-field, .glow-field-error y
  * .glow-field-message que ya estaban escritas en index.css para estos
@@ -28,26 +31,45 @@ type ErroresFormulario = {
 
 const SIN_ERRORES: ErroresFormulario = { correo: null, contrasena: null };
 
+// Validación de formato simple; la definitiva la hace el backend.
+const FORMATO_CORREO = /^[^s@]+@[^s@]+.[^s@]+$/;
+
+function validarCorreo(correo: string): string | null {
+  if (correo === "") return "Ingresa tu correo electrónico.";
+  if (!FORMATO_CORREO.test(correo)) return "Ingresa un correo electrónico válido.";
+  return null;
+}
+
+function mensajeDeError(error: unknown): string {
+  const estado = axios.isAxiosError(error) ? error.response?.status : undefined;
+  if (estado === 400) return "Correo o contraseña incorrectos.";
+  if (estado === 429) return "Demasiados intentos. Espera un minuto e intenta de nuevo.";
+  return "No se pudo iniciar sesión. Intenta de nuevo más tarde.";
+}
+
 export default function EmailLoginForm() {
+  const { loginWithTokens } = useAuth();
+  const navigate = useNavigate();
   const [correo, setCorreo] = useState("");
   const [contrasena, setContrasena] = useState("");
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [mantenerSesion, setMantenerSesion] = useState(false);
   const [errorFormulario, setErrorFormulario] =
     useState<ErroresFormulario>(SIN_ERRORES);
-  /** Aviso de que el acceso por correo todavía no está conectado. */
-  const [aviso, setAviso] = useState<string | null>(null);
+  /** Error del servidor (credenciales, límite de intentos, red). */
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
-  const alEnviar = (evento: FormEvent<HTMLFormElement>) => {
+  const alEnviar = async (evento: FormEvent<HTMLFormElement>) => {
     // Sin esto el navegador recargaría la página al pulsar Enter.
     evento.preventDefault();
-    setAviso(null);
+    if (enviando) return;
+    setErrorEnvio(null);
 
-    // La única validación de hoy: que ninguno de los dos campos esté vacío.
+    const correoLimpio = correo.trim();
     const siguienteError: ErroresFormulario = {
-      correo: correo.trim() === "" ? "Ingresa tu correo electrónico." : null,
-      contrasena:
-        contrasena.trim() === "" ? "Ingresa tu contraseña." : null,
+      correo: validarCorreo(correoLimpio),
+      contrasena: contrasena === "" ? "Ingresa tu contraseña." : null,
     };
     setErrorFormulario(siguienteError);
 
@@ -55,12 +77,15 @@ export default function EmailLoginForm() {
       return;
     }
 
-    // TODO: aquí va la llamada a LoginConContrasenaView
-    // (POST /api/auth/login/, enrutado en backend/api/urls.py:45).
-    // Debe enviar { email, password }, guardar los tokens con
-    // loginWithTokens del AuthContext y navegar a '/'; mantenerSesion decide
-    // si la sesión se persiste. Hasta entonces solo se muestra el aviso.
-    setAviso("Inicio de sesión con correo disponible próximamente");
+    setEnviando(true);
+    try {
+      const { access, refresh } = await loginConCorreo(correoLimpio, contrasena);
+      await loginWithTokens(access, refresh);
+      navigate("/");
+    } catch (error) {
+      setErrorEnvio(mensajeDeError(error));
+      setEnviando(false);
+    }
   };
 
   const etiquetaOjo = mostrarContrasena
@@ -234,18 +259,20 @@ export default function EmailLoginForm() {
 
       <button
         type="submit"
-        className="glow-field mt-6 w-full border-transparent bg-[#0E2A4F] px-4 py-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-white focus-visible:outline-none sm:text-[12.5px] sm:tracking-[0.18em] dark:bg-white dark:text-[#0E2A4F]"
+        disabled={enviando}
+        aria-busy={enviando}
+        className="glow-field mt-6 w-full disabled:cursor-not-allowed disabled:opacity-60 border-transparent bg-[#0E2A4F] px-4 py-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-white focus-visible:outline-none sm:text-[12.5px] sm:tracking-[0.18em] dark:bg-white dark:text-[#0E2A4F]"
       >
-        Ingresar
+        {enviando ? "Ingresando…" : "Ingresar"}
       </button>
 
-      {/* Aviso de "próximamente": se anuncia a los lectores de pantalla. */}
+      {/* Error del servidor: se anuncia a los lectores de pantalla. */}
       <p
-        role="status"
-        aria-live="polite"
-        className="mt-3 min-h-[1.125rem] text-center text-xs text-[#4B5B70] dark:text-[#7FA7CF]"
+        role="alert"
+        aria-live="assertive"
+        className="mt-3 min-h-[1.125rem] text-center text-xs text-red-600 dark:text-red-400"
       >
-        {aviso}
+        {errorEnvio}
       </p>
     </form>
   );

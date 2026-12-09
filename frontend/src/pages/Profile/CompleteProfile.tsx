@@ -8,6 +8,7 @@ import type { CompleteProfilePayload } from '../../services/apiServices';
 import type { Usuario } from '../../types/api';
 import GradientText from '../../components/common/GradientText';
 import RippleButton from '../../components/common/RippleButton';
+import { rolPrincipal } from '../../utils/roles';
 
 const AVATAR_KEY = 'bbv-avatar';
 
@@ -160,7 +161,7 @@ export default function CompleteProfile() {
           </div>
           <div className="pr-4">
             <p className="text-xs font-black text-gray-900 dark:text-white leading-none uppercase">{user.nombre || user.username}</p>
-            <p className="text-[10px] font-bold text-brand-500 uppercase tracking-widest mt-1">{user.group_names?.[0]}</p>
+            <p className="text-[10px] font-bold text-brand-500 uppercase tracking-widest mt-1">{rolPrincipal(user.group_names)}</p>
           </div>
         </div>
       </header>

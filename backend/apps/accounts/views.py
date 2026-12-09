@@ -8,8 +8,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from api.serializers.accounts import UsuarioSerializer
+from apps.accounts.autenticacion import BloqueoUsuarioInactivoMixin
 
-class GoogleLogin(SocialLoginView):
+class GoogleLogin(BloqueoUsuarioInactivoMixin, SocialLoginView):
     """
     Vista para autenticación con Google.
     Recibe un 'access_token' de Google en el body.
@@ -24,7 +25,7 @@ class GoogleLogin(SocialLoginView):
         return settings.FRONTEND_URL
 
 
-class LoginConContrasenaView(LoginView):
+class LoginConContrasenaView(BloqueoUsuarioInactivoMixin, LoginView):
     """Login con email y contraseña de dj-rest-auth, con el límite del alcance 'login'."""
     throttle_scope = "login"
 

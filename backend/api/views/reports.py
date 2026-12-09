@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 
 from api.views.dashboard import build_dashboard_payload
 from apps.financials.models import ReporteFinanciero
+from core.permissions import ADMINISTRADOR, tiene_rol
 
 CSV_CONTENT_TYPE = "text/csv; charset=utf-8"
 EXCEL_CONTENT_TYPE = (
@@ -292,7 +293,9 @@ class DashboardExportView(APIView):
         if formato not in FORMATOS_CSV | FORMATOS_EXCEL:
             return _formato_no_soportado()
 
-        sheets = dashboard_sheets(build_dashboard_payload())
+        sheets = dashboard_sheets(
+            build_dashboard_payload(mostrar_emails=tiene_rol(request.user, ADMINISTRADOR))
+        )
         base = f"resumen_dashboard_{_timestamp()}"
 
         if formato in FORMATOS_EXCEL:

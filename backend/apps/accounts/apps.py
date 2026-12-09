@@ -8,3 +8,6 @@ class AccountsConfig(AppConfig):
     
     def ready(self):
         import apps.accounts.signals  # noqa
+        from core import registro_seguridad
+
+        registro_seguridad.conectar()

@@ -1,39 +1,48 @@
 import { useState, useRef, useEffect } from 'react';
+import axios from 'axios';
 import { sendChatMessage } from '../../services/apiServices';
+import { useAuth } from '../../context/AuthContext';
+import { claveHistorial } from '../../utils/historialAsistente';
 import { ChatIcon, PlusIcon, PaperPlaneIcon, TrashBinIcon } from '../../icons';
 import type { ChatMessage, ChatConversation } from '../../types/api';
 
-const STORAGE_KEY = 'bbv-chat-conversations';
-
+// Preguntas que el asistente puede responder con los datos cargados.
 const QUICK_QUESTIONS = [
-  '¿Cómo está el mercado hoy?',
-  'Recomiéndame empresas del sector financiero',
-  '¿Cuál es el endeudamiento de las mejores empresas?',
-  'Analiza la liquidez del sector industrial',
-  '¿Qué empresas tienen mejor patrimonio?',
-  'Compara los indicadores de los últimos 3 años',
+  '¿Qué empresas puedo consultar?',
+  '¿Cómo está la liquidez del sector industrial?',
+  '¿Cuál es el endeudamiento de una empresa por su código BBV?',
+  '¿Qué proyección tiene el patrimonio de una empresa?',
 ];
+
+function mensajeDeError(error: unknown): string {
+  const estado = axios.isAxiosError(error) ? error.response?.status : undefined;
+  if (estado === 429) return 'Hiciste muchas consultas seguidas. Espera un minuto e intenta de nuevo.';
+  if (estado === 400) return 'La consulta no es válida. Escribe una pregunta de hasta 2000 caracteres.';
+  return 'Lo siento, no pude procesar tu consulta en este momento. Por favor intenta de nuevo.';
+}
 
 const generateId = () =>
   (typeof crypto !== 'undefined' && crypto.randomUUID
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
-function readConversations(): ChatConversation[] {
+function readConversations(clave: string): ChatConversation[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(clave);
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
-function writeConversations(convs: ChatConversation[]) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(convs));
+function writeConversations(clave: string, convs: ChatConversation[]) {
+  localStorage.setItem(clave, JSON.stringify(convs));
 }
 
 export default function ChatPage() {
-  const [conversations, setConversations] = useState<ChatConversation[]>(readConversations);
+  const { user } = useAuth();
+  const clave = claveHistorial(user?.id ?? 'anonimo');
+  const [conversations, setConversations] = useState<ChatConversation[]>(() => readConversations(clave));
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -43,8 +52,8 @@ export default function ChatPage() {
   const activeConv = conversations.find((c) => c.id === activeId) ?? null;
 
   useEffect(() => {
-    writeConversations(conversations);
-  }, [conversations]);
+    writeConversations(clave, conversations);
+  }, [clave, conversations]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -119,11 +128,11 @@ export default function ChatPage() {
             : c,
         ),
       );
-    } catch {
+    } catch (error) {
       const fallback: ChatMessage = {
         id: generateId(),
         role: 'assistant',
-        content: 'Lo siento, no pude procesar tu consulta en este momento. Por favor intenta de nuevo.',
+        content: mensajeDeError(error),
         created_at: new Date().toISOString(),
       };
       setConversations((prev) =>
@@ -187,10 +196,10 @@ export default function ChatPage() {
             <div className="mb-6 rounded-2xl bg-brand-100 p-4 dark:bg-brand-500/10">
               <ChatIcon className="h-10 w-10 text-brand-500 dark:text-brand-400" />
             </div>
-            <h2 className="mb-2 text-xl font-bold text-gray-900 dark:text-white">Asistente BBV</h2>
+            <h2 className="mb-2 text-xl font-bold text-gray-900 dark:text-white">Asistente GEDECON</h2>
             <p className="mb-8 max-w-md text-center text-sm text-gray-500 dark:text-gray-400">
-              Consulta sobre empresas, indicadores financieros, sectores y más. Selecciona una conversación
-              o crea una nueva.
+              Consulta empresas y sectores de la BBV por código o nombre: último trimestre, indicadores,
+              variación y proyección orientativa, siempre con los datos cargados en el sistema.
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               {QUICK_QUESTIONS.slice(0, 4).map((q) => (
@@ -231,7 +240,7 @@ export default function ChatPage() {
               {activeConv.messages.map((msg) => (
                 <div key={msg.id} className={`mb-4 flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div
-                    className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    className={`max-w-[75%] whitespace-pre-line rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                       msg.role === 'user'
                         ? 'bg-brand-500 text-white'
                         : 'border border-gray-200 bg-white text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200'

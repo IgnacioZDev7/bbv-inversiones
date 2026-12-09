@@ -50,7 +50,7 @@ urlpatterns = [
     # La biometría facial (/api/biometrics/) se retiró; el código se conserva
     # en el tag v1-pre-defensa.
 
-    # Chat — Asistente financiero con Gemini
+    # Chat — Asistente GEDECON (plantilla con datos reales; Ollama opcional)
     path('chat/', ChatView.as_view(), name='chat'),
 
     # Dashboard — Datos agregados para la vista principal
