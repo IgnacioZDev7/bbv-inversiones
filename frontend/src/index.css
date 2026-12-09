@@ -1235,3 +1235,48 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .bienvenida-fondo, .bienvenida-tarjeta { animation: none; }
 }
+
+/*
+ * Barras de desplazamiento del contenido: delgadas (6 px), con los colores del
+ * tema, casi invisibles en reposo y visibles al pasar el cursor. El sidebar las
+ * oculta del todo (no-scrollbar) y conserva el scroll con rueda o touch.
+ */
+:root {
+  --barra-pulgar: rgb(100 116 139 / 0.45);
+  --barra-pulgar-hover: rgb(71 85 105 / 0.7);
+}
+.dark {
+  --barra-pulgar: rgb(148 163 184 / 0.35);
+  --barra-pulgar-hover: rgb(148 163 184 / 0.6);
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+html:hover,
+html:focus-within {
+  scrollbar-color: var(--barra-pulgar) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: transparent;
+}
+:hover::-webkit-scrollbar-thumb {
+  background: var(--barra-pulgar);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--barra-pulgar-hover);
+}
+
+/* Tablas: encabezados, estados y botones no se parten en varias líneas. */
+table th,
+table td :is(button, a, select, [class*="rounded-full"], [class*="rounded-md"]) {
+  white-space: nowrap;
+}

@@ -417,7 +417,7 @@ const AppSidebar: FC = () => {
       </div>
 
       {/* Navegación */}
-      <div className="flex flex-1 flex-col overflow-y-auto px-4 py-6 scrollbar-hide">
+      <div className="no-scrollbar flex flex-1 flex-col overflow-y-auto px-4 py-6">
         {/* Menú principal */}
         <nav className="mb-6">
           <ul className="space-y-2">
