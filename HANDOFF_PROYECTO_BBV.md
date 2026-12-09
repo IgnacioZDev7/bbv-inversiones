@@ -376,6 +376,32 @@ Hecho: diagnóstico, datos (pipeline v2, reproceso, validación contable) e IA (
   - Despliegue: plan propuesto, pendiente de confirmación del usuario. Antes de desplegar:
     - agregar `whitenoise` al MIDDLEWARE, para los estáticos del admin;
     - en la nube, `BACKUPS_DIR` es disco efímero.
+- **Estado al 9/12** (correcciones de pruebas locales, `CORRECCIONES_PRUEBAS_LOCAL.md`; todo en `feat/pipeline-v2`, pusheado, sin desplegar):
+  - Bloque 1 (f2f0ed6): landing en la raíz, perfil, menú en español y contraste AA.
+  - 15 Revisión humana (3ebc8ca backend, 08ed433 web): cola de revisión, visor de PDF, aprobar o corregir con auditoría; rutas `/reportes/revision` y `/reportes/:id/revision`.
+  - 18 Proyección desde la ficha (08ed433): botón "Realizar proyección" en `/company/:id`. Se quitó "Proyección financiera" del menú; `/proyeccion` redirige según el rol.
+    - Decisión: la página de proyección queda solo para el Administrador como "Modelo de proyección" (`/admin/proyeccion`), para no perder la validación, las versiones y el reentrenamiento.
+  - 11 y 12 Notificaciones y bienvenida (495419c backend, 7b5c044 web): campana con eventos reales por rol (`/api/notificaciones/`, sondeo cada 60 s, sonido silenciable) y bienvenida como toast.
+  - 14 Pipeline (1c23809 backend, 70a5689 web): KPIs, gráficas por gestión, errores por etapa e historial con usuario (`/api/pipeline/resumen/`). `ProcesoCarga` guarda el usuario.
+  - 13 Gráficas por rol (d08bd31 backend, 4acae88 web): `/api/dashboard/paneles/` con secciones de auditoría, análisis y mercado según el rol.
+  - 17 Modal del evento de auditoría (151cb56): cabecera con ícono y severidad; bloques quién, cuándo, dónde (navegador legible) y qué; diff resaltado; valores sin JSON crudo; copiar ID y exportar a JSON.
+  - 16 Respaldos (8aac1c3 backend, 8ccff80 web):
+    - KPIs: total, último respaldo y espacio usado.
+    - Filtros por fecha, tipo, usuario y módulo.
+    - Detalle por módulo con registros por tabla (`GET /api/backups/<nombre>/`).
+    - El autor de los respaldos viejos se recupera de la bitácora.
+  - 20 Ficha de empresa (4ff7276):
+    - Se quitaron los gráficos 3D.
+    - Histórico solo en línea.
+    - Composición en barras apiladas pasivo + patrimonio. Corrige un bug: antes se apilaba también el activo y se contaba dos veces.
+    - Semáforo de ratios (liquidez, endeudamiento, capital de trabajo) con bandas de umbral.
+    - Comparación sectorial en barras 2D.
+  - 19 Saltado (opcional): no hay vista de comparación de varias empresas donde superponer las proyecciones. Hay que decidir dónde va antes de hacerlo.
+  - Migraciones aplicadas en la BD local: `financials.0005`, `audit.0004`, `processing.0002`. Aplicarlas en cualquier otra BD antes de usar estas funciones.
+  - Suite: 859 tests en verde. `tsc` y `npm run build` sin errores; los 3 avisos de CSS "Unexpected )" son del template y vienen de antes.
+  - No verificado en el navegador: las gráficas nuevas (paneles, pipeline, ficha) solo se comprobaron con `tsc` y build.
+  - Despliegue: `media/` (fotos de perfil), los PDF descargados y `BACKUPS_DIR` viven en disco efímero en Render o Railway; se pierden en cada redeploy si no se monta un volumen o un almacenamiento externo.
+  - `components/visuals/FinancialBuilding3D.tsx` quedó sin uso (ya lo estaba antes); se puede borrar.
 - **Lunes 7/12:**
   - Despliegue en Render o Railway (sección 1.7).
   - Asistente del pipeline con revisión (sección 1.3).
