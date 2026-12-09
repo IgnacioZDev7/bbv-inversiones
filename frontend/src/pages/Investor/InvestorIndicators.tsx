@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApi } from '../../hooks/useApi';
-import { getAllEmpresas, getReportesByEmpresa } from '../../services/apiServices';
+import { exportReportes, getAllEmpresas, getReportesByEmpresa } from '../../services/apiServices';
+import ExportButtons from '../../components/common/ExportButtons';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
 import { buildFinancialSnapshot, formatMoneyCompact, formatRatio } from '../../utils/financialMetrics';
 import CompanySelector from '../../components/financials/CompanySelector';
@@ -26,19 +27,27 @@ export default function InvestorIndicators() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Indicadores Financieros</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Indicadores financieros</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Análisis detallado de liquidez, endeudamiento, patrimonio y capital de trabajo.
         </p>
       </div>
 
-      <div className="max-w-sm">
-        <CompanySelector
-          companies={empresas ?? []}
-          selectedCompanyId={selectedId}
-          onChange={setSelectedId}
-          isLoading={empLoading}
-        />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="w-full max-w-sm">
+          <CompanySelector
+            companies={empresas ?? []}
+            selectedCompanyId={selectedId}
+            onChange={setSelectedId}
+            isLoading={empLoading}
+          />
+        </div>
+        {selectedId && (
+          <ExportButtons
+            onExport={(formato) => exportReportes({ empresa: selectedId, estado_procesamiento: 'PROCESADO' }, formato)}
+            descripcion="Balances procesados de la empresa"
+          />
+        )}
       </div>
 
       {!selectedId ? (

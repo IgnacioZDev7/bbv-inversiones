@@ -1,9 +1,8 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData, getAllEmpresas, exportReportes, getPanelesDashboard } from '../../services/apiServices';
-import type { DashboardData, ExportFormat } from '../../services/apiServices';
-import ExportButtons from '../../components/common/ExportButtons';
+import { getDashboardData, getAllEmpresas, getPanelesDashboard } from '../../services/apiServices';
+import type { DashboardData } from '../../services/apiServices';
 import type { Empresa } from '../../types/api';
 import { Link } from 'react-router';
 import ResumenMercado from '../../components/paneles/ResumenMercado';
@@ -67,7 +66,6 @@ export default function InvestorDashboard() {
 
   // El inversionista exporta el listado de reportes financieros (sin filtros);
   // el resumen del dashboard incluye datos de usuarios y queda para los demás roles.
-  const handleExport = (formato: ExportFormat) => exportReportes({}, formato);
 
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
@@ -77,7 +75,6 @@ export default function InvestorDashboard() {
           <GradientText>Panel del inversionista</GradientText>
         </h1>
       </div>
-        <ExportButtons onExport={handleExport} disabled={loading} />
       </div>
 
       {loading ? (

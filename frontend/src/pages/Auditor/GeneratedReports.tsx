@@ -56,7 +56,7 @@ export default function GeneratedReports() {
           </p>
         </div>
         <div className="flex flex-col items-start gap-1.5 sm:items-end">
-          <ExportButtons onExport={handleExport} disabled={isLoading} />
+          <ExportButtons onExport={handleExport} disabled={isLoading} descripcion="Reportes con el estado filtrado" />
           {hasDateRange && (
             <p className="max-w-xs text-[11px] leading-tight text-amber-600 dark:text-amber-400 sm:text-right">
               La exportación aplica el filtro de estado; el rango de fechas solo afecta a la tabla.

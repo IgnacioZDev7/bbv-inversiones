@@ -42,7 +42,7 @@ export default function AnalystDashboard() {
             <GradientText>Panel del analista</GradientText>
           </h1>
         </div>
-        <ExportButtons onExport={exportDashboard} disabled={isLoading} />
+        <ExportButtons onExport={exportDashboard} disabled={isLoading} descripcion="Resumen del panel: totales, reportes por estado y últimos reportes" />
       </div>
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

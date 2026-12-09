@@ -78,6 +78,7 @@ export default function BitacoraAuditoria() {
               onExport={exportar}
               disabled={listado.cargando || total === 0}
               formatos={['pdf', 'excel', 'csv']}
+              descripcion="Eventos de la bitácora con los filtros aplicados"
             />
           </div>
         </div>

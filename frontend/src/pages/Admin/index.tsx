@@ -106,7 +106,7 @@ const AdminDashboard: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Panel del administrador</h1>
         </div>
-        <ExportButtons onExport={exportDashboard} disabled={loading} formatos={["pdf", "excel", "csv"]} />
+        <ExportButtons onExport={exportDashboard} disabled={loading} formatos={["pdf", "excel", "csv"]} descripcion="Resumen del panel: totales, reportes por estado y últimos reportes" />
       </div>
 
       {/* ── KPIs ── */}

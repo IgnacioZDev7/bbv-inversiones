@@ -10,6 +10,8 @@ interface ExportButtonsProps {
   disabled?: boolean;
   /** Formatos a ofrecer, en orden. Por defecto CSV y Excel. */
   formatos?: ExportFormat[];
+  /** Qué contiene el archivo; se muestra junto a los botones y en su título. */
+  descripcion?: string;
   className?: string;
 }
 
@@ -51,6 +53,7 @@ const ExportButtons: React.FC<ExportButtonsProps> = ({
   onExport,
   disabled = false,
   formatos = FORMATOS_POR_DEFECTO,
+  descripcion,
   className = '',
 }) => {
   const { notify } = useUIFeedback();
@@ -73,12 +76,14 @@ const ExportButtons: React.FC<ExportButtonsProps> = ({
 
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+      {descripcion && <span className="text-xs text-gray-600 dark:text-gray-400">{descripcion}:</span>}
       {formatos.map((formato) => (
         <button
           key={formato}
           type="button"
           onClick={() => handleClick(formato)}
           disabled={disabled || running !== null}
+          title={descripcion ? `${descripcion} (${FORMAT_LABELS[formato]})` : undefined}
           className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-700 transition-all hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
         >
           {running === formato ? <Spinner /> : <DownloadGlyph />}
