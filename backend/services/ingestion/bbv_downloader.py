@@ -14,6 +14,10 @@ FECHAS_ESPERADAS = {
     4: ['31DIC', '31DEC']
 }
 
+
+# Segundos de conexión y de lectura por intento de descarga.
+TIMEOUT_DESCARGA = (5, 15)
+
 class BBVDownloader:
     def __init__(self):
         self.headers = {
@@ -52,7 +56,7 @@ class BBVDownloader:
 
         return candidates
 
-    def download_report(self, codigo_bbv: str, gestion: int, trimestre: int) -> dict:
+    def download_report(self, codigo_bbv: str, gestion: int, trimestre: int, debe_cancelar=None) -> dict:
         """
         Descarga el PDF intentando múltiples patrones de nombre y devuelve atributos de la descarga.
         """
@@ -66,12 +70,16 @@ class BBVDownloader:
         last_url = ""
         
         for nombre_archivo in candidates:
+            # Cancelación cooperativa entre intentos: no se espera al resto de patrones.
+            if debe_cancelar is not None and debe_cancelar():
+                return {'success': False, 'cancelado': True, 'error': "Cancelado por el usuario."}
             url = base_url + nombre_archivo
             last_url = url
             try:
                 # Se imprime a nivel de logger o se puede hacer stdout desde el pipeline,
                 # pero guardamos el patron exitoso para retornarlo
-                response = requests.get(url, headers=self.headers, timeout=30)
+                # (conexión, lectura): ≤ 20 s en total por intento y sin reintentos.
+                response = requests.get(url, headers=self.headers, timeout=TIMEOUT_DESCARGA)
                 if response.status_code == 200:
                     content = response.content
                     hash_archivo = hashlib.md5(content).hexdigest()

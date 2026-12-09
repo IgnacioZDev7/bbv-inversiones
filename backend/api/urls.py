@@ -8,7 +8,13 @@ from api.views.chat import ChatView
 from api.views.salud import SaludView
 from api.views.dashboard import DashboardView, PanelesDashboardView
 from api.views.notificaciones import NotificacionesView
-from api.views.pipeline import ResumenPipelineView
+from api.views.pipeline import (
+    CancelarEjecucionPipelineView,
+    EjecucionPipelineDetalleView,
+    EjecucionesPipelineView,
+    PeriodosPipelineView,
+    ResumenPipelineView,
+)
 from api.views.reports import DashboardExportView, ReporteExportView
 from api.views.backups import BackupDetailView, BackupDownloadView, BackupListCreateView, BackupRestoreView
 from api.views.proyeccion import (
@@ -65,6 +71,12 @@ urlpatterns = [
 
     # Pipeline — KPIs, series, errores por etapa e historial de ejecuciones
     path('pipeline/resumen/', ResumenPipelineView.as_view(), name='pipeline-resumen'),
+    path('pipeline/periodos/', PeriodosPipelineView.as_view(), name='pipeline-periodos'),
+    path('pipeline/ejecuciones/', EjecucionesPipelineView.as_view(), name='pipeline-ejecuciones'),
+    path('pipeline/ejecuciones/<int:id_ejecucion>/', EjecucionPipelineDetalleView.as_view(),
+         name='pipeline-ejecucion'),
+    path('pipeline/ejecuciones/<int:id_ejecucion>/cancelar/', CancelarEjecucionPipelineView.as_view(),
+         name='pipeline-ejecucion-cancelar'),
 
     # Exportación — Reportes financieros (CSV/Excel/PDF) y resumen del dashboard (CSV/Excel)
     path('reports/export/', ReporteExportView.as_view(), name='reports-export'),
