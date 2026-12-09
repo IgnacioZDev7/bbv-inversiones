@@ -57,3 +57,16 @@ export const formatoFechaHora = (
     ...(conSegundos ? { second: '2-digit' } : {}),
   });
 };
+
+/**
+ * Fecha dd/mm/aaaa. Las fechas sin hora ("2026-11-14") se arman a mano: el
+ * constructor Date las toma como UTC y en Bolivia (UTC-4) mostraría el día anterior.
+ */
+export const formatoFecha = (valor: string | null | undefined): string => {
+  if (!valor) return SIN_DATO;
+  const soloFecha = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+  if (soloFecha) return `${soloFecha[3]}/${soloFecha[2]}/${soloFecha[1]}`;
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return SIN_DATO;
+  return fecha.toLocaleDateString('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};

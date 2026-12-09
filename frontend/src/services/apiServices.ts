@@ -213,6 +213,78 @@ export const ejecutarPipeline = (empresaId: number, gestion: number, trimestre: 
     .post(`/empresas/${empresaId}/actualizar-reportes/`, { gestion, trimestre })
     .then((r) => r.data);
 
+// ── Ejecuciones del pipeline en segundo plano (/api/pipeline/...) ──
+export type EstadoGrilla = 'procesado' | 'revision' | 'error' | 'disponible' | 'no_publicado';
+
+export interface PeriodoGrilla {
+  gestion: number;
+  trimestre: number;
+  estado: EstadoGrilla;
+  id_reporte: number | null;
+  publicacion_estimada: string;
+}
+
+export type EstadoPeriodoEjecucion =
+  | 'pendiente' | 'en_curso' | 'procesado' | 'verificar' | 'revision' | 'error' | 'cancelado';
+
+export interface EtapaEjecucion {
+  clave: 'descarga' | 'extraccion' | 'limpieza' | 'validacion';
+  nombre: string;
+  estado: EstadoPeriodoEjecucion;
+  duracion_ms: number | null;
+  error: string;
+}
+
+export interface PeriodoEjecucion {
+  gestion: number;
+  trimestre: number;
+  estado: EstadoPeriodoEjecucion;
+  etapas: EtapaEjecucion[];
+  id_reporte: number | null;
+  mensaje: string;
+  hallazgos: number;
+  aprobado_por_regla: boolean;
+}
+
+export interface EjecucionEnSegundoPlano {
+  id_ejecucion: number;
+  empresa: number;
+  empresa_codigo: string;
+  empresa_nombre: string;
+  usuario: string | null;
+  estado: 'EN_CURSO' | 'COMPLETADO' | 'CANCELADO' | 'ERROR';
+  aprobar_automatico: boolean;
+  periodos: PeriodoEjecucion[];
+  total: number;
+  terminados: number;
+  mensaje_error: string;
+  fecha_inicio: string;
+  fecha_fin: string | null;
+  omitidos?: { gestion: number; trimestre: number; motivo: string }[];
+}
+
+export const getPeriodosPipeline = (empresa: number, desde: number, hasta: number) =>
+  apiClient
+    .get<{ plazo_publicacion_dias: number; periodos: PeriodoGrilla[] }>('/pipeline/periodos/', {
+      params: { empresa, desde, hasta },
+    })
+    .then((r) => r.data);
+
+export const iniciarEjecucionPipeline = (
+  empresa: number,
+  periodos: { gestion: number; trimestre: number }[],
+  aprobarAutomatico = true,
+) =>
+  apiClient
+    .post<EjecucionEnSegundoPlano>('/pipeline/ejecuciones/', { empresa, periodos, aprobar_automatico: aprobarAutomatico })
+    .then((r) => r.data);
+
+export const getEjecucionPipeline = (id: number) =>
+  apiClient.get<EjecucionEnSegundoPlano>(`/pipeline/ejecuciones/${id}/`).then((r) => r.data);
+
+export const cancelarEjecucionPipeline = (id: number) =>
+  apiClient.post<EjecucionEnSegundoPlano>(`/pipeline/ejecuciones/${id}/cancelar/`).then((r) => r.data);
+
 // ──────────────────────────────────────────────────────────────
 // PERFIL — Completar/actualizar perfil del usuario autenticado
 // ──────────────────────────────────────────────────────────────

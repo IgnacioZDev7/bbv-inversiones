@@ -1213,3 +1213,16 @@ html {
     animation: none;
   }
 }
+
+/* Check que se dibuja (pipeline y asistente de carga). */
+.animar-trazo {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: dibujar-trazo 0.45s ease-out forwards;
+}
+@keyframes dibujar-trazo {
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animar-trazo { animation: none; stroke-dashoffset: 0; }
+}
