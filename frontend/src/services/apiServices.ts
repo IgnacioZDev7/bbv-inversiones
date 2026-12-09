@@ -28,6 +28,7 @@ import type {
   EstadoReentrenamiento,
 } from '../types/proyeccion';
 import type { CampoTotal, DetalleRevision, ReportePendiente } from '../types/revision';
+import type { PanelesDashboard } from '../types/paneles';
 import type {
   DetalleBitacora,
   EntradaBitacora,
@@ -688,3 +689,10 @@ export interface ResumenPipeline {
 
 export const getResumenPipeline = () =>
   apiClient.get<ResumenPipeline>('/pipeline/resumen/').then((r) => r.data);
+
+// ──────────────────────────────────────────────────────────────
+// PANELES — Gráficas del panel principal según el rol
+// ──────────────────────────────────────────────────────────────
+
+export const getPanelesDashboard = () =>
+  apiClient.get<PanelesDashboard>('/dashboard/paneles/').then((r) => r.data);

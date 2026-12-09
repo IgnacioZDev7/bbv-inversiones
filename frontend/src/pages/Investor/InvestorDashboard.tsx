@@ -2,13 +2,13 @@ import { useState, useMemo } from 'react';
 import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useNavigate } from 'react-router';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData, getAllEmpresas, exportReportes } from '../../services/apiServices';
+import { getDashboardData, getAllEmpresas, exportReportes, getPanelesDashboard } from '../../services/apiServices';
 import type { DashboardData, ExportFormat } from '../../services/apiServices';
 import ExportButtons from '../../components/common/ExportButtons';
 import type { Empresa } from '../../types/api';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip as RechartTooltip,
-} from 'recharts';
+import { Link } from 'react-router';
+import ResumenMercado from '../../components/paneles/ResumenMercado';
+import type { PanelesDashboard } from '../../types/paneles';
 import { ShootingStarIcon, GroupIcon, DocsIcon } from '../../icons';
 import SpotlightCard from '../../components/common/SpotlightCard';
 import GradientText from '../../components/common/GradientText';
@@ -33,6 +33,7 @@ export default function InvestorDashboard() {
 
   const { data: dashboardData, isLoading: dashLoading } = useApi<DashboardData>(getDashboardData, []);
   const { data: empresas, isLoading: empLoading } = useApi<Empresa[]>(() => getAllEmpresas(), []);
+  const paneles = useApi<PanelesDashboard>(getPanelesDashboard, []);
 
   const processedCount = dashboardData?.reportes_procesados ?? 0;
 
@@ -59,14 +60,6 @@ export default function InvestorDashboard() {
 
   const latestReports = useMemo(
     () => (dashboardData?.ultimos_reportes ?? []).slice(0, 5),
-    [dashboardData],
-  );
-
-  const marketData = useMemo(
-    () => (dashboardData?.empresas_por_sector ?? []).map((item) => ({
-      sector: item.sector_nombre,
-      count: item.count,
-    })),
     [dashboardData],
   );
 
@@ -124,13 +117,13 @@ export default function InvestorDashboard() {
         {/* Watchlist */}
         <section className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="border-b border-gray-100 px-5 py-4 dark:border-gray-700">
-            <h2 className="text-sm font-bold text-gray-900 dark:text-white">Watchlist</h2>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Empresas que sigues</p>
+            <h2 className="text-sm font-bold text-gray-900 dark:text-white">Empresas en seguimiento</h2>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Seguimiento guardado en este equipo</p>
           </div>
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
             {watchlistCompanies.length === 0 ? (
               <div className="px-5 py-8 text-center text-xs text-gray-400 italic">
-                No tienes empresas en seguimiento. Explora empresas y agrégalas a tu watchlist.
+                Todavía no hay empresas en seguimiento. Agréguelas desde el listado de empresas.
               </div>
             ) : (
               watchlistCompanies.map((c, idx) => (
@@ -163,42 +156,45 @@ export default function InvestorDashboard() {
         </section>
 
         <div className="space-y-6">
-          {/* Empresas recomendadas */}
-          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-            <h2 className="mb-3 text-sm font-bold text-gray-900 dark:text-white">Empresas recomendadas</h2>
+          {/* Acceso rápido a fichas y proyecciones */}
+          <section className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Acceso rápido</h2>
+            <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">Empresas con reportes recientes: ficha y proyección.</p>
             {companiesWithReports.length === 0 ? (
-              <p className="text-xs text-gray-400 italic">No hay empresas con datos financieros disponibles.</p>
+              <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">No hay empresas con datos financieros disponibles.</p>
             ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {companiesWithReports.slice(0, 6).map((c) => (
-                  <button
-                    key={c.id_empresa}
-                    onClick={() => navigate(`/company/${c.id_empresa}`)}
-                    className="rounded-xl border border-gray-100 p-3 text-left transition hover:border-brand-200 hover:bg-brand-50/30 dark:border-gray-700 dark:hover:border-brand-500/30 dark:hover:bg-brand-500/5"
-                  >
-                    <p className="text-sm font-semibold text-gray-900 dark:text-white">{c.nombre}</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">{c.codigo_bbv}</p>
-                  </button>
+                  <li key={c.id_empresa} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-2.5 dark:border-gray-800">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">{c.nombre}</span>
+                      <span className="block text-xs text-gray-600 dark:text-gray-400">{c.codigo_bbv}</span>
+                    </span>
+                    <span className="flex shrink-0 gap-1.5">
+                      <Link
+                        to={`/company/${c.id_empresa}`}
+                        className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-white/5"
+                      >
+                        Ficha
+                      </Link>
+                      <Link
+                        to={`/company/${c.id_empresa}?proyectar=1`}
+                        className="rounded-lg bg-brand-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-700"
+                      >
+                        Proyección
+                      </Link>
+                    </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </section>
 
-          {/* Gráfico resumen de mercado */}
-          <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
-            <h2 className="mb-4 text-sm font-bold text-gray-900 dark:text-white">Resumen de mercado por sector</h2>
-            <div className="h-[200px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={marketData} margin={{ top: 4, right: 4, left: -12, bottom: 0 }} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.15)" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis type="category" dataKey="sector" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={80} />
-                  <RechartTooltip />
-                  <Bar dataKey="count" name="Empresas" fill="#2563eb" radius={[0, 4, 4, 0]} maxBarSize={20} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
+          {paneles.data ? (
+            <ResumenMercado sectores={paneles.data.mercado.por_sector} />
+          ) : (
+            paneles.isLoading && <div className="h-48 animate-pulse rounded-2xl bg-gray-100 dark:bg-gray-800" />
+          )}
 
           {/* Últimos reportes */}
           <section className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">

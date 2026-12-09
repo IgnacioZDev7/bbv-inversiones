@@ -2,8 +2,11 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router';
 import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
-import { getDashboardData } from '../../services/apiServices';
+import { getDashboardData, getPanelesDashboard } from '../../services/apiServices';
 import type { DashboardData } from '../../services/apiServices';
+import type { PanelesDashboard } from '../../types/paneles';
+import GraficosAuditoria from '../../components/paneles/GraficosAuditoria';
+import { CargandoPaneles } from '../../components/paneles/comunes';
 import { DocsIcon, AlertIcon, CheckCircleIcon, TimeIcon } from '../../icons';
 import SpotlightCard from '../../components/common/SpotlightCard';
 
@@ -45,6 +48,7 @@ export default function AuditorDashboard() {
   const navigate = useNavigate();
   // Cifras de toda la base (no de una muestra paginada de 100 reportes).
   const { data, isLoading } = useApi<DashboardData>(getDashboardData, []);
+  const paneles = useApi<PanelesDashboard>(getPanelesDashboard, []);
 
   const stats = useMemo(() => {
     const total = data?.total_reportes ?? 0;
@@ -64,7 +68,8 @@ export default function AuditorDashboard() {
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
         <EtiquetaRol modulo="Auditoría" />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>      </div>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Panel del auditor</h1>
+      </div>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -104,6 +109,13 @@ export default function AuditorDashboard() {
         </div>
       )}
 
+      {paneles.error && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+          No se pudieron cargar las gráficas del panel.
+        </p>
+      )}
+      {paneles.data?.auditoria ? <GraficosAuditoria datos={paneles.data.auditoria} /> : paneles.isLoading && <CargandoPaneles cantidad={4} />}
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_280px]">
         <section className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-white/[0.03]">
           <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -139,6 +151,7 @@ export default function AuditorDashboard() {
           <h2 className="mb-4 text-sm font-bold text-gray-900 dark:text-white">Acceso rápido</h2>
           <div className="space-y-2">
             {[
+              { label: 'Revisión de reportes', path: '/reportes/revision' },
               { label: 'Historial de procesos', path: '/auditor/history' },
               { label: 'Reportes generados', path: '/auditor/reports' },
               { label: 'Bitácora del sistema', path: '/auditor/logs' },
