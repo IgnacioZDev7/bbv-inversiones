@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import EtiquetaRol from '../../components/common/EtiquetaRol';
 import { useApi } from '../../hooks/useApi';
 import { getAllEmpresas, getReportesByEmpresa } from '../../services/apiServices';
 import type { Empresa, ReporteFinanciero } from '../../types/api';
@@ -7,6 +6,7 @@ import { buildFinancialSnapshot, formatMoneyCompact, formatRatio } from '../../u
 import CompanySelector from '../../components/financials/CompanySelector';
 import FinancialHealthBanner from '../../components/financials/FinancialHealthBanner';
 import RiskGauge from '../../components/financials/RiskGauge';
+import SectorComparison from '../../components/financials/SectorComparison';
 
 export default function InvestorIndicators() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -26,8 +26,7 @@ export default function InvestorIndicators() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <EtiquetaRol />
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">Indicadores Financieros</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Indicadores Financieros</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 dark:text-gray-400">
           Análisis detallado de liquidez, endeudamiento, patrimonio y capital de trabajo.
         </p>
@@ -108,6 +107,8 @@ export default function InvestorIndicators() {
 
             <RiskGauge snapshot={snapshot} />
           </div>
+
+          <SectorComparison companies={empresas ?? []} selectedCompanyId={selectedId} />
         </>
       )}
     </div>
